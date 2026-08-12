@@ -1,0 +1,478 @@
+/* ==========================================================================
+   LANDING PAGE — NOTION DESKTOP APP CLONE (UPGRADED)
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    --nt-bg: #FFFFFF;
+    --nt-sidebar: #F7F7F5;
+    --nt-sidebar-hover: #EBEBEA;
+    --nt-sidebar-active: #EBEBEA;
+    --nt-text: #37352F;
+    --nt-text-muted: rgba(55, 53, 47, 0.65);
+    --nt-border: rgba(55, 53, 47, 0.09);
+    --nt-blue: #2383E2;
+    --nt-callout-bg: #F1F1EF;
+    --nt-titlebar: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--nt-bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+    color: var(--nt-text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ================= WINDOW TITLE BAR ================= */
+.nt-window-titlebar {
+    height: 38px;
+    background: var(--nt-titlebar);
+    border-bottom: 1px solid var(--nt-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    -webkit-app-region: drag; /* Fake electron drag */
+    flex-shrink: 0;
+    padding-left: 12px;
+}
+
+.nt-window-tabs {
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+.nt-window-tab {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 16px;
+    background: #F7F7F5;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--nt-text);
+    margin-right: 4px;
+    border: 1px solid var(--nt-border);
+}
+.nt-window-tab.active {
+    background: #FFFFFF;
+    border-bottom-color: #FFFFFF;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    height: 34px;
+    margin-top: 4px;
+}
+.nt-tab-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    color: var(--nt-text-muted);
+}
+.nt-window-tab-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    color: var(--nt-text-muted);
+    cursor: pointer;
+}
+.nt-window-tab-add:hover { background: rgba(55,53,47,0.08); }
+
+.nt-window-drag {
+    flex: 1;
+    height: 100%;
+}
+
+.nt-window-controls {
+    display: flex;
+    height: 100%;
+}
+.nt-win-btn {
+    width: 46px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--nt-text);
+    -webkit-app-region: no-drag;
+    cursor: pointer;
+}
+.nt-win-btn:hover {
+    background: rgba(55,53,47,0.08);
+}
+.nt-win-btn.close:hover {
+    background: #E81123;
+    color: white;
+}
+
+/* ================= APP CONTAINER ================= */
+.nt-app-container {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* ================= SIDEBAR ================= */
+.nt-sidebar {
+    width: 240px;
+    background: var(--nt-sidebar);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--nt-border);
+    flex-shrink: 0;
+    position: relative;
+}
+
+.nt-workspace {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+.nt-workspace:hover {
+    background: var(--nt-sidebar-hover);
+}
+.nt-workspace-avatar {
+    width: 20px;
+    height: 20px;
+    background: #2383E2;
+    color: white;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    margin-right: 8px;
+}
+.nt-workspace-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--nt-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.nt-workspace-dropdown {
+    color: var(--nt-text-muted);
+}
+
+.nt-sidebar-scroller {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+}
+.nt-sidebar-scroller::-webkit-scrollbar {
+    width: 0;
+    background: transparent;
+}
+.nt-sidebar-scroller:hover::-webkit-scrollbar {
+    width: 6px;
+}
+.nt-sidebar-scroller:hover::-webkit-scrollbar-thumb {
+    background: rgba(55,53,47,0.16);
+    border-radius: 4px;
+}
+
+/* Sidebar Item */
+.nt-nav-item {
+    display: flex;
+    align-items: center;
+    padding: 2px 14px;
+    min-height: 28px;
+    cursor: pointer;
+    color: var(--nt-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.1s;
+}
+.nt-nav-item:hover {
+    background: var(--nt-sidebar-hover);
+}
+.nt-nav-item.active {
+    background: var(--nt-sidebar-active);
+    color: var(--nt-text);
+    font-weight: 600;
+}
+.nt-nav-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nt-nav-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    color: inherit;
+}
+.nt-nav-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nt-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--nt-text-muted);
+    padding: 0 14px;
+    margin: 18px 0 4px 0;
+}
+
+.nt-sidebar-footer {
+    padding: 8px 0;
+    border-top: 1px solid var(--nt-border);
+}
+
+/* ================= MAIN CONTENT ================= */
+.nt-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--nt-bg);
+}
+
+/* Top Bar */
+.nt-topbar {
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--nt-bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+.nt-breadcrumbs {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--nt-text-muted);
+    font-weight: 500;
+}
+.nt-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.nt-btn {
+    font-size: 14px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--nt-text-muted);
+    text-decoration: none;
+    transition: background 0.1s;
+    display: flex;
+    align-items: center;
+}
+.nt-btn:hover {
+    background: rgba(55,53,47,0.08);
+}
+.nt-btn svg {
+    color: var(--nt-text-muted);
+}
+.nt-btn.active-dropdown {
+    background: rgba(55,53,47,0.08);
+}
+
+/* ================= NOTION DROPDOWN MENU ================= */
+.nt-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    width: 260px;
+    background: #FFFFFF;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    padding: 6px 0;
+    z-index: 9999;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #37352F;
+}
+.nt-menu-fonts {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+}
+.nt-font-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    padding: 6px 16px;
+    border-radius: 4px;
+    transition: background 0.1s;
+    color: #787774;
+}
+.nt-font-btn:hover {
+    background: rgba(55, 53, 47, 0.08);
+}
+.nt-font-btn.active {
+    color: #2383E2;
+}
+.nt-font-icon {
+    font-size: 24px;
+    line-height: 1.1;
+    margin-bottom: 2px;
+}
+.nt-font-label {
+    font-size: 11px;
+}
+.nt-menu-divider {
+    height: 1px;
+    background: rgba(55, 53, 47, 0.09);
+    margin: 6px 0;
+}
+.nt-menu-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 6px 14px;
+    font-size: 14px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    color: #37352F;
+}
+.nt-menu-item:hover {
+    background: rgba(55, 53, 47, 0.08);
+}
+.nt-menu-icon {
+    width: 20px;
+    display: flex;
+    justify-content: center;
+    margin-right: 8px;
+    color: #787774;
+}
+.nt-menu-icon svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+}
+.nt-menu-toggle {
+    justify-content: space-between;
+}
+.nt-menu-toggle span:nth-child(2) {
+    flex: 1;
+}
+.nt-toggle-switch {
+    width: 28px;
+    height: 16px;
+    background: #EBEBEA;
+    border-radius: 16px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.nt-toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    transition: left 0.2s;
+}
+.nt-toggle-switch.active {
+    background: #2383E2;
+}
+.nt-toggle-switch.active::after {
+    left: 14px;
+}
+
+/* Page Content */
+.nt-page {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 100px;
+}
+.nt-page.font-serif {
+    font-family: 'Merriweather', serif !important;
+}
+.nt-page.font-mono {
+    font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace !important;
+}
+.nt-page.small-text .nt-page-body {
+    font-size: 14px;
+}
+
+.nt-cover {
+    width: 100%;
+    height: 30vh;
+    min-height: 180px;
+    max-height: 240px;
+}
+.nt-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.nt-page-body {
+    width: 100%;
+    max-width: 900px !important;
+    margin: 0 auto;
+    padding: 0 96px !important; /* Notion default padding */
+    position: relative;
+    transition: font-size 0.2s, max-width 0.2s;
+}
+
+/* Full Width */
+.nt-page.full-width .nt-page-body {
+    max-width: 100% !important;
+}
+
+/* Page Icon */
+.nt-page-icon {
+    font-size: 78px;
+    line-height: 1;
+    margin-top: -62px;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 2;
+    display: inline-block;
+}
+
+/* Page Title */
+.nt-page-title {
+    font-size: 40px;
+    font-weight: 700;
+    margin: 0 0 32px 0;
+    color: var(--nt-text);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}

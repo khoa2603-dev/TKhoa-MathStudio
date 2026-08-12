@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathStudio V2 GOLD - Premium Workspace</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Lexend:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Giao diện cũ để load grid, utility class của app -->
+    <link rel="stylesheet" href="./css/styles.css?v=v30">
+    <!-- Ghi đè giao diện Notion / Premium -->
+    <link rel="stylesheet" href="./css/landing.css">
+    <!-- Premium Tweaks cho index2 -->
+    <link rel="stylesheet" href="./css/index2.css">
+    <!-- Library Thư Viện Câu Hỏi -->
+    <link rel="stylesheet" href="./css/library.css">
+    <!-- MathJax 3 Configuration & SVG Engine -->
+    <script>
+        window.MathJax = {
+            loader: {load: ['[tex]/html']},
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                packages: {'[+]': ['ams', 'color', 'cancel', 'enclose', 'mhchem', 'html']},
+                macros: {
+                    R: '\\mathbb{R}',
+                    N: '\\mathbb{N}',
+                    Z: '\\mathbb{Z}',
+                    Q: '\\mathbb{Q}',
+                    veca: '\\overrightarrow',
+                    dgh: '\\circ',
+                    limn: '\\lim_{n \\to \\infty}',
+                    disp: '\\displaystyle',
+                    textit: ['\\class{tex-textit}{\\text{#1}}', 1],
+                    textbf: ['\\class{tex-textbf}{\\text{#1}}', 1]
+                }
+            },
+            svg: {
+                fontCache: 'global',
+                scale: 1,
+                minScale: 0.8,
+                mtextFontInherit: true,
+                linebreaks: { automatic: true, inline: true, width: '100%' }
+            },
+            chtml: {
+                fontCache: 'global',
+                scale: 1,
+                minScale: 0.8,
+                mtextFontInherit: true,
+                linebreaks: { automatic: true, inline: true, width: '100%' }
+            },
+            startup: {
+                typeset: false,
+                ready: () => {
+                    MathJax.startup.defaultReady();
+                    const inputJax = MathJax.startup.document.inputJax;
+                    if (inputJax) {
+                        inputJax.forEach(jax => {
+                            if (jax.preFilters) {
+                                jax.preFilters.add(({math}) => {
+                                    if (math && typeof math.math === 'string' && !math.display) {
+                                        const cleanMath = math.math.trim();
+                                        if (cleanMath && !/^[\\/]+$/.test(cleanMath) && !cleanMath.includes('\\displaystyle') && !cleanMath.includes('\\textstyle')) {
+                                            math.math = '\\displaystyle ' + math.math;
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"></script>
+    <!-- TikZJax for live WebAssembly rendering of TikZ geometric figures and mathematical graphs (with dynamic DOM observation support) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@latest/dist/fonts.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@latest/dist/tikzjax.js"></script>
+
+</head>
+<body class="light-mode landing-body">
+
+    <!-- WRAPPER FOR SIDEBAR AND MAIN TO DISPLAY HORIZONTALLY -->
+    <div class="nt-app-container" style="position: relative;">
+        <!-- Hover zone for peeking the sidebar when collapsed -->
+        <div id="sidebar-hover-zone" style="position: absolute; left: 0; top: 0; bottom: 0; width: 24px; z-index: 900; display: none;"></div>
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <nav class="nt-sidebar" id="main-nav">
+            <!-- Workspace switcher -->
+            <div class="nt-workspace" style="display: flex; align-items: center; justify-content: space-between; padding-right: 8px;">
+                <div style="display: flex; align-items: center; gap: 4px; overflow: hidden;">
+                    <div class="nt-workspace-avatar" style="background: linear-gradient(135deg, #8B5CF6, #6D28D9); flex-shrink: 0;">M</div>
+                    <div class="nt-workspace-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">MathStudio Workspace</div>
+                    <svg class="nt-workspace-dropdown" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <!-- Lock Button (Shows only on peek) -->
+                <button class="nt-btn sidebar-lock-btn" id="btn-lock-sidebar" title="Giữ mở Sidebar" style="background:transparent; color: #787774; padding: 4px; display: none; flex-shrink: 0;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline></svg>
+                </button>
+            </div>
+
+            <div class="nt-section-title">App Views</div>
+            <a href="#" class="nt-nav-item nav-tab active" data-target="vault" id="tab-vault">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></div>
+                <div class="nt-nav-text">Thư Mục Đề</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="toc" id="tab-toc">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></div>
+                <div class="nt-nav-text">Mục Lục</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="qb" id="tab-qb">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg></div>
+                <div class="nt-nav-text">Ngân Hàng Câu</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="library" id="tab-library">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>
+                <div class="nt-nav-text">Library</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="studio" id="tab-studio">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+                <div class="nt-nav-text">Soạn Thảo</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="settings" id="tab-settings">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
+                <div class="nt-nav-text">Cài Đặt</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="tikz-renderer" id="tab-tikz-renderer" title="Render TikZ → SVG">
+                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></div>
+                <div class="nt-nav-text">Render TikZ</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab" data-target="exam" id="tab-exam" style="display:none;">
+                Phòng Thi
+            </a>
+            
+            <!-- Toggle Theme (Reused ID for app.js) -->
+            <div style="margin-top: auto; padding: 12px; border-top: 1px solid var(--nt-border);">
+                <button id="btn-theme-toggle" class="nt-nav-item" style="border:none; width:100%; background:transparent; font-family:inherit; text-align:left;">
+                    <div class="nt-nav-icon">🌓</div>
+                    <div class="nt-nav-text">Giao Diện (Dark/Light)</div>
+                </button>
+            </div>
+        </nav>
+
+        <!-- MAIN PANE -->
+        <main class="nt-main">
+            
+            <!-- Top Bar -->
+            <div class="nt-topbar">
+                <div class="nt-breadcrumbs">
+                    <button class="nt-btn" id="btn-toggle-sidebar" title="Toggle Sidebar" style="background:transparent; color: #787774; padding: 4px; margin-right: 8px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                    </button>
+                    <span>⚗️</span>
+                    <span>MathStudio Workspace</span>
+                    <span style="margin: 0 6px; color: var(--nt-border);">/</span>
+                    <span id="nt-current-view-title" style="color: var(--nt-text); font-weight: 600;">Thư Mục Đề</span>
+                </div>
+                <div class="nt-topbar-actions" style="position: relative;">
+                    <button class="nt-btn nt-share-btn">Share</button>
+                    <!-- "..." Button Requested by User -->
+                    <button class="nt-btn" id="btn-more-options" title="Tùy chọn khác">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+                    </button>
+                    
+                    <!-- NOTION STYLE DROPDOWN MENU -->
+                    <div class="nt-dropdown-menu" id="notion-more-menu" style="display:none; position:absolute; top:36px; right:0;">
+                        <div class="nt-menu-fonts">
+                            <div class="nt-font-btn active" data-font="default">
+                                <div class="nt-font-icon" style="font-family: 'Inter', sans-serif;">Ag</div>
+                                <div class="nt-font-label">Default</div>
+                            </div>
+                            <div class="nt-font-btn" data-font="serif">
+                                <div class="nt-font-icon" style="font-family: 'Merriweather', serif;">Ag</div>
+                                <div class="nt-font-label">Serif</div>
+                            </div>
+                            <div class="nt-font-btn" data-font="mono">
+                                <div class="nt-font-icon" style="font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace;">Ag</div>
+                                <div class="nt-font-label">Mono</div>
+                            </div>
+                        </div>
+                        <div class="nt-menu-divider"></div>
+                        <button class="nt-menu-item nt-menu-toggle" id="toggle-small-text">
+                            <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"></path></svg></span>
+                            <span>Small text</span>
+                            <div class="nt-toggle-switch" id="switch-small-text"></div>
+                        </button>
+                        <button class="nt-menu-item nt-menu-toggle" id="toggle-full-width">
+                            <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></span>
+                            <span>Full width</span>
+                            <div class="nt-toggle-switch" id="switch-full-width"></div>
+                        </button>
+                        <div class="nt-menu-divider"></div>
+                        <button class="nt-menu-item" onclick="if(window.app) window.app.renderVaultGrid()">
+                            <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>
+                            <span>Refresh Repository</span>
+                        </button>
+                        <button class="nt-menu-item" id="btn-import-vault-menu">
+                            <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg></span>
+                            <span>Import / Restore Data</span>
+                        </button>
+                        <button class="nt-menu-item" id="btn-export-vault-menu">
+                            <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg></span>
+                            <span>Export / Backup Data</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Content -->
+            <div class="nt-page">
+                <div class="nt-cover" id="nt-cover-container" style="position: relative; background: #F4F1E1; display:flex; justify-content:center; align-items:center; overflow: hidden;">
+                    <!-- Hình nền cuốn sổ và cây bút trên nền be như user yêu cầu -->
+                    <img id="nt-cover-img" src="https://images.unsplash.com/photo-1517842645767-c639042777db?ixlib=rb-4.0.3&auto=format&fit=crop&w=1400&q=80" alt="Notebook Cover" style="object-fit: cover; width:100%; height:100%; opacity: 0.9;">
+                    
+                    <!-- Cover Actions -->
+                    <div class="nt-cover-actions" style="position: absolute; bottom: 12px; right: 100px; display: flex; gap: 8px; opacity: 0; transition: opacity 0.2s; z-index: 10;">
+                        <button class="nt-btn" id="btn-reposition-cover" style="background: white; color: #37352f; border: 1px solid #ccc; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-weight: 500; font-size: 13px;">Reposition</button>
+                        <button class="nt-btn" id="btn-change-cover" style="background: white; color: #37352f; border: 1px solid #ccc; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-weight: 500; font-size: 13px;">Change cover</button>
+                    </div>
+                </div>
+
+                <!-- Cover Reposition Menu -->
+                <div id="cover-reposition-popup" class="nt-dropdown-menu" style="display: none; position: absolute; right: 200px; top: 180px; z-index: 1000; width: 300px; padding: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+                    <div style="font-size: 12px; font-weight: 600; color: #787774; margin-bottom: 12px;">Reposition & Resize Cover</div>
+                    <div class="nt-menu-divider"></div>
+                    
+                    <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+                        <label style="font-size: 13px; color: var(--nt-text); font-weight: 500; cursor: pointer;">
+                            <input type="checkbox" id="cover-bg-transparent" style="margin-right: 6px; vertical-align: middle;"> Transparent Background
+                        </label>
+                        <input type="color" id="cover-bg-picker" value="#F4F1E1" style="width: 32px; height: 24px; border: 1px solid #ccc; padding: 0; cursor: pointer; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 13px; color: var(--nt-text); font-weight: 500; display:flex; justify-content:space-between;">Size (Zoom) <span id="lbl-zoom">100%</span></label>
+                        <input type="range" id="cover-zoom-slider" min="10" max="300" value="100" style="width: 100%; margin-top: 4px;">
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 13px; color: var(--nt-text); font-weight: 500; display:flex; justify-content:space-between;">Horizontal (X) <span id="lbl-x">0%</span></label>
+                        <input type="range" id="cover-x-slider" min="-100" max="100" value="0" style="width: 100%; margin-top: 4px;">
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <label style="font-size: 13px; color: var(--nt-text); font-weight: 500; display:flex; justify-content:space-between;">Vertical (Y) <span id="lbl-y">0%</span></label>
+                        <input type="range" id="cover-y-slider" min="-100" max="100" value="0" style="width: 100%; margin-top: 4px;">
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px;">
+                        <button class="nt-btn" id="btn-reset-reposition" style="flex:1; justify-content: center; background: rgba(55, 53, 47, 0.08); font-weight: 500;">Reset</button>
+                        <button class="nt-btn" id="btn-save-reposition" style="flex:1; justify-content: center; background: #6D28D9; color: white; border: none; font-weight: 600;">Save</button>
+                    </div>
+                </div>
+
+                <!-- Cover Popup Menu -->
+                <div id="cover-popup" class="nt-dropdown-menu" style="display: none; position: absolute; right: 100px; top: 180px; z-index: 1000; width: 300px; padding: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+                    <div style="font-size: 12px; font-weight: 600; color: #787774; margin-bottom: 8px;">Update Cover</div>
+                    <div class="nt-menu-divider"></div>
+                    
+                    <div style="display: flex; gap: 16px; margin-bottom: 12px; border-bottom: 1px solid var(--nt-border);">
+                        <div id="tab-cover-link" style="cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid var(--nt-text); padding-bottom: 4px; color: var(--nt-text);">Link</div>
+                        <div id="tab-cover-upload" style="cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; padding-bottom: 4px; color: #787774;">Upload</div>
+                    </div>
+                    
+                    <div id="cover-content-link">
+                        <input type="text" id="input-cover-link" placeholder="Paste an image link..." style="width: 100%; padding: 6px 8px; border: 1px solid var(--nt-border); border-radius: 4px; font-size: 14px; background: transparent; color: var(--nt-text); box-sizing: border-box;">
+                        <button class="nt-btn" id="btn-submit-cover-link" style="width: 100%; margin-top: 8px; background: rgba(55, 53, 47, 0.08); justify-content: center; font-weight: 500;">Submit</button>
+                    </div>
+                    <div id="cover-content-upload" style="display: none;">
+                        <label for="input-cover-upload" class="nt-btn" style="width: 100%; text-align: center; justify-content: center; background: rgba(55, 53, 47, 0.08); cursor: pointer; display: inline-flex; padding: 6px 8px; border-radius: 4px; font-size: 14px; font-weight: 500; box-sizing: border-box;">Choose File</label>
+                        <input type="file" id="input-cover-upload" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+                
+                <div class="nt-page-body premium-page-body">
+                    <div class="nt-page-icon premium-icon" id="nt-page-icon-container" style="font-size: 80px; margin-top: -65px; cursor: pointer; position: relative; display: inline-block; user-select: none;">
+                        <span id="nt-page-icon-display">📐</span>
+                        
+                        <!-- Icon Popup Menu -->
+                        <div id="icon-popup" class="nt-dropdown-menu" style="display: none; position: absolute; left: 0; top: 100px; z-index: 1000; width: 320px; padding: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); cursor: default; text-align: left;">
+                            <div style="font-size: 12px; font-weight: 600; color: #787774; margin-bottom: 8px;">Update Icon</div>
+                            <div class="nt-menu-divider"></div>
+                            
+                            <div style="display: flex; gap: 16px; margin-bottom: 12px; border-bottom: 1px solid var(--nt-border);">
+                                <div id="tab-icon-emoji" style="cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid var(--nt-text); padding-bottom: 4px; color: var(--nt-text);">Emojis</div>
+                                <div id="tab-icon-link" style="cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; padding-bottom: 4px; color: #787774;">Link</div>
+                                <div id="tab-icon-upload" style="cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; padding-bottom: 4px; color: #787774;">Upload</div>
+                            </div>
+                            
+                            <div id="icon-content-emoji" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-height: 200px; overflow-y: auto;">
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📐</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🚀</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">💻</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🔥</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🌟</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📝</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📚</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">💡</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">⚙️</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">✨</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🧠</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📈</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🔬</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🎓</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🏆</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">🎯</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📊</div>
+                                <div class="emoji-option" style="cursor: pointer; font-size: 24px; text-align: center; padding: 4px; border-radius: 4px;">📋</div>
+                            </div>
+                    
+                            <div id="icon-content-link" style="display: none;">
+                                <input type="text" id="input-icon-link" placeholder="Paste an image link..." style="width: 100%; padding: 6px 8px; border: 1px solid var(--nt-border); border-radius: 4px; font-size: 14px; background: transparent; color: var(--nt-text); box-sizing: border-box;">
+                                <button class="nt-btn" id="btn-submit-icon-link" style="width: 100%; margin-top: 8px; background: rgba(55, 53, 47, 0.08); justify-content: center; font-weight: 500;">Submit</button>
+                            </div>
+                            <div id="icon-content-upload" style="display: none;">
+                                <label for="input-icon-upload" class="nt-btn" style="width: 100%; text-align: center; justify-content: center; background: rgba(55, 53, 47, 0.08); cursor: pointer; display: inline-flex; padding: 6px 8px; border-radius: 4px; font-size: 14px; font-weight: 500; box-sizing: border-box;">Choose File</label>
+                                <input type="file" id="input-icon-upload" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h1 class="nt-page-title premium-title" id="nt-page-title-edit" contenteditable="true" spellcheck="false" style="outline: none;">MathStudio V2 GOLD 2026</h1>
+                    
+                    <!-- INJECT IDE VIEWPORT HERE -->
+                    <main class="app-main-viewport" id="app-main-viewport">
+
+        <!-- ================================================================
+             VIEW 1 — THƯ MỤC ĐỀ THI (.TEX)
+             ================================================================ -->
+        <section id="view-vault" class="app-view active doc-repo-container" role="main"
+                 aria-label="Thư mục đề thi LaTeX">
+
+            <!-- Repository Header -->
+            <div class="doc-repo-header-bar">
+                <div class="doc-repo-title">
+                    Biên soạn LaTeX — <span>Môn Toán</span>
+                    <span class="card-badge" style="font-size:0.82rem; margin-left:10px; padding: 4px 12px;">
+                        ✦ Thư Mục Chính
+                    </span>
+                </div>
+                <div class="doc-repo-actions">
+                    <button id="btn-create-proj" class="btn-wine-primary"
+                            style="padding:10px 24px; font-weight:800; font-size:0.95rem; border-radius:14px;"
+                            title="Tạo đề thi mới">
+                        ✦ Tạo đề mới
+                    </button>
+                    <input type="file" id="file-input-import" accept=".tex,.json,.txt" multiple style="display:none;">
+                </div>
+            </div>
+
+            <!-- Notion-Style Grade Filter Tabs -->
+            <div style="display: flex; gap: 24px; padding: 0 4px; border-bottom: 1px solid var(--nt-border); margin-bottom: 16px;">
+                <div class="notion-tabs-wrapper" role="tablist" style="display: flex; gap: 16px;">
+                    <button class="notion-tab grade-tab active" data-grade="ALL" title="Hiển thị tất cả đề thi" style="padding: 10px 4px; border: none; background: transparent; color: var(--nt-text); font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid var(--nt-text); display: flex; align-items: center; gap: 6px;">
+                        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                        <span>Tất Cả</span><span id="cnt-grade-all" style="font-size: 12px; background: rgba(55,53,47,0.08); padding: 2px 8px; border-radius: 12px;">0</span>
+                    </button>
+                    <button class="notion-tab grade-tab" data-grade="Toán 9" style="padding: 10px 4px; border: none; background: transparent; color: #787774; font-size: 15px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.color='var(--nt-text)'" onmouseout="if(!this.classList.contains('active')) this.style.color='#787774'">
+                        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Khối 9</span><span id="cnt-grade-9" style="font-size: 12px; background: rgba(55,53,47,0.08); padding: 2px 8px; border-radius: 12px;">0</span>
+                    </button>
+                    <button class="notion-tab grade-tab" data-grade="Toán 10" style="padding: 10px 4px; border: none; background: transparent; color: #787774; font-size: 15px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.color='var(--nt-text)'" onmouseout="if(!this.classList.contains('active')) this.style.color='#787774'">
+                        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Khối 10</span><span id="cnt-grade-10" style="font-size: 12px; background: rgba(55,53,47,0.08); padding: 2px 8px; border-radius: 12px;">0</span>
+                    </button>
+                    <button class="notion-tab grade-tab" data-grade="Toán 11" style="padding: 10px 4px; border: none; background: transparent; color: #787774; font-size: 15px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.color='var(--nt-text)'" onmouseout="if(!this.classList.contains('active')) this.style.color='#787774'">
+                        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Khối 11</span><span id="cnt-grade-11" style="font-size: 12px; background: rgba(55,53,47,0.08); padding: 2px 8px; border-radius: 12px;">0</span>
+                    </button>
+                    <button class="notion-tab grade-tab" data-grade="Toán 12" style="padding: 10px 4px; border: none; background: transparent; color: #787774; font-size: 15px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.color='var(--nt-text)'" onmouseout="if(!this.classList.contains('active')) this.style.color='#787774'">
+                        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Khối 12 & Thi TN</span><span id="cnt-grade-12" style="font-size: 12px; background: rgba(55,53,47,0.08); padding: 2px 8px; border-radius: 12px;">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="doc-search-container" style="display: flex; gap: 12px; padding: 0 4px 16px 4px;">
+                <div style="flex: 1; display: flex; align-items: center; gap: 10px; background: #fff; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--nt-border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: border-color 0.2s;">
+                    <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#9ca3af;fill:none;stroke-width:2;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="doc-folder-search" placeholder="Tìm kiếm tài liệu..." style="border:none; background:transparent; outline:none; width:100%; font-size:16px; color:var(--nt-text); font-family:inherit;">
+                </div>
+                <input type="file" id="file-input-import" accept=".json,.tex,.txt" style="display: none;" multiple>
+                <button id="btn-import-vault" title="Nhập / Khôi phục dữ liệu" style="display:flex; align-items:center; gap:8px; padding:10px 16px; background:#fff; border:1px solid var(--nt-border); border-radius:8px; color:#37352f; cursor:pointer; font-size:15px; font-weight:600; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='#fff'">
+                    <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    Nhập Kho Đề
+                </button>
+                <button id="btn-export-vault" title="Sao lưu toàn bộ Kho Đề" style="display:flex; align-items:center; gap:8px; padding:10px 16px; background:#fff; border:1px solid var(--nt-border); border-radius:8px; color:#37352f; cursor:pointer; font-size:15px; font-weight:600; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='#fff'">
+                    <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Xuất Kho Đề
+                </button>
+                <button id="btn-create-exam" title="Tạo Đề Thi Mới" style="display:flex; align-items:center; gap:8px; padding:10px 16px; background:rgba(109, 40, 217, 0.08); border:1px solid rgba(109, 40, 217, 0.2); border-radius:8px; color:#6D28D9; cursor:pointer; font-size:15px; font-weight:600; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" onmouseover="this.style.background='rgba(109, 40, 217, 0.15)'" onmouseout="this.style.background='rgba(109, 40, 217, 0.08)'">
+                    Tạo đề mới ✦
+                </button>
+            </div>
+
+            <!-- Documents List -->
+            <div class="doc-list-container" id="exam-cards-grid" role="list"
+                 aria-label="Danh sách đề thi">
+                <!-- Dynamically populated by JS -->
+            </div>
+
+            <!-- Pagination -->
+            <div class="doc-pagination" id="doc-pagination-controls" role="navigation"
+                 aria-label="Phân trang">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 1.2 — MỤC LỤC TOÀN CẢNH (TABLE OF CONTENTS)
+             ================================================================ -->
+        <section id="view-toc" class="app-view" aria-label="Mục lục ngân hàng đề toán">
+            <div class="toc-viewport">
+                <!-- LEFT COLUMN: Sticky Navigation & Search -->
+                <div class="toc-sidebar">
+                    <h2 class="toc-page-title">Mục lục</h2>
+                    
+                    <div style="margin-bottom: 32px;">
+                        <div class="toc-sidebar-label">TÌM KIẾM MỤC LỤC</div>
+                        <div class="toc-search-wrapper">
+                            <span class="toc-search-icon">🔍</span>
+                            <input type="text" id="toc-search-input" class="toc-search-field" 
+                                   placeholder="Lọc chương, bài học, dạng toán...">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="toc-sidebar-label">CHỌN KHỐI BÀI</div>
+                        <div id="toc-grades-list" class="toc-grades-nav">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Notion Minimal Callout -->
+                    <div class="toc-notion-callout">
+                        <div class="toc-callout-icon">💡</div>
+                        <div class="toc-callout-text">
+                            <strong>Mẹo sử dụng:</strong> Nhấp vào bất kỳ Chương, Bài học hoặc Dạng toán bên phải để ngay lập tức lọc và mở tương ứng trong Ngân Hàng Câu.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Detailed Academic Table of Contents -->
+                <div class="toc-main-pane">
+                    <div id="toc-header-bar" class="toc-main-header">
+                        <h1 id="toc-grade-title" class="toc-main-title">TOÁN 12</h1>
+                        <span id="toc-grade-count" class="toc-badge-pill">0 câu</span>
+                    </div>
+                    
+                    <!-- Content area for chapters, lessons & forms -->
+                    <div id="toc-content-grid" class="toc-content-grid">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 1.5 — NGÂN HÀNG CÂU HỎI TOÁN
+             ================================================================ -->
+        <section id="view-qb" class="app-view" aria-label="Ngân hàng câu hỏi toán">
+
+            <!-- Top App Bar -->
+            
+            <!-- Notion Style Top App Bar -->
+            <header class="qb-top-app-bar" style="display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--nt-border, #e5e5e5); background: var(--bg-glass, #ffffff);">
+                <div class="qb-breadcrumbs" style="display: flex; align-items: center; gap: 8px; flex: 1;">
+                    <button class="qb-btn-back" title="Đóng Ngân hàng Câu hỏi" style="background: transparent; color: var(--nt-text); border: none; padding: 6px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; transition: background 0.2s;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px; margin-right: 4px;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        <span style="font-weight: 500; font-size: 14px; font-family: var(--nt-font, inherit);">Ngân hàng Câu hỏi</span>
+                    </button>
+                    <span style="color: var(--nt-border);">/</span>
+                    <span style="font-weight: 600; font-size: 14px; color: var(--nt-text);">Tất cả câu hỏi</span>
+                </div>
+                
+                <style>
+                    body:not(.qb-show-labels) .qb-btn-label { display: none; }
+                    body.qb-show-labels .qb-btn-label { display: inline-block; margin-left: 6px; font-weight: 500; font-size: 13px; }
+                    body:not(.qb-show-labels) .icon-toggle-expand { display: inline-block; }
+                    body:not(.qb-show-labels) .icon-toggle-collapse { display: none; }
+                    body.qb-show-labels .icon-toggle-expand { display: none; }
+                    body.qb-show-labels .icon-toggle-collapse { display: inline-block; }
+                </style>
+                
+                <div class="qb-actions" style="display: flex; align-items: center; gap: 8px;">
+                    <div class="qb-search-box" style="position: relative; display: flex; align-items: center; border: 1px solid var(--nt-border); border-radius: 6px; padding: 4px 8px; background: rgba(55,53,47,0.03);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; color: #787774; margin-right: 6px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="qb-search-input" placeholder="Tìm kiếm..." style="border: none; background: transparent; outline: none; font-size: 13px; font-family: var(--nt-font, inherit); width: 140px; color: var(--nt-text);">
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <select id="qb-filter-level" onchange="if(window.questionBank) { window.questionBank.selectedLevel = this.value; window.questionBank.renderQuestionsGrid(); }" style="padding: 6px 10px; border-radius: 6px; border: 1px solid var(--nt-border); background: var(--bg-glass, #ffffff); color: var(--nt-text); font-size: 13px; outline: none; cursor: pointer; font-weight: 500; font-family: var(--nt-font, inherit);">
+                            <option value="ALL">🎯 Mức độ (Tất cả)</option>
+                            <option value="Nhận biết">🟢 Nhận biết</option>
+                            <option value="Thông hiểu">🟡 Thông hiểu</option>
+                            <option value="Vận dụng">🟠 Vận dụng</option>
+                            <option value="Vận dụng cao">🔴 Vận dụng cao</option>
+                        </select>
+                        <button onclick="if(window.qbManageLevelIcons) window.qbManageLevelIcons();" class="nt-btn" style="padding: 6px; min-width: unset; height: 32px;" title="Tùy chỉnh icon mức độ">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                        </button>
+                    </div>
+
+                    <button onclick="document.body.classList.toggle('qb-show-labels')" class="nt-btn" title="Thu gọn / Mở rộng chức năng">
+                        <svg class="icon-toggle-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                        <svg class="icon-toggle-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                    </button>
+                    
+                    <div style="width: 1px; height: 16px; background: var(--nt-border); margin: 0 4px;"></div>
+                    
+                    
+                    <button id="btn-qb-custom-icon" class="nt-btn" title="Tùy chỉnh Icon Câu hỏi" onclick="if(window.questionBank) window.questionBank.promptCustomIcon()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image" style="width: 16px; height: 16px; margin-right: 4px;"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                        <span class="qb-btn-label">Icon Câu</span>
+                    </button>
+<button id="btn-qb-manage-tree" class="nt-btn" title="Quản lý và tùy chỉnh linh hoạt tên Khối Lớp, Chương và Bài học">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <span class="qb-btn-label">Cài đặt</span>
+                    </button>
+                    
+                    <div style="display: flex; gap: 4px;">
+                        <button id="btn-qb-undo" onclick="if(window.questionBank) window.questionBank.undo();" class="nt-btn" title="Hoàn tác (Undo)" style="color: #64748b; opacity: 0.4; pointer-events: none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+                        </button>
+                        <button id="btn-qb-redo" onclick="if(window.questionBank) window.questionBank.redo();" class="nt-btn" title="Tiến lên (Redo)" style="color: #64748b; opacity: 0.4; pointer-events: none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 4.7"></path></svg>
+                        </button>
+                    </div>
+                    <button onclick="if(window.questionBank) window.questionBank.syncAllExamsToBank(true, true);" class="nt-btn" title="Nạp toàn bộ câu hỏi từ Thư mục Đề thi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path></svg>
+                        <span class="qb-btn-label">Đồng bộ</span>
+                    </button>
+                    <button onclick="if(window.questionBank) window.questionBank.showManageSourcesModal();" class="nt-btn" title="Xóa theo Nguồn Đề">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        <span class="qb-btn-label">Nguồn đề</span>
+                    </button>
+                    <input type="file" id="file-input-qb" accept=".tex,.txt" style="display:none;" multiple>
+                    <button id="btn-qb-input-file" class="nt-btn" title="Nhập tệp TeX">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span class="qb-btn-label">Tải tệp lên</span>
+                    </button>
+                    
+                    <div style="width: 1px; height: 16px; background: var(--nt-border); margin: 0 4px;"></div>
+                    
+                    <button id="btn-qb-direct-code" class="nt-btn" style="background: #2383e2; color: white; padding: 4px 10px; font-weight: 500;" title="Thêm câu hỏi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        New
+                    </button>
+                </div>
+            </header>
+
+
+            <!-- 2-Column Workspace -->
+            <div class="qb-workspace-layout">
+
+                <!-- Left: Grade & Chapter Tree Sidebar -->
+                <aside class="qb-sidebar-pane" aria-label="Cây chuyên đề và chương">
+                    <div id="qb-sidebar-tree" class="qb-tree-accordion">
+                        <!-- Dynamically rendered: TOÁN 9, 10, 11, 12 -->
+                    </div>
+                </aside>
+
+                <!-- Right: Cards Grid -->
+                <main class="qb-cards-pane">
+                    <!-- Filter Toolbar -->
+                    <div class="qb-filter-toolbar">
+                        <div class="qb-type-tabs" role="tablist" aria-label="Lọc theo dạng câu">
+                            <button class="qb-tab active" data-type="ALL" role="tab" aria-selected="true">
+                                <span>Tất cả</span>
+                                <span class="qb-tab-cnt" id="qb-cnt-all">0</span>
+                            </button>
+                            <button class="qb-tab" data-type="MCQ" role="tab" aria-selected="false">
+                                <span>Trắc nghiệm</span>
+                                <span class="qb-tab-cnt" id="qb-cnt-mcq">0</span>
+                            </button>
+                            <button class="qb-tab" data-type="TABULAR" role="tab" aria-selected="false">
+                                <span>Đúng sai</span>
+                                <span class="qb-tab-cnt" id="qb-cnt-tabular">0</span>
+                            </button>
+                            <button class="qb-tab" data-type="SHORT" role="tab" aria-selected="false">
+                                <span>Trả lời ngắn</span>
+                                <span class="qb-tab-cnt" id="qb-cnt-short">0</span>
+                            </button>
+                            <button class="qb-tab" data-type="ESSAY" role="tab" aria-selected="false">
+                                <span>Tự luận</span>
+                                <span class="qb-tab-cnt" id="qb-cnt-essay">0</span>
+                            </button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <button class="qb-toggle-all-sol-btn" id="btn-toggle-all-solutions" onclick="window.questionBank.toggleAllSolutions()" title="Bật / Tắt hiển thị lời giải cho tất cả câu hỏi trong danh sách">
+                                👁️ Hiện tất cả lời giải ▼
+                            </button>
+                            <div class="qb-search-box-clean">
+                                <span class="qb-search-icon" aria-hidden="true">✦</span>
+                                <input type="text" id="qb-search-input"
+                                       placeholder="Tìm LaTeX..." aria-label="Tìm câu hỏi LaTeX">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Questions 2-Column Grid -->
+                    <div id="qb-cards-grid" class="qb-masonry-grid math-viewport"
+                         role="list" aria-label="Danh sách câu hỏi">
+                        <!-- Questions dynamically rendered -->
+                    </div>
+                </main>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW - LIBRARY THƯ VIỆN CÂU HỎI
+             ================================================================ -->
+        <section id="view-library" class="app-view the-gioi-so-tra-cuu" aria-label="Thư viện câu hỏi">
+
+            <!-- Top App Bar -->
+            <div class="lib-header-bar">
+                <span class="lib-header-brand">Thư Viện</span>
+                <div class="lib-header-sep"></div>
+                <span id="lib-selected-count-display" style="font-size:0.82rem; color: var(--chu-tren-vai); opacity:0.8; font-weight:700;">ĐANG CHỌN 0 CÂU</span>
+                <button id="lib-btn-deselect" class="lib-header-btn" disabled
+                        onclick="window.libraryManager.deselectAll()">bỏ chọn hết</button>
+                <button id="lib-btn-select-all" class="lib-header-btn"
+                        onclick="window.libraryManager.selectAllInView()">chọn tất cả</button>
+                <div class="lib-header-sep"></div>
+                <button id="lib-btn-word-eq" class="lib-header-btn" disabled
+                        onclick="window.libraryManager.exportWord('Word Equation')">Xuất Word Equation</button>
+                <button id="lib-btn-word-mt" class="lib-header-btn" disabled
+                        onclick="window.libraryManager.exportWord('Word MathType')">Xuất Word MathType</button>
+            </div>
+
+            <!-- Main Layout: Sidebar + Content -->
+            <div style="display: flex; height: calc(100vh - 112px); overflow: hidden; width: 100%;">
+
+                <!-- Sidebar Tree -->
+                <div style="width: 260px; min-width: 260px; background: var(--giay, #F7F8FA); border-right: 1px solid #e5e5e5; overflow-y: auto; display: flex; flex-direction: column;" class="cay-kho cot-cay">
+                    <!-- Sticky search -->
+                    <div style="padding: 10px 12px; position: sticky; top: 0; background: var(--giay, #F7F8FA); z-index: 10; border-bottom: 1px solid rgba(0,0,0,0.06);">
+                        <div class="lib-sidebar-tabs" style="display: flex; margin-bottom: 10px;">
+                            <div class="lib-sidebar-tab active" data-tab="dang" style="flex:1; text-align:center; padding-bottom:8px; cursor:pointer; font-weight:bold; font-size:0.95rem; border-bottom: 2px solid var(--vai-do); color: var(--vai-do);" onclick="if(window.libraryManager) window.libraryManager.setSidebarTab('dang')">Theo Dạng</div>
+                            <div class="lib-sidebar-tab" data-tab="de" style="flex:1; text-align:center; padding-bottom:8px; cursor:pointer; font-weight:bold; font-size:0.95rem; border-bottom: 2px solid transparent; color: #64748b;" onclick="if(window.libraryManager) window.libraryManager.setSidebarTab('de')">Theo Đề</div>
+                        </div>
+                        <input id="lib-sidebar-search" type="search" class="o-tra-cuu"
+                               placeholder="Tìm chương, bài, dạng..."
+                               style="width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 4px; background: #f1f2f4; font-size: 0.88rem; outline: none; box-sizing: border-box; transition: border 0.2s;">
+                    </div>
+                    <!-- Tree nodes -->
+                    <div id="lib-tree-container" style="padding: 0 10px 16px 10px; flex: 1;"></div>
+                </div>
+
+                <!-- Main Content -->
+                <div style="flex: 1; overflow-y: auto; background: #fff; display: flex; flex-direction: column;" class="the-than">
+                    <!-- Breadcrumb + Type Tabs header -->
+                    <div class="lib-content-header">
+                        <div class="lib-breadcrumb" id="lib-breadcrumb">
+                            <span>Tất cả câu hỏi</span>
+                        </div>
+                        <div class="lib-type-tabs" id="lib-type-tabs">
+                            <!-- Tabs rendered by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Questions Grid -->
+                    <div id="lib-questions-grid" class="luoi-the" style="flex: 1;"></div>
+
+                    <!-- Pagination -->
+                    <div id="lib-pagination" class="lib-pagination" style="display: none;"></div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ================================================================
+             VIEW 2 — LIVE LATEX STUDIO SOẠN THẢO
+             ================================================================ -->
+        <section id="view-studio" class="app-view" aria-label="Studio soạn thảo LaTeX">
+            <div class="studio-header">
+                <div class="studio-meta-form">
+                    <input type="text" id="studio-exam-title"
+                           placeholder="Tên Đề thi (Ví dụ: Đề Kiểm tra KSCL Toán 12 Chuẩn 2026 — Mã Đề 101)"
+                           value="" aria-label="Tên đề thi">
+                    <select id="studio-exam-grade"
+                            style="padding:10px 16px; border-radius:12px; border:1px solid var(--border-color); font-weight:700; color:var(--text-primary); background:var(--bg-surface); cursor:pointer; outline:none;"
+                            aria-label="Chọn khối lớp">
+                        <option value="Toán 9">📙 Khối 9</option>
+                        <option value="Toán 10">📘 Khối 10</option>
+                        <option value="Toán 11">📗 Khối 11</option>
+                        <option value="Toán 12" selected>📕 Khối 12</option>
+                    </select>
+                    <input type="text" id="studio-exam-tags"
+                           placeholder="Nhãn (tags cách nhau bằng dấu phẩy)"
+                           value="Lớp 12, Đề thi 2026, Đa dạng"
+                           aria-label="Tags phân loại">
+                </div>
+                <div class="studio-controls">
+                    <span class="render-status" id="render-status">
+                        <span aria-hidden="true">●</span> MathJax Sẵn sàng
+                    </span>
+                    <button id="btn-save-studio" class="btn-primary glow-effect">
+                        💾 Lưu Vào Kho Đề
+                    </button>
+                    <button id="btn-test-from-studio" class="btn-success">
+                        ▶ Mở Vào Trình Thi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Split Viewport: Editor vs Live Preview -->
+            <div class="studio-split-view">
+                <!-- Editor Pane -->
+                <div class="studio-pane editor-pane">
+                    <div class="pane-header">
+                        <span>✍️ Trình Soạn Thảo LaTeX</span>
+                        <span class="syntax-tip">💡 Hỗ trợ chuẩn 2026: \begin{cau}, \autocot, \choicedstable, \khungdapan, \begin{lgiai}</span>
+                    </div>
+                    <textarea id="studio-textarea" class="code-editor" spellcheck="false"
+                              placeholder="Gõ hoặc dán mã đề thi LaTeX của bạn tại đây..."
+                              aria-label="Soạn thảo LaTeX"></textarea>
+                </div>
+
+                <!-- Preview Pane (A4 Document Viewport) -->
+                <div class="studio-pane preview-pane">
+                    <div class="pdf-preview-toolbar">
+                        <div class="pdf-toolbar-group">
+                            <label class="sol-toggle-label"
+                                   title="Ẩn/Hiện lời giải chi tiết trên bản in">
+                                <input type="checkbox" id="chk-toggle-solutions"
+                                       class="sol-checkbox" checked>
+                                👁️ Hiển thị Lời giải
+                            </label>
+                        </div>
+                        <div class="pdf-toolbar-group">
+                            <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">🔍 Thu phóng:</span>
+                            <button class="btn-zoom" data-scale="0.8">80%</button>
+                            <button class="btn-zoom active" data-scale="1.0">100%</button>
+                            <button class="btn-zoom" data-scale="1.2">120%</button>
+                        </div>
+                        <div class="pdf-toolbar-group">
+                            <button id="btn-print-pdf" class="btn-pdf-action"
+                                    style="background:var(--accent-crimson); color:white; border-color:var(--accent-crimson); font-weight:700;">
+                                🖨️ In / Xuất PDF
+                            </button>
+                            <button id="btn-refresh-preview" class="btn-zoom" title="Tải lại hiển thị">
+                                🔄 Render Lại
+                            </button>
+                        </div>
+                    </div>
+                    <div id="studio-preview-content" class="latex-preview-viewport"
+                         aria-label="Xem trước đề thi">
+                        <!-- Live A4 rendered sheet goes here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3 — EXAM RUNNER (PHÒNG THI)
+             ================================================================ -->
+        <section id="view-exam" class="app-view" aria-label="Phòng thi trình diễn">
+
+            <!-- Sticky Exam Header Bar -->
+            <div class="exam-header-bar">
+                <div class="exam-info">
+                    <h2 id="exam-running-title">Đang thi: Đề Mẫu Chuẩn Quốc Gia 2026</h2>
+                    <span id="exam-running-meta" class="exam-meta">
+                        ⏱ Thời gian: 90 Phút | 📋 Tổng 22 Câu hỏi
+                    </span>
+                </div>
+                <div class="exam-timer-box" id="exam-timer-container" aria-live="polite" aria-label="Đồng hồ đếm ngược">
+                    <span aria-hidden="true">⏳</span>
+                    <span id="exam-timer-display">90:00</span>
+                </div>
+                <div class="exam-submit-area">
+                    <button id="btn-submit-exam" class="btn-danger glow-effect">
+                        <span>📨 Nộp Bài &amp; Chấm Điểm</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="exam-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="exam-progress-fill" style="width:0%"></div>
+            </div>
+
+            <!-- Question Palette -->
+            <div class="exam-question-palette" id="question-palette-grid"
+                 role="navigation" aria-label="Bảng câu hỏi nhanh">
+                <!-- Question pills generated dynamically -->
+            </div>
+
+            <!-- Exam Paper Container -->
+            <div class="exam-paper-container" id="exam-paper-container">
+
+                <!-- Part 1: MCQ A/B/C/D -->
+                <div class="exam-part-section" id="section-mcq-container">
+                    <div class="part-header">
+                        <h3>PHẦN I. Câu hỏi trắc nghiệm nhiều phương án lựa chọn</h3>
+                        <p class="part-guidelines">
+                            Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi thí sinh chỉ chọn một phương án (A, B, C hoặc D).
+                        </p>
+                    </div>
+                    <div class="questions-list" id="mcq-questions-list"></div>
+                </div>
+
+                <!-- Part 2: Đúng/Sai Tabular -->
+                <div class="exam-part-section" id="section-tabular-container">
+                    <div class="part-header">
+                        <h3>PHẦN II. Câu hỏi trắc nghiệm Đúng / Sai (Tabular)</h3>
+                        <p class="part-guidelines">
+                            Thí sinh trả lời từ câu 1 đến câu 4. Trong mỗi ý a), b), c), d), thí sinh chọn Đúng (T) hoặc Sai (F).
+                        </p>
+                    </div>
+                    <div class="questions-list" id="tabular-questions-list"></div>
+                </div>
+
+                <!-- Part 3: Trả lời ngắn -->
+                <div class="exam-part-section" id="section-short-container">
+                    <div class="part-header">
+                        <h3>PHẦN III. Câu hỏi trắc nghiệm trả lời ngắn</h3>
+                        <p class="part-guidelines">
+                            Thí sinh trả lời từ câu 1 đến câu 6. Điền trực tiếp giá trị số vào ô đáp án.
+                        </p>
+                    </div>
+                    <div class="questions-list" id="short-questions-list"></div>
+                </div>
+
+                <!-- Part 4: Tự luận -->
+                <div class="exam-part-section" id="section-essay-container">
+                    <div class="part-header">
+                        <h3>PHẦN IV. Câu hỏi tự luận</h3>
+                        <p class="part-guidelines">
+                            Thí sinh tự nghiên cứu và làm ra giấy/vở. Sau khi nộp bài, hệ thống mở Lời giải chi tiết LaTeX để đối chiếu.
+                        </p>
+                    </div>
+                    <div class="questions-list" id="essay-questions-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4 — KẾT QUẢ & LỜI GIẢI CHI TIẾT
+             ================================================================ -->
+        <section id="view-result" class="app-view" aria-label="Kết quả và lời giải">
+
+            <!-- Score Hero Card -->
+            <div class="result-hero-card">
+                <div class="result-badge-circle" role="img" aria-label="Điểm số tổng">
+                    <span id="result-total-score">0.00</span>
+                    <span class="max-score">/ 10 Điểm</span>
+                </div>
+                <div class="result-summary">
+                    <h2 id="result-status-text">Hoàn Thành Đề Thi! 🎉</h2>
+                    <p id="result-subtitle">
+                        Dưới đây là thống kê kết quả chi tiết từng phần và lời giải chuẩn LaTeX.
+                    </p>
+                    <div class="result-breakdown" id="result-breakdown-stats">
+                        <div class="breakdown-box">
+                            <span class="b-title">Phần I (A/B/C/D)</span>
+                            <span id="score-p1" class="b-val">0 / 3.0 điểm</span>
+                        </div>
+                        <div class="breakdown-box">
+                            <span class="b-title">Phần II (Đúng/Sai)</span>
+                            <span id="score-p2" class="b-val">0 / 4.0 điểm</span>
+                        </div>
+                        <div class="breakdown-box">
+                            <span class="b-title">Phần III (Trả Lời Ngắn)</span>
+                            <span id="score-p3" class="b-val">0 / 3.0 điểm</span>
+                        </div>
+                        <div class="breakdown-box">
+                            <span class="b-title">Phần IV (Tự Luận)</span>
+                            <span id="score-p4" class="b-val">Xem giải chi tiết</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="result-actions">
+                    <button id="btn-retake-test" class="btn-primary">🔄 Làm Lại Đề Này</button>
+                    <button id="btn-back-to-vault" class="btn-secondary">🏠 Về Thư Viện</button>
+                    <button id="btn-print-solutions" class="btn-secondary">🖨 In Lời Giải</button>
+                </div>
+            </div>
+
+            <!-- Detailed Solutions -->
+            <div class="solutions-container">
+                <div class="solutions-title">
+                    <h3>💡 ĐÁP ÁN &amp; LỜI GIẢI CHI TIẾT LATEX</h3>
+                    <div class="solutions-filter">
+                        <label>
+                            <input type="checkbox" id="chk-show-only-wrong">
+                            Chỉ hiển thị câu làm sai
+                        </label>
+                    </div>
+                </div>
+                <div id="detailed-solutions-list" class="detailed-solutions-list">
+                    <!-- Rendered after test submission -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5 — CÀI ĐẶT HỆ THỐNG
+             ================================================================ -->
+        <section id="view-settings" class="app-view" aria-label="Cài đặt hệ thống">
+            <div class="settings-container">
+                <div class="settings-panel">
+                    <h3>⚙️ Tối Ưu &amp; Cấu Hình Engine Toán Học</h3>
+                    <p class="panel-sub">
+                        Điều chỉnh hiệu suất hiển thị và bộ gõ LaTeX của MathStudio V2.
+                    </p>
+
+                    <div class="setting-item">
+                        <div class="set-info">
+                            <h4>Trình Kết Xuất (Math Renderer)</h4>
+                            <p>Chọn công cụ dịch thuật toán học. SVG cho chất lượng đỉnh cao trên Retina, CHTML cho tốc độ nhanh.</p>
+                        </div>
+                        <div class="set-control">
+                            <select id="select-renderer" class="form-select">
+                                <option value="svg" selected>MathJax 3 — SVG Engine (Khuyên dùng)</option>
+                                <option value="chtml">MathJax 3 — CommonHTML</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="set-info">
+                            <h4>Tự Động Lưu Khi Soạn Thảo (Auto-Save)</h4>
+                            <p>Tự động cập nhật vào cơ sở dữ liệu trình duyệt sau mỗi 2 giây khi soạn thảo.</p>
+                        </div>
+                        <div class="set-control">
+                            <label class="switch" aria-label="Bật/tắt auto-save">
+                                <input type="checkbox" id="toggle-autosave" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="set-info">
+                            <h4>Quản Lý Dữ Liệu Kho Đề (Vault Storage)</h4>
+                            <p>Khôi phục đề thi mẫu chuẩn Bộ GD 2026 hoặc xóa sạch dữ liệu thực hành.</p>
+                        </div>
+                        <div class="set-control actions-control">
+                            <button id="btn-reset-sample-data" class="btn-secondary">
+                                ♻️ Tải Lại Đề Mẫu 2026
+                            </button>
+                            <button id="btn-clear-vault" class="btn-danger-outline">
+                                🗑 Xóa Sạch Kho Đề
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TIKZ RENDERER VIEW ===== -->
+        <section id="view-tikz-renderer" class="app-view" aria-label="Render TikZ thành SVG">
+            <style>
+                /* ── TikZ Renderer UI Styles ── */
+                #view-tikz-renderer {
+                    flex-direction: column;
+                    padding: 0;
+                    background: var(--bg-main, #f9f9f7);
+                    overflow: hidden;
+                }
+                .tikz-renderer-wrapper {
+                    display: flex;
+                    flex-direction: column;
+                    height: 100%;
+                    overflow: hidden;
+                }
+                /* Header */
+                .tikz-renderer-header {
+                    padding: 20px 28px 16px;
+                    border-bottom: 1px solid var(--nt-border, #e5e5e5);
+                    background: var(--bg-glass, #fff);
+                    flex-shrink: 0;
+                }
+                .tikz-renderer-title {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    margin-bottom: 20px;
+                }
+                .tikz-renderer-title h2 {
+                    font-size: 1.25rem;
+                    font-weight: 700;
+                    color: var(--nt-text, #37352f);
+                    margin: 0;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+                /* Server Status Badge */
+                .tikz-server-badge {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 6px 14px;
+                    border-radius: 20px;
+                    background: rgba(55,53,47,0.05);
+                    border: 1px solid var(--nt-border);
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: var(--nt-text);
+                }
+                .tikz-status-dot {
+                    width: 8px; height: 8px;
+                    border-radius: 50%;
+                    animation: tikzPulse 2s ease-in-out infinite;
+                }
+                .tikz-status-dot.online { background: #16a34a; }
+                .tikz-status-dot.offline { background: #dc2626; animation: none; }
+                @keyframes tikzPulse {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: 0.6; transform: scale(1.3); }
+                }
+                /* Step Indicators */
+                .tikz-steps {
+                    display: flex;
+                    align-items: center;
+                    gap: 0;
+                }
+                .tikz-step {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 8px 18px;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: #9ca3af;
+                    transition: all 0.25s ease;
+                    cursor: default;
+                    white-space: nowrap;
+                }
+                .tikz-step .tikz-step-num {
+                    width: 24px; height: 24px;
+                    border-radius: 50%;
+                    background: #e5e7eb;
+                    color: #9ca3af;
+                    font-size: 12px; font-weight: 700;
+                    display: flex; align-items: center; justify-content: center;
+                    transition: all 0.25s;
+                }
+                .tikz-step.active {
+                    color: #6D28D9;
+                }
+                .tikz-step.active .tikz-step-num {
+                    background: #6D28D9;
+                    color: white;
+                    box-shadow: 0 2px 8px rgba(109,40,217,0.4);
+                }
+                .tikz-step.done { color: #16a34a; }
+                .tikz-step.done .tikz-step-num {
+                    background: #16a34a;
+                    color: white;
+                }
+                .tikz-step-arrow {
+                    color: #d1d5db;
+                    font-size: 18px;
+                    margin: 0 4px;
+                }
+                /* Body layout */
+                .tikz-renderer-body {
+                    flex: 1;
+                    overflow: hidden;
+                    display: flex;
+                }
+                .tikz-panel {
+                    flex: 1;
+                    overflow: auto;
+                    padding: 28px;
+                }
+                /* ── Panel 1: Upload ── */
+                #tikz-dropzone {
+                    border: 2px dashed var(--nt-border, #e5e5e5);
+                    border-radius: 16px;
+                    padding: 56px 40px;
+                    text-align: center;
+                    background: rgba(109,40,217,0.03);
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    max-width: 640px;
+                    margin: 0 auto;
+                }
+                #tikz-dropzone:hover, #tikz-dropzone.drag-over {
+                    border-color: #6D28D9;
+                    background: rgba(109,40,217,0.06);
+                }
+                .tikz-dropzone-icon {
+                    font-size: 3.5rem;
+                    margin-bottom: 16px;
+                }
+                .tikz-dropzone-text {
+                    font-size: 1.1rem;
+                    font-weight: 600;
+                    color: var(--nt-text);
+                    margin-bottom: 8px;
+                }
+                .tikz-dropzone-hint {
+                    font-size: 0.85rem;
+                    color: #9ca3af;
+                }
+                .tikz-offline-notice {
+                    margin-top: 32px;
+                    padding: 18px 24px;
+                    background: rgba(234,179,8,0.08);
+                    border: 1px solid rgba(234,179,8,0.3);
+                    border-radius: 12px;
+                    max-width: 640px;
+                    margin-left: auto;
+                    margin-right: auto;
+                    font-size: 13px;
+                    line-height: 1.7;
+                    color: var(--nt-text);
+                }
+                .tikz-offline-notice strong { color: #92400e; }
+                .tikz-cmd-box {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    background: #1e1e2e;
+                    color: #cdd6f4;
+                    padding: 8px 16px;
+                    border-radius: 8px;
+                    font-family: Consolas, 'Liberation Mono', Menlo, monospace;
+                    font-size: 14px;
+                    margin-top: 8px;
+                    cursor: pointer;
+                    transition: background 0.2s;
+                }
+                .tikz-cmd-box:hover { background: #313244; }
+                /* ── Panel 2: Parse ── */
+                .tikz-parse-layout {
+                    display: grid;
+                    grid-template-columns: 240px 1fr 1fr;
+                    gap: 16px;
+                    height: calc(100vh - 220px);
+                }
+                .tikz-col-header {
+                    font-size: 11px;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.08em;
+                    color: #787774;
+                    padding: 0 0 10px;
+                    border-bottom: 1px solid var(--nt-border);
+                    margin-bottom: 10px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .tikz-item-card, .tikz-render-progress-item {
+                    padding: 10px 12px;
+                    border-radius: 8px;
+                    border: 1px solid transparent;
+                    cursor: pointer;
+                    transition: all 0.15s ease;
+                    margin-bottom: 6px;
+                    background: var(--bg-glass, #fff);
+                    border-color: var(--nt-border);
+                }
+                .tikz-item-card:hover, .tikz-item-card.selected {
+                    border-color: #6D28D9;
+                    background: rgba(109,40,217,0.04);
+                }
+                .tikz-item-card.selected {
+                    box-shadow: 0 0 0 2px rgba(109,40,217,0.15);
+                }
+                .tikz-item-header {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    margin-bottom: 4px;
+                }
+                .tikz-item-num {
+                    font-family: Consolas, monospace;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: var(--nt-text);
+                }
+                .tikz-item-meta {
+                    font-size: 11px;
+                    color: #9ca3af;
+                }
+                /* Badges */
+                .tikz-item-badge {
+                    font-size: 11px;
+                    font-weight: 600;
+                    padding: 2px 8px;
+                    border-radius: 12px;
+                }
+                .tikz-badge-pending { background: rgba(234,179,8,0.12); color: #92400e; }
+                .tikz-badge-running { background: rgba(109,40,217,0.12); color: #6D28D9; }
+                .tikz-badge-done { background: rgba(22,163,74,0.12); color: #15803d; }
+                .tikz-badge-error { background: rgba(220,38,38,0.12); color: #dc2626; }
+                .tikz-badge-cached { background: rgba(59,130,246,0.12); color: #1d4ed8; }
+                /* Code preview */
+                #tikz-code-preview {
+                    background: #1e1e2e;
+                    color: #cdd6f4;
+                    font-family: Consolas, 'Liberation Mono', Menlo, monospace;
+                    font-size: 12.5px;
+                    line-height: 1.65;
+                    padding: 16px;
+                    border-radius: 10px;
+                    overflow: auto;
+                    white-space: pre;
+                    height: calc(100% - 40px);
+                    border: 1px solid rgba(205,214,244,0.1);
+                }
+                /* SVG preview placeholder */
+                .tikz-waiting-state, .tikz-error-state, .tikz-empty-state {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 12px;
+                    height: 200px;
+                    color: #9ca3af;
+                    font-size: 14px;
+                    text-align: center;
+                    background: rgba(55,53,47,0.03);
+                    border-radius: 10px;
+                    border: 1px dashed var(--nt-border);
+                    margin-top: 16px;
+                }
+                .tikz-error-state { color: #dc2626; border-color: rgba(220,38,38,0.3); }
+                /* ── Panel 3: Render progress ── */
+                .tikz-render-layout {
+                    display: grid;
+                    grid-template-columns: 260px 1fr;
+                    gap: 20px;
+                    height: calc(100vh - 220px);
+                }
+                .tikz-progress-outer {
+                    background: var(--bg-glass, #fff);
+                    border: 1px solid var(--nt-border);
+                    border-radius: 12px;
+                    padding: 20px;
+                    height: fit-content;
+                }
+                .tikz-progress-track {
+                    background: #f3f4f6;
+                    border-radius: 100px;
+                    height: 8px;
+                    overflow: hidden;
+                    margin: 12px 0;
+                }
+                #tikz-progress-bar {
+                    height: 100%;
+                    background: linear-gradient(90deg, #6D28D9, #2DD4BF);
+                    border-radius: 100px;
+                    width: 0%;
+                    transition: width 0.5s ease;
+                }
+                .tikz-progress-meta {
+                    display: flex;
+                    justify-content: space-between;
+                    font-size: 12px;
+                    color: #6b7280;
+                    margin-top: 6px;
+                }
+                .tikz-render-progress-item {
+                    cursor: default;
+                }
+                .tikz-render-progress-item.running {
+                    border-color: #6D28D9;
+                    background: rgba(109,40,217,0.04);
+                    animation: tikzRunning 1.5s ease-in-out infinite;
+                }
+                @keyframes tikzRunning {
+                    0%, 100% { box-shadow: 0 0 0 0 rgba(109,40,217,0); }
+                    50% { box-shadow: 0 0 0 3px rgba(109,40,217,0.2); }
+                }
+                .tikz-render-progress-item.done { border-color: rgba(22,163,74,0.3); background: rgba(22,163,74,0.04); }
+                .tikz-render-progress-item.error { border-color: rgba(220,38,38,0.3); background: rgba(220,38,38,0.04); }
+                /* Render log */
+                #tikz-render-error {
+                    display: none;
+                    padding: 12px 16px;
+                    background: rgba(220,38,38,0.08);
+                    border: 1px solid rgba(220,38,38,0.3);
+                    border-radius: 8px;
+                    color: #dc2626;
+                    font-size: 13px;
+                    margin-top: 12px;
+                }
+                /* ── Panel 4: Results ── */
+                .tikz-result-layout {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 20px;
+                }
+                .tikz-result-box {
+                    background: var(--bg-glass, #fff);
+                    border: 1px solid var(--nt-border);
+                    border-radius: 12px;
+                    padding: 20px;
+                    height: calc(100vh - 240px);
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                }
+                .tikz-result-box-title {
+                    font-size: 12px;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.08em;
+                    color: #787774;
+                    margin-bottom: 12px;
+                    padding-bottom: 10px;
+                    border-bottom: 1px solid var(--nt-border);
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .tikz-stat { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+                .tikz-stat.ok { background: rgba(22,163,74,0.1); color: #15803d; }
+                .tikz-stat.err { background: rgba(220,38,38,0.1); color: #dc2626; }
+                .tikz-stat.total { background: rgba(55,53,47,0.06); color: #37352f; }
+                #tikz-result-summary {
+                    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+                }
+                #tikz-result-gallery {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                    gap: 12px;
+                    overflow-y: auto;
+                    flex: 1;
+                }
+                .tikz-gallery-card {
+                    border: 1px solid var(--nt-border);
+                    border-radius: 10px;
+                    padding: 12px;
+                    text-align: center;
+                    background: var(--bg-glass, #fff);
+                    transition: all 0.2s;
+                    display: flex; flex-direction: column; align-items: center; gap: 8px;
+                }
+                .tikz-gallery-card.done { border-color: rgba(22,163,74,0.3); }
+                .tikz-gallery-card.error { border-color: rgba(220,38,38,0.3); background: rgba(220,38,38,0.03); }
+                .tikz-gallery-label {
+                    font-family: Consolas, monospace;
+                    font-size: 11px;
+                    color: #9ca3af;
+                    font-weight: 600;
+                }
+                .tikz-gallery-error {
+                    color: #dc2626; font-size: 13px;
+                }
+                #tikz-compiled-preview {
+                    background: #1e1e2e;
+                    color: #cdd6f4;
+                    font-family: Consolas, 'Liberation Mono', Menlo, monospace;
+                    font-size: 12px;
+                    line-height: 1.6;
+                    padding: 16px;
+                    border-radius: 10px;
+                    overflow: auto;
+                    white-space: pre-wrap;
+                    flex: 1;
+                }
+                /* Buttons */
+                .tikz-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 8px 16px;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    border: none;
+                    transition: all 0.15s ease;
+                    font-family: inherit;
+                }
+                .tikz-btn-primary {
+                    background: #6D28D9;
+                    color: white;
+                    box-shadow: 0 2px 8px rgba(109,40,217,0.3);
+                }
+                .tikz-btn-primary:hover:not(:disabled) {
+                    background: #5b21b6;
+                    transform: translateY(-1px);
+                    box-shadow: 0 4px 12px rgba(109,40,217,0.4);
+                }
+                .tikz-btn-primary:disabled {
+                    opacity: 0.5; cursor: not-allowed;
+                }
+                .tikz-btn-secondary {
+                    background: rgba(55,53,47,0.07);
+                    color: var(--nt-text);
+                    border: 1px solid var(--nt-border);
+                }
+                .tikz-btn-secondary:hover { background: rgba(55,53,47,0.12); }
+                .tikz-btn-success {
+                    background: #16a34a;
+                    color: white;
+                    box-shadow: 0 2px 8px rgba(22,163,74,0.3);
+                }
+                .tikz-btn-success:hover { background: #15803d; }
+                @keyframes slideInToast {
+                    from { transform: translateX(120%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+            </style>
+
+            <div class="tikz-renderer-wrapper">
+                <!-- Top Header -->
+                <div class="tikz-renderer-header">
+                    <div class="tikz-renderer-title">
+                        <h2>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:22px;height:22px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            Render TikZ → SVG
+                        </h2>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div class="tikz-server-badge">
+                                <span class="tikz-status-dot offline" id="tikz-server-dot"></span>
+                                <span id="tikz-server-status-text">Đang kiểm tra...</span>
+                            </div>
+                            <button class="tikz-btn tikz-btn-secondary" id="tikz-btn-reset" title="Bắt đầu lại">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step Indicators -->
+                    <div class="tikz-steps">
+                        <div class="tikz-step active" id="tikz-step-1">
+                            <div class="tikz-step-num">1</div>
+                            <span>Tải tệp lên</span>
+                        </div>
+                        <span class="tikz-step-arrow">›</span>
+                        <div class="tikz-step" id="tikz-step-2">
+                            <div class="tikz-step-num">2</div>
+                            <span>Quét &amp; Cấu trúc</span>
+                        </div>
+                        <span class="tikz-step-arrow">›</span>
+                        <div class="tikz-step" id="tikz-step-3">
+                            <div class="tikz-step-num">3</div>
+                            <span>Nhận diện hình</span>
+                        </div>
+                        <span class="tikz-step-arrow">›</span>
+                        <div class="tikz-step" id="tikz-step-4">
+                            <div class="tikz-step-num">4</div>
+                            <span>Kết quả</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panels -->
+                <div class="tikz-renderer-body">
+
+                    <!-- PANEL 1: Upload -->
+                    <div class="tikz-panel" id="tikz-panel-1">
+                        <div id="tikz-dropzone">
+                            <div class="tikz-dropzone-icon">📂</div>
+                            <div class="tikz-dropzone-text">Kéo thả file LaTeX vào đây</div>
+                            <div class="tikz-dropzone-hint">hoặc click để chọn file .tex / .txt</div>
+                            <input type="file" id="tikz-file-input" accept=".tex,.txt" style="display:none;">
+                        </div>
+
+                        <div class="tikz-offline-notice" id="tikz-server-offline-notice">
+                            <strong>⚠️ Server render chưa hoạt động</strong><br>
+                            Để sử dụng tính năng này, hãy mở một cửa sổ Terminal và chạy lệnh sau:<br><br>
+                            <div class="tikz-cmd-box" onclick="navigator.clipboard.writeText('python tikz_server.py').then(()=>this.textContent='✅ Đã copy!').catch(()=>{})">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                python tikz_server.py
+                            </div>
+                            <br>Server sẽ tự động lắng nghe tại <strong>localhost:7080</strong>. Trang web này sẽ kết nối tự động sau vài giây.
+                        </div>
+                    </div>
+
+                    <!-- PANEL 2: Parse -->
+                    <div class="tikz-panel" id="tikz-panel-2" style="display:none;">
+                        <div class="tikz-parse-layout">
+                            <!-- Col 1: Block list -->
+                            <div style="overflow:hidden;display:flex;flex-direction:column;">
+                                <div class="tikz-col-header">
+                                    <span>Hình TikZ</span>
+                                    <span id="tikz-count" style="font-weight:400;text-transform:none;letter-spacing:0;"></span>
+                                </div>
+                                <div id="tikz-blocks-list" style="overflow-y:auto;flex:1;"></div>
+                                <div style="padding-top:12px;border-top:1px solid var(--nt-border);margin-top:8px;">
+                                    <button class="tikz-btn tikz-btn-primary" id="tikz-btn-render" style="width:100%;justify-content:center;" disabled>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                        Bắt đầu Render
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Col 2: LaTeX code -->
+                            <div style="overflow:hidden;display:flex;flex-direction:column;">
+                                <div class="tikz-col-header"><span>🖊 Mã nguồn LaTeX</span></div>
+                                <pre id="tikz-code-preview" style="margin:0;"></pre>
+                            </div>
+                            <!-- Col 3: SVG preview -->
+                            <div style="overflow:hidden;display:flex;flex-direction:column;">
+                                <div class="tikz-col-header"><span>🎨 Xem trước SVG</span></div>
+                                <div id="tikz-svg-preview">
+                                    <div class="tikz-waiting-state">
+                                        <span style="font-size:2rem;">🖼️</span>
+                                        <span>Chọn một hình TikZ để xem mã nguồn</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL 3: Render Progress -->
+                    <div class="tikz-panel" id="tikz-panel-3" style="display:none;">
+                        <div class="tikz-render-layout">
+                            <!-- Col 1: Progress + Item list -->
+                            <div style="overflow:hidden;display:flex;flex-direction:column;gap:12px;">
+                                <div class="tikz-progress-outer">
+                                    <div style="font-size:13px;font-weight:600;color:var(--nt-text);">⚙️ Đang biên dịch...</div>
+                                    <div class="tikz-progress-track">
+                                        <div id="tikz-progress-bar"></div>
+                                    </div>
+                                    <div class="tikz-progress-meta">
+                                        <span id="tikz-progress-text">Chuẩn bị...</span>
+                                        <span id="tikz-progress-percent">0%</span>
+                                    </div>
+                                    <div id="tikz-render-error"></div>
+                                </div>
+                                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#787774;padding:0 2px;">Danh sách hình</div>
+                                <div id="tikz-progress-items" style="overflow-y:auto;flex:1;"></div>
+                            </div>
+                            <!-- Col 2: Live log / info -->
+                            <div style="background:var(--bg-glass,#fff);border:1px solid var(--nt-border);border-radius:12px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+                                <div style="font-size:4rem;animation:tikzPulse 1.5s ease-in-out infinite;">⚙️</div>
+                                <div style="font-size:1.1rem;font-weight:700;color:var(--nt-text);">pdflatex + dvisvgm đang chạy...</div>
+                                <div style="font-size:13px;color:#6b7280;text-align:center;max-width:360px;line-height:1.7;">
+                                    Server đang biên dịch từng khối TikZ thành file SVG chính xác. Quá trình này có thể mất vài giây cho mỗi hình tùy độ phức tạp.
+                                </div>
+                                <div style="padding:12px 20px;background:rgba(109,40,217,0.06);border:1px solid rgba(109,40,217,0.2);border-radius:8px;font-size:12px;color:#6D28D9;font-weight:500;">
+                                    💡 Ảnh SVG đã biên dịch sẽ được cache lại — lần sau cùng hình sẽ không cần render lại.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL 4: Result -->
+                    <div class="tikz-panel" id="tikz-panel-4" style="display:none;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+                            <div>
+                                <h3 style="margin:0;font-size:1.1rem;font-weight:700;color:var(--nt-text);">✅ Hoàn tất Render!</h3>
+                                <div id="tikz-result-summary" style="margin-top:8px;"></div>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="tikz-btn tikz-btn-success" id="tikz-btn-send-to-bank" style="background-color: var(--accent-violet);">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                                    Đưa thẳng vào Ngân hàng câu
+                                </button>
+                                <button class="tikz-btn tikz-btn-success" id="tikz-btn-download">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    Tải xuống file compiled
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tikz-result-layout">
+                            <!-- Gallery SVG -->
+                            <div class="tikz-result-box">
+                                <div class="tikz-result-box-title">
+                                    <span>🖼️ Ảnh SVG đã render</span>
+                                </div>
+                                <div id="tikz-result-gallery"></div>
+                            </div>
+                            <!-- Compiled content preview -->
+                            <div class="tikz-result-box">
+                                <div class="tikz-result-box-title">
+                                    <span>📄 Nội dung file compiled</span>
+                                    <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#9ca3af;">\includegraphics đã thay thế TikZ</span>
+                                </div>
+                                <pre id="tikz-compiled-preview"></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    
+                    
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== TOAST NOTIFICATIONS ===== -->
+    <div id="toast-container" class="toast-container" role="alert" aria-live="polite"></div>
+
+    <!-- ===== MODAL: ZOOM / DETAIL PREVIEW ===== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-box glassmorphism">
+            <div class="modal-header">
+                <h4 id="modal-title">Chi Tiết Bài Toán LaTeX</h4>
+                <button class="btn-close-modal" id="btn-close-modal" aria-label="Đóng modal">✕</button>
+            </div>
+            <div id="modal-body" class="modal-body math-viewport">
+                <!-- Content injected via JS -->
+            </div>
+            <div class="modal-footer"></div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: NHẬP CODE LATEX TRỰC TIẾP VÀO NGÂN HÀNG ===== -->
+    <div id="modal-qb-direct" class="modal-backdrop hidden"
+         style="z-index:10000;" role="dialog" aria-modal="true" aria-labelledby="qb-modal-heading">
+        <div class="modal-box glassmorphism"
+             style="max-width:1420px; width:98%; height:94vh; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(255,255,255,0.25); box-shadow:0 25px 60px rgba(0,0,0,0.35);">
+
+            <!-- Header -->
+            <div class="modal-header"
+                 style="background:linear-gradient(135deg, #7C3AED, #2DD4BF); border-bottom:none; padding:18px 32px;">
+                <h4 id="qb-modal-heading"
+                    style="color:white; margin:0; font-size:1.25rem; display:flex; align-items:center; gap:12px;">
+                    <span aria-hidden="true" style="font-size:1.5rem;">✦</span>
+                    Nhập LaTeX Trực Tiếp vào Chuyên Đề:
+                    <span id="qb-modal-topic-title"
+                          style="font-weight:900; text-decoration:underline; text-underline-offset:4px;">TOÁN 12</span>
+                </h4>
+                <button class="btn-close-modal" id="btn-close-qb-modal"
+                        style="color:white; background:rgba(255,255,255,0.18); border:2px solid rgba(255,255,255,0.3); border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; cursor:pointer;"
+                        aria-label="Đóng">✕</button>
+            </div>
+
+            <!-- Topic Selector Bar (Khối - Chương - Bài - Dạng) -->
+            <div style="background:var(--bg-surface); padding:14px 32px; border-bottom:1.5px solid var(--border-color); display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+                <div>
+                    <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); margin-bottom:5px;">📚 KHỐI / CHUYÊN ĐỀ</label>
+                    <select id="qb-direct-grade" style="width:100%; padding:9px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.9rem; font-weight:700; outline:none; cursor:pointer;"></select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); margin-bottom:5px;">📂 CHƯƠNG</label>
+                    <select id="qb-direct-chapter" style="width:100%; padding:9px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.9rem; font-weight:600; outline:none; cursor:pointer;"></select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); margin-bottom:5px;">🎯 BÀI HỌC</label>
+                    <select id="qb-direct-lesson" style="width:100%; padding:9px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.9rem; font-weight:600; outline:none; cursor:pointer;"></select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); margin-bottom:5px;">🏷️ DẠNG BÀI TẬP</label>
+                    <select id="qb-direct-form" style="width:100%; padding:9px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1.5px solid var(--accent-violet); font-size:0.9rem; font-weight:700; outline:none; cursor:pointer;"></select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); margin-bottom:5px;">⭐ MỨC ĐỘ</label>
+                    <select id="qb-direct-level" style="width:100%; padding:9px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1.5px solid #f97316; font-size:0.9rem; font-weight:700; outline:none; cursor:pointer;">
+                        <option value="Nhận biết">🟢 Nhận biết</option>
+                        <option value="Thông hiểu">🟡 Thông hiểu</option>
+                        <option value="Vận dụng" selected>🟠 Vận dụng</option>
+                        <option value="Vận dụng cao">🔴 Vận dụng cao</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tag & Template Selector Bar -->
+            <div style="background:var(--bg-surface); padding:16px 32px; border-bottom:1.5px solid var(--border-color); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span style="font-size:1.6rem;">🏷️</span>
+                    <div>
+                        <div style="font-weight:900; color:var(--text-primary); font-size:1.05rem;">Chọn Dạng Câu Hỏi (Tag hiển thị) & Nạp Mẫu LaTeX Chuẩn:</div>
+                        <div style="font-size:0.85rem; color:var(--text-secondary);">Nhấp chọn dạng câu hỏi muốn thêm để tag hiển thị chuẩn trên thẻ và tự động chèn cấu trúc mã mẫu</div>
+                    </div>
+                </div>
+                <div id="qb-direct-tag-selector" style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="qb-tag-btn active" data-type="MCQ" style="padding:8px 18px; border-radius:25px; font-weight:800; font-size:0.88rem; cursor:pointer; border:2px solid #818cf8; background:linear-gradient(135deg, #4f46e5, #6366f1); color:white; box-shadow:0 4px 12px rgba(79,70,229,0.4); display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+                        <span>🎯 Trắc Nghiệm (TN)</span>
+                        <span class="tag-chk">✔</span>
+                    </button>
+                    <button type="button" class="qb-tag-btn" data-type="TABULAR" style="padding:8px 18px; border-radius:25px; font-weight:800; font-size:0.88rem; cursor:pointer; border:2px solid var(--border-color); background:var(--bg-root); color:var(--text-primary); opacity:0.75; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+                        <span>⚖️ Đúng / Sai (Đ/S)</span>
+                        <span class="tag-chk" style="display:none;">✔</span>
+                    </button>
+                    <button type="button" class="qb-tag-btn" data-type="SHORT" style="padding:8px 18px; border-radius:25px; font-weight:800; font-size:0.88rem; cursor:pointer; border:2px solid var(--border-color); background:var(--bg-root); color:var(--text-primary); opacity:0.75; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+                        <span>⚡ Trả Lời Ngắn (TL)</span>
+                        <span class="tag-chk" style="display:none;">✔</span>
+                    </button>
+                    <button type="button" class="qb-tag-btn" data-type="ESSAY" style="padding:8px 18px; border-radius:25px; font-weight:800; font-size:0.88rem; cursor:pointer; border:2px solid var(--border-color); background:var(--bg-root); color:var(--text-primary); opacity:0.75; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+                        <span>📝 Tự Luận</span>
+                        <span class="tag-chk" style="display:none;">✔</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Body: Two-Column Layout -->
+            <div class="modal-body"
+                 style="display:flex; gap:26px; padding:24px 32px; flex:1; overflow-y:auto; background:var(--bg-root); min-height:0;">
+
+                <!-- Left: LaTeX Code Input -->
+                <div style="flex:11; display:flex; flex-direction:column; gap:12px; min-width:340px;">
+                    <label style="font-weight:800; color:var(--text-primary); font-size:1rem; display:flex; align-items:center; gap:8px;">
+                        <span style="color:var(--accent-violet);">📝</span> Mã LaTeX câu hỏi (<code style="background:var(--bg-surface); padding:2px 8px; border-radius:5px; border:1px solid var(--border-color);">\begin{cau}...\end{cau}</code>):
+                    </label>
+                    <textarea id="qb-direct-textarea" spellcheck="false"
+                              style="flex:1; min-height:380px; font-family:'JetBrains Mono',monospace; font-size:0.96rem; padding:18px; border:2px solid var(--border-color); border-radius:14px; background:var(--bg-surface); color:var(--text-primary); resize:vertical; outline:none; line-height:1.75; transition:border-color 0.2s; box-shadow:inset 0 2px 8px rgba(0,0,0,0.04);"
+                              placeholder="Gõ hoặc dán trực tiếp mã câu hỏi LaTeX vào đây..."
+                              aria-label="Mã LaTeX câu hỏi"
+                              onfocus="this.style.borderColor='var(--accent-violet)'"
+                              onblur="this.style.borderColor='var(--border-color)'"></textarea>
+                </div>
+
+                <!-- Right: Preview -->
+                <div style="flex:13; display:flex; flex-direction:column; gap:12px; min-width:380px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:800; color:var(--text-primary); font-size:1rem; display:flex; align-items:center; gap:8px;">
+                            <span style="color:#10b981;">👁️</span> Xem Trước Giao Diện Thực Tế (Web Card Preview):
+                        </span>
+                        <button id="btn-preview-qb-direct"
+                                style="padding:6px 16px; background:var(--bg-surface); color:var(--text-primary); border:1.5px solid var(--border-color); border-radius:10px; font-size:0.88rem; font-weight:800; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 6px rgba(0,0,0,0.05);"
+                                onmouseover="this.style.background='var(--accent-violet)';this.style.color='white';this.style.borderColor='var(--accent-violet)';"
+                                onmouseout="this.style.background='var(--bg-surface)';this.style.color='var(--text-primary)';this.style.borderColor='var(--border-color)';">
+                            🔄 Render Lại (F5)
+                        </button>
+                    </div>
+                    <div id="qb-direct-preview-box" class="math-viewport"
+                         style="flex:1; min-height:380px; border:2px solid var(--border-color); border-radius:16px; padding:24px; background:radial-gradient(circle at top right, var(--bg-surface), var(--bg-root)); overflow-y:auto; box-shadow:inset 0 3px 12px rgba(0,0,0,0.04);"
+                         aria-label="Xem trước LaTeX">
+                        <em style="color:var(--text-muted);">Gõ mã bên trái và kết quả sẽ hiển thị ngay tại đây...</em>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer"
+                 style="padding:16px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:12px; background:var(--bg-surface);">
+                <button class="btn-secondary" id="btn-cancel-qb-direct"
+                        style="padding:10px 24px; border-radius:12px; font-weight:700;">
+                    Hủy Bỏ
+                </button>
+                <button class="btn-primary" id="btn-save-qb-direct"
+                        style="padding:10px 28px; border-radius:12px; font-weight:800; font-size:1rem;">
+                    💾 Lưu Vào Chuyên Đề
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: INTEGRATED TREE MANAGER (KHỐI - CHƯƠNG - BÀI) ===== -->
+    <div id="modal-qb-tree-manager" class="modal-backdrop hidden"
+         style="z-index:10005;" role="dialog" aria-modal="true" aria-labelledby="tree-modal-heading">
+        <div class="modal-box glassmorphism"
+             style="max-width:880px; width:95%; max-height:88vh; display:flex; flex-direction:column; overflow:hidden;">
+
+            <!-- Header -->
+            <div class="modal-header"
+                 style="background:linear-gradient(135deg, #7C3AED, #2DD4BF); border-bottom:none; padding:18px 28px;">
+                <h4 id="tree-modal-heading"
+                    style="color:white; margin:0; font-size:1.25rem; display:flex; align-items:center; gap:10px;">
+                    <span aria-hidden="true" style="font-size:1.4rem;">⚙️</span>
+                    <span>Tùy Chỉnh Cây Chuyên Đề (Khối — Chương — Bài)</span>
+                </h4>
+                <button class="btn-close-modal" id="btn-close-tree-modal"
+                        style="color:white; background:rgba(255,255,255,0.15); border-color:rgba(255,255,255,0.25);"
+                        aria-label="Đóng modal">✕</button>
+            </div>
+
+            <!-- Grade Selector Bar -->
+            <div style="padding:14px 24px; background:var(--bg-surface); border-bottom:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div id="tree-mgr-grades-tabs" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <!-- Grade pill buttons injected by JS -->
+                </div>
+                <button id="btn-tree-add-grade" class="tree-mgr-btn" style="background:var(--gradient-hero); color:white; border:none; padding:8px 16px; font-size:0.88rem;">
+                    + Thêm Khối / Môn
+                </button>
+            </div>
+
+            <!-- Body: Chapters and Lessons List -->
+            <div class="modal-body" id="tree-mgr-body"
+                 style="padding:22px 28px; flex:1; overflow-y:auto; background:var(--bg-root); display:flex; flex-direction:column; gap:12px;">
+                <!-- Chapters & Lessons container injected by JS -->
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer"
+                 style="padding:16px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; background:var(--bg-surface);">
+                <button class="btn-danger-outline" id="btn-tree-reset-default" style="padding:8px 18px; font-size:0.88rem;">
+                    🔄 Khôi phục Mặc định
+                </button>
+                <div style="display:flex; gap:12px;">
+                    <button class="btn-primary" id="btn-tree-save-close"
+                            style="padding:10px 32px; border-radius:12px; font-weight:800; font-size:0.98rem;">
+                        ✨ Hoàn Tất &amp; Áp Dụng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         SCREEN 1.6 — ADVANCED QUESTION CODE EDITOR (Chỉnh sửa code — Môn Toán)
+         ================================================================ -->
+    <div id="screen-qb-code-editor" class="screen-fullscreen hidden" style="position:fixed; inset:0; z-index:10000; background:var(--bg-root); display:flex; flex-direction:column; overflow:hidden;">
+        <!-- Top App Bar -->
+        <header class="qb-top-app-bar" style="padding: 0 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-surface); flex-shrink:0;">
+            <button id="btn-close-qeditor" class="qb-btn-back" title="Quay lại ngân hàng câu hỏi" style="font-weight:700;">
+                <span aria-hidden="true" style="font-size:1.3rem;">↩</span>
+                Quay lại
+            </button>
+            <h1 class="qb-main-title" style="flex:1; text-align:center; margin:0; font-size:1.35rem; letter-spacing:-0.3px;">Chỉnh sửa code — Môn Toán</h1>
+            <div style="width:140px; display:flex; justify-content:flex-end;">
+                <button id="btn-save-qeditor-top" class="btn-primary-red-pill" style="padding: 8px 20px; font-weight:800;">
+                    💾 Cập nhật
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace (2 Columns) -->
+        <div style="flex:1; display:flex; gap:0; overflow:hidden;">
+            
+            <!-- LEFT COLUMN: Code Editor & Metadata -->
+            <div style="width:50%; display:flex; flex-direction:column; border-right: 1px solid var(--border-color); background: var(--bg-surface); overflow-y:auto; padding: 22px 26px;">
+                
+                <!-- Toolbar above Editor -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-shrink:0;">
+                    <span style="font-size:0.75rem; font-weight:800; letter-spacing:1px; color:var(--text-muted); background:var(--bg-root); padding:5px 12px; border-radius:6px; border:1px solid var(--border-color);">LATEX</span>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button id="btn-qedit-undo" class="tree-mgr-btn" title="Hoàn tác mã LaTeX về ban đầu">↩</button>
+                        <button id="btn-qedit-normalize" class="tree-mgr-btn" title="Chuẩn hóa LaTeX (dọn dẹp khoảng trắng, căn chỉnh)">✨ CHUẨN HOÁ</button>
+                        <button id="btn-qedit-copy" class="tree-mgr-btn" title="Sao chép mã LaTeX">📋 COPY</button>
+                    </div>
+                </div>
+
+                <!-- LaTeX Code Textarea -->
+                <textarea id="qedit-code-textarea" class="code-editor-box" style="width:100%; min-height:320px; height:340px; flex-shrink:0; font-family:'JetBrains Mono', 'Courier New', monospace; font-size:0.94rem; line-height:1.6; padding:18px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); border-radius:12px; resize:vertical; outline:none; box-shadow:inset 0 2px 8px rgba(0,0,0,0.15);" placeholder="Nhập mã LaTeX câu hỏi ở đây (\begin{cau}... \end{cau})..."></textarea>
+
+                <!-- Compile / Translate Button -->
+                <button id="btn-qedit-compile" class="btn-primary-red-pill" style="width:100%; margin-top:14px; padding:12px 0; font-size:1.02rem; font-weight:800; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 15px rgba(185,28,28,0.35); flex-shrink:0;">
+                    <span style="font-size:1.15rem;">▷</span> Biên dịch
+                </button>
+
+                <!-- Original Code Section -->
+                <div style="margin-top:20px; border-top: 1px solid var(--border-color); padding-top:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="const t = document.getElementById('qedit-original-code-container'); t.style.display = t.style.display === 'none' ? 'block' : 'none';">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; color: #475569; margin:0;">📄 Xem mã LaTeX gốc (chứa TikZ)</h3>
+                        <span style="font-size: 0.8rem; color: #94a3b8;">▼ Mở rộng</span>
+                    </div>
+                    <div id="qedit-original-code-container" style="display:none; margin-top:10px;">
+                        <textarea id="qedit-original-code-textarea" readonly style="width:100%; height:180px; font-family:'JetBrains Mono', 'Courier New', monospace; font-size:0.85rem; line-height:1.5; padding:12px; background:#f8fafc; color:#334155; border:1px solid #cbd5e1; border-radius:8px; resize:vertical; outline:none;" placeholder="Mã gốc sẽ hiển thị ở đây..."></textarea>
+                        <button class="qb-mini-btn" style="margin-top:8px; background:#e2e8f0; color:#334155; font-weight:600;" onclick="navigator.clipboard.writeText(document.getElementById('qedit-original-code-textarea').value); if(window.app) window.app.showToast('Đã copy mã gốc!', '📋');">📋 Copy mã gốc</button>
+                    </div>
+                </div>
+
+                <!-- AI Command Prompt Bar -->
+                <div style="margin-top:16px; background:var(--bg-root); border:1px solid var(--border-color); border-radius:12px; padding:8px 12px; display:flex; align-items:center; gap:10px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+                    <input type="text" id="qedit-ai-prompt" style="flex:1; background:transparent; border:none; outline:none; color:var(--text-primary); font-size:0.92rem;" placeholder="Yêu cầu chỉnh sửa - vd: &quot;Đổi đáp án đúng thành B&quot;">
+                    <span style="font-size:0.72rem; padding:3px 8px; background:rgba(255,255,255,0.06); color:var(--text-secondary); border-radius:6px; border:1px solid var(--border-color);">Free</span>
+                    <span style="font-size:0.72rem; padding:3px 10px; background:var(--gradient-hero); color:white; font-weight:800; border-radius:6px;">Tier 1</span>
+                    <button id="btn-qedit-ai-send" style="background:var(--accent-teal); color:#042f2c; border:none; font-weight:800; font-size:0.82rem; padding:6px 14px; border-radius:8px; cursor:pointer; transition:all 0.2s;">GỬI</button>
+                </div>
+
+                <!-- CLASSIFICATION SECTION (PHÂN LOẠI) -->
+                <div style="margin-top:26px; flex-shrink:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <span style="font-size:0.78rem; font-weight:800; color:var(--text-muted); letter-spacing:1px;">PHÂN LOẠI</span>
+                        <button id="btn-qedit-ai-classify" style="background:none; border:1px solid var(--accent-violet); color:var(--accent-violet); font-size:0.78rem; font-weight:700; padding:5px 14px; border-radius:20px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+                            ✨ PHÂN LOẠI BẰNG MODEL
+                        </button>
+                    </div>
+
+                    <!-- Grid of Dropdowns -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">LỚP *</label>
+                            <select id="qedit-grade-select" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.92rem; outline:none; cursor:pointer; font-weight:600;"></select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">CHƯƠNG</label>
+                            <select id="qedit-chapter-select" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.92rem; outline:none; cursor:pointer; font-weight:600;"></select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">BÀI</label>
+                            <select id="qedit-lesson-select" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.92rem; outline:none; cursor:pointer; font-weight:600;"></select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">DẠNG *</label>
+                            <select id="qedit-form-input" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1.5px solid var(--accent-violet); font-size:0.92rem; outline:none; cursor:pointer; font-weight:700;"></select>
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">MỨC ĐỘ</label>
+                            <select id="qedit-level-input" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1.5px solid #f97316; font-size:0.92rem; outline:none; cursor:pointer; font-weight:700;">
+                                <option value="Nhận biết">🟢 Nhận biết</option>
+                                <option value="Thông hiểu">🟡 Thông hiểu</option>
+                                <option value="Vận dụng" selected>🟠 Vận dụng</option>
+                                <option value="Vận dụng cao">🔴 Vận dụng cao</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Source Citation Row -->
+                    <div style="margin-bottom:28px;">
+                        <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">NGUỒN ĐỀ</label>
+                        <input type="text" id="qedit-citation-input" style="width:100%; padding:10px 14px; border-radius:10px; background:var(--bg-root); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.92rem; outline:none; font-weight:600;" placeholder="Ví dụ: Đề thi thử TN THPT 2026 môn Toán lần 2 trường THPT Nguyễn Thị Minh Khai - Hà Nội">
+                    </div>
+
+                    <!-- Bottom Update Button -->
+                    <button id="btn-qedit-update" class="btn-primary-red-pill" style="width:100%; padding:14px 0; font-size:1.05rem; font-weight:800; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:10px; box-shadow:0 6px 20px rgba(185,28,28,0.4); margin-bottom:20px;">
+                        <span style="font-size:1.2rem;">💾</span> Cập nhật
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Real-time Academic Paper Render Preview -->
+            <div style="width:50%; background:#e9edf2; background-image: radial-gradient(#cbd5e1 1px, transparent 0); background-size: 24px 24px; padding:32px; overflow-y:auto; display:flex; flex-direction:column; align-items:center;">
+                <!-- Simulated White Paper Worksheet (identical to Image 2 right pane) -->
+                <div id="qedit-live-canvas" style="width:100%; max-width:680px; background:#ffffff; color:#1e293b; border-radius:16px; padding:32px 36px; box-shadow: 0 15px 35px rgba(0,0,0,0.12), 0 5px 15px rgba(0,0,0,0.06); min-height:620px; position:relative; border:1px solid #e2e8f0; font-size:1.05rem; line-height:1.7;">
+                    <!-- Rendered content injected here by JS -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===== INLINE MATH PARTICLE GENERATOR SCRIPT ===== -->
+    <script>
+    (function() {
+        // Generate floating math symbols in the background
+        const symbols = ['∑', '∫', 'π', '√', '∂', '∇', 'λ', 'Δ', 'Ω', '∞', 'θ', 'φ', '∈', '⊂', '∀', '∃', '±', '×', '÷', '≈', '≡', '→', '⟺', 'ℝ', 'ℕ', 'ℤ', 'α', 'β', 'γ', 'ε', 'μ', 'σ', 'τ', 'ψ'];
+        const canvas = document.getElementById('math-particles-canvas');
+
+        function createSymbol() {
+            if (!canvas) return;
+            const el = document.createElement('span');
+            el.className = 'math-float-symbol';
+            el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+            // Random properties
+            const size = Math.random() * 28 + 14; // 14–42px
+            const left = Math.random() * 100;
+            const duration = Math.random() * 25 + 20; // 20–45s
+            const delay = Math.random() * 15;
+
+            el.style.cssText = `
+                left: ${left}vw;
+                bottom: -80px;
+                font-size: ${size}px;
+                animation-duration: ${duration}s;
+                animation-delay: ${delay}s;
+                opacity: 0;
+            `;
+
+            canvas.appendChild(el);
+
+            // Remove after animation completes to avoid DOM bloat
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, (duration + delay + 2) * 1000);
+        }
+
+        // Spawn symbols periodically
+        let count = 0;
+        const maxParticles = 18;
+
+        function spawnParticles() {
+            const existing = canvas ? canvas.children.length : 0;
+            if (existing < maxParticles) {
+                createSymbol();
+            }
+            setTimeout(spawnParticles, Math.random() * 2800 + 1200);
+        }
+
+        // Start after DOM loads
+        window.addEventListener('load', () => {
+            // Initial burst
+            for (let i = 0; i < 8; i++) {
+                setTimeout(createSymbol, i * 600);
+            }
+            setTimeout(spawnParticles, 5000);
+        });
+    })();
+    </script>
+
+    
+    <!-- WORD EXPORT MODAL -->
+    <div id="modal-word-export" class="nt-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 9999; font-family: var(--nt-font, inherit);">
+        <div style="background: #fff; width: 850px; max-width: 95vw; border-radius: 4px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: flex; flex-direction: column; max-height: 90vh;">
+            <div style="background: var(--vai-do-tham, #48071B); padding: 16px 24px; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+                <div id="we-modal-title" style="font-weight: 700; letter-spacing: 2px; font-size: 14px; text-transform: uppercase;">XUẤT WORD - MATHTYPE | 0 CÂU</div>
+                <button onclick="document.getElementById('modal-word-export').style.display='none'" style="background: transparent; border: none; color: #fff; font-size: 14px; letter-spacing: 2px; cursor: pointer; text-transform: lowercase; font-weight: bold;">đóng</button>
+            </div>
+            
+            <div style="padding: 24px; overflow-y: auto; flex: 1;">
+                <!-- Kiểu xuất -->
+                <div style="margin-bottom: 24px;">
+                    <div style="font-weight: 700; font-size: 15px; margin-bottom: 12px; color: #111;">Kiểu xuất</div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+                        <label class="we-option-card active" data-group="export_type" data-value="by_topic" style="border: 2px solid var(--vai-do-tham, #48071B); border-radius: 4px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; transition: all 0.2s;">
+                            <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; opacity: 0.8;">
+                                <svg viewBox="0 0 60 40" width="60" height="40" stroke="var(--vai-do-tham, #48071B)" fill="none" stroke-width="1.5" class="we-svg"><rect x="10" y="5" width="10" height="15"/><rect x="25" y="5" width="10" height="15" fill="var(--vai-do-tham, #48071B)" opacity="0.2" class="we-svg-fill"/><rect x="40" y="5" width="10" height="15"/></svg>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; color: var(--vai-do-tham, #48071B);">
+                                <input type="radio" name="we_export_type" value="by_topic" checked style="accent-color: var(--vai-do-tham, #48071B);"> Theo Dạng bài
+                            </div>
+                            <div style="font-size: 13px; color: #555; line-height: 1.4;">Chia theo cây Lớp/Chương/Bài/Dạng &mdash; mỗi Dạng một tệp, đúng như cây phân loại bên trái.</div>
+                        </label>
+                        
+                        <label class="we-option-card" data-group="export_type" data-value="by_exam" style="border: 1px solid #ddd; border-radius: 4px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; transition: all 0.2s;">
+                            <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; opacity: 0.8;">
+                                <svg viewBox="0 0 60 40" width="60" height="40" stroke="#555" fill="none" stroke-width="1.5" class="we-svg"><rect x="15" y="5" width="12" height="18"/><rect x="33" y="5" width="12" height="18"/><text x="21" y="32" font-size="7" text-anchor="middle" stroke="none" fill="#555" class="we-text">ĐỀ A</text><text x="39" y="32" font-size="7" text-anchor="middle" stroke="none" fill="#555" class="we-text">ĐỀ B</text></svg>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 500; color: #333;">
+                                <input type="radio" name="we_export_type" value="by_exam" style="accent-color: var(--vai-do-tham, #48071B);"> Theo Đề
+                            </div>
+                            <div style="font-size: 13px; color: #555; line-height: 1.4;">Mỗi đề nguồn một tệp riêng, tên tệp là tên đề đó &mdash; chọn bao nhiêu đề thì ra bấy nhiêu tệp.</div>
+                        </label>
+
+                        <label class="we-option-card" data-group="export_type" data-value="merged" style="border: 1px solid #ddd; border-radius: 4px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; transition: all 0.2s;">
+                            <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; opacity: 0.8;">
+                                <svg viewBox="0 0 60 40" width="60" height="40" stroke="#555" fill="none" stroke-width="1.5" class="we-svg"><rect x="10" y="10" width="40" height="15"/><line x1="23" y1="10" x2="23" y2="25" stroke-dasharray="2 2"/><line x1="37" y1="10" x2="37" y2="25" stroke-dasharray="2 2"/></svg>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 500; color: #333;">
+                                <input type="radio" name="we_export_type" value="merged" style="accent-color: var(--vai-do-tham, #48071B);"> Gộp chung
+                            </div>
+                            <div style="font-size: 13px; color: #555; line-height: 1.4;">Gộp hết câu đã chọn vào một dòng, cắt tệp mỗi 50 câu &mdash; luôn theo thứ tự Trắc nghiệm &rarr; Đúng/Sai &rarr; Trả lời ngắn.</div>
+                        </label>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <!-- Đáp án -->
+                    <div>
+                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px; color: #111;">Đáp án</div>
+                        <div style="font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.4; height: 36px;">Gạch chân phương án đúng, dấu X ở cột Đúng/Sai, và đáp số của câu trả lời ngắn.</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <label class="we-option-card" data-group="answer" data-value="none" style="border: 1px solid #ddd; border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1.5" class="we-svg"><line x1="5" y1="15" x2="15" y2="15" class="we-line-main"/><text x="10" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none" class="we-text-main">A.</text><line x1="25" y1="15" x2="35" y2="15"/><text x="30" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">B.</text><line x1="45" y1="15" x2="55" y2="15"/><text x="50" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">C.</text><line x1="65" y1="15" x2="75" y2="15"/><text x="70" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">D.</text></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: #333;"><input type="radio" name="we_answer" value="none" style="accent-color: var(--vai-do-tham, #48071B);"> Không đánh dấu</div>
+                            </label>
+                            <label class="we-option-card active" data-group="answer" data-value="marked" style="border: 2px solid var(--vai-do-tham, #48071B); border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1.5" class="we-svg"><line x1="5" y1="15" x2="15" y2="15" stroke="var(--vai-do-tham, #48071B)" stroke-width="2" class="we-line-main"/><text x="10" y="25" font-size="6" text-anchor="middle" fill="var(--vai-do-tham, #48071B)" font-weight="bold" stroke="none" class="we-text-main">A.</text><line x1="25" y1="15" x2="35" y2="15"/><text x="30" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">B.</text><line x1="45" y1="15" x2="55" y2="15"/><text x="50" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">C.</text><line x1="65" y1="15" x2="75" y2="15"/><text x="70" y="25" font-size="6" text-anchor="middle" fill="#999" stroke="none">D.</text></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--vai-do-tham, #48071B);"><input type="radio" name="we_answer" value="marked" checked style="accent-color: var(--vai-do-tham, #48071B);"> Đánh dấu đáp án</div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Số bản -->
+                    <div>
+                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px; color: #111;">Số bản</div>
+                        <div style="font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.4; height: 36px;">Bản chỉ đề không có lời giải và không đánh dấu đáp án &mdash; dùng để phát cho học sinh.</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <label class="we-option-card active" data-group="copies" data-value="solution_only" style="border: 2px solid var(--vai-do-tham, #48071B); border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 60 30" width="60" height="30" stroke="var(--vai-do-tham, #48071B)" fill="none" stroke-width="1.5" class="we-svg"><rect x="23" y="2" width="14" height="20" class="we-rect-main"/><text x="30" y="14" font-size="5" text-anchor="middle" fill="var(--vai-do-tham, #48071B)" stroke="none" class="we-text-main">GIẢI</text></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--vai-do-tham, #48071B);"><input type="radio" name="we_copies" value="solution_only" checked style="accent-color: var(--vai-do-tham, #48071B);"> Chỉ bản có lời giải</div>
+                            </label>
+                            <label class="we-option-card" data-group="copies" data-value="both" style="border: 1px solid #ddd; border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 60 30" width="60" height="30" stroke="#555" fill="none" stroke-width="1.5" class="we-svg"><rect x="13" y="2" width="14" height="20" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/><text x="20" y="14" font-size="5" text-anchor="middle" fill="var(--vai-do-tham, #48071B)" stroke="none" class="we-text-main">GIẢI</text><rect x="33" y="2" width="14" height="20"/><text x="40" y="14" font-size="5" text-anchor="middle" fill="#555" stroke="none" class="we-text">ĐỀ</text></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: #333;"><input type="radio" name="we_copies" value="both" style="accent-color: var(--vai-do-tham, #48071B);"> Kèm thêm bản chỉ đề</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Câu Đúng/Sai -->
+                    <div>
+                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px; color: #111;">Câu Đúng/Sai</div>
+                        <div style="font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.4; height: 36px;">Bốn mệnh đề xếp trong bảng có hai cột Đúng và Sai, hay mỗi mệnh đề một dòng.</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <label class="we-option-card" data-group="tf_format" data-value="lines" style="border: 1px solid #ddd; border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1.5" class="we-svg"><text x="10" y="7" font-size="5" fill="#999" stroke="none">a)</text><line x1="15" y1="5" x2="60" y2="5"/><text x="10" y="14" font-size="5" fill="#999" stroke="none">b)</text><line x1="15" y1="12" x2="50" y2="12"/><text x="10" y="21" font-size="5" fill="#999" stroke="none">c)</text><line x1="15" y1="19" x2="65" y2="19"/><text x="10" y="28" font-size="5" fill="#999" stroke="none">d)</text><line x1="15" y1="26" x2="55" y2="26"/></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: #333;"><input type="radio" name="we_tf_format" value="lines" style="accent-color: var(--vai-do-tham, #48071B);"> Từng dòng</div>
+                            </label>
+                            <label class="we-option-card active" data-group="tf_format" data-value="table" style="border: 2px solid var(--vai-do-tham, #48071B); border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1" class="we-svg"><rect x="10" y="2" width="60" height="26" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/><line x1="10" y1="8" x2="70" y2="8" stroke="var(--vai-do-tham, #48071B)" class="we-line-main"/><line x1="10" y1="15" x2="70" y2="15" stroke="var(--vai-do-tham, #48071B)" class="we-line-main"/><line x1="10" y1="22" x2="70" y2="22" stroke="var(--vai-do-tham, #48071B)" class="we-line-main"/><line x1="60" y1="2" x2="60" y2="28" stroke="var(--vai-do-tham, #48071B)" class="we-line-main"/></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--vai-do-tham, #48071B);"><input type="radio" name="we_tf_format" value="table" checked style="accent-color: var(--vai-do-tham, #48071B);"> Dạng bảng</div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Câu trả lời ngắn -->
+                    <div>
+                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px; color: #111;">Câu trả lời ngắn</div>
+                        <div style="font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.4; height: 36px;">Dòng bốn ô trống căn lề phải, nằm ngay dưới đề, để học sinh điền đáp số.</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <label class="we-option-card" data-group="sa_format" data-value="no_box" style="border: 1px solid #ddd; border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1.5" class="we-svg"><line x1="10" y1="10" x2="70" y2="10"/><line x1="10" y1="20" x2="50" y2="20"/></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: #333;"><input type="radio" name="we_sa_format" value="no_box" style="accent-color: var(--vai-do-tham, #48071B);"> Không có ô</div>
+                            </label>
+                            <label class="we-option-card active" data-group="sa_format" data-value="with_box" style="border: 2px solid var(--vai-do-tham, #48071B); border-radius: 4px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                                <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+                                    <svg viewBox="0 0 80 30" width="80" height="30" stroke="#999" fill="none" stroke-width="1.5" class="we-svg"><line x1="10" y1="10" x2="70" y2="10"/><rect x="40" y="15" width="6" height="8" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/><rect x="48" y="15" width="6" height="8" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/><rect x="56" y="15" width="6" height="8" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/><rect x="64" y="15" width="6" height="8" stroke="var(--vai-do-tham, #48071B)" class="we-rect-main"/></svg>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--vai-do-tham, #48071B);"><input type="radio" name="we_sa_format" value="with_box" checked style="accent-color: var(--vai-do-tham, #48071B);"> Có ô điền</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Word -->
+                <div style="margin-bottom: 24px;">
+                    <div style="background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 6px; padding: 16px;">
+                        <div style="font-weight: 700; font-size: 14px; color: #0050b3; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            Sử dụng Template mẫu (.mht, .mhtml, .htm)
+                        </div>
+                        <div style="font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.4;">
+                            Để giữ nguyên 100% thiết kế gốc (logo, header phức tạp), hãy mở file Word của bạn, lưu dưới dạng <b>Single File Web Page (*.mht, *.mhtml)</b> và tải lên đây.<br>
+                            Hãy chèn các biến sau vào file Word trước khi lưu: <b>[[PHAN_1]]</b>, <b>[[PHAN_2]]</b>, <b>[[PHAN_3]]</b> (hoặc <b>[[NOI_DUNG]]</b> để gộp chung).<br>
+                            Các biến phụ trợ: <b>[[TIEU_DE]]</b>, <b>[[PHU_DE]]</b>, <b>[[GIAO_VIEN]]</b>, <b>[[NGAY_THANG]]</b>, <b>[[CHU_THICH]]</b>, <b>[[SO_CAU_TN]]</b>, <b>[[SO_CAU_DS]]</b>, <b>[[SO_CAU_TL]]</b>, <b>[[TONG_SO_CAU]]</b>.
+                        </div>
+                        <input type="file" id="we_template_file" accept=".htm,.html,.mht,.mhtml" style="font-size: 13px; width: 100%;" />
+                    </div>
+                </div>
+
+                <!-- Tiêu đề đề thi -->
+                <div style="margin-bottom: 24px;">
+                    <div style="background: #f8f4ff; border: 1px solid #c4b5fd; border-radius: 6px; padding: 16px;">
+                        <div style="font-weight: 700; font-size: 14px; color: #5b21b6; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Bảng tiêu đề đề thi (tuỳ chọn)
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Tiêu đề đề thi (để trống = không có bảng)</label>
+                                <input type="text" id="we_exam_title" placeholder="ĐỀ KIỂM TRA GKI – THPT VIỆT ĐỨC - HÀ NỘI – (NH: 2025-2026)" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Phụ đề (số câu, loại đề...)</label>
+                                <input type="text" id="we_exam_subtitle" placeholder="(Đề thi gồm: 12 câu trắc nghiệm, 04 câu đúng-sai, 06 câu trả lời ngắn)" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Giáo viên / Biên soạn</label>
+                                <input type="text" id="we_exam_teacher" value="Nguyễn Thành Khoa" placeholder="Sưu tầm và biên soạn: Nguyễn Thành Khoa" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Lịch dạy / Ngày thi</label>
+                                <input type="text" id="we_exam_date" placeholder="Lịch dạy: .../.../ 2026" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Dòng chú thích cuối bảng</label>
+                                <input type="text" id="we_exam_note" value="Tài liệu học kì I - Năm học 2026-2027" placeholder="Tài liệu khóa học luyện thi THPTQG CT GDPT 2018" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Ghi chú từng câu (VD: [NTK] hiển thị kế bên "Câu 1:")</label>
+                                <input type="text" id="we_question_note" placeholder="[NTK]" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit; font-weight: bold; color: red;" />
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Header trái (ví dụ: TÀI LIỆU ÔN THI THPT QUỐC GIA)</label>
+                                <input type="text" id="we_header_left" placeholder="TÀI LIỆU ÔN THI THPT QUỐC GIA CT GDPT 2018" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Header phải (ví dụ: BỘ ĐỀ ÔN TẬP GIỮA HỌC KÌ 1)</label>
+                                <input type="text" id="we_header_right" placeholder="BỘ ĐỀ ÔN TẬP GIỮA HỌC KÌ 1" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Footer trái</label>
+                                <input type="text" id="we_footer_left" value="Nguyễn Thành Khoa 0373 373 324" placeholder="" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #555; display: block; margin-bottom: 4px;">Footer phải (ví dụ: Trang &lt;số trang&gt;)</label>
+                                <input type="text" id="we_footer_right" value="Trang {page}" placeholder="Trang {page}" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; font-family: inherit;" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div style="background: rgba(0,0,0,0.03); padding: 16px 24px; display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid #e0e0e0;">
+                <button onclick="document.getElementById('modal-word-export').style.display='none'" style="background: transparent; border: none; color: #555; padding: 8px 16px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 14px;">Huỷ</button>
+                <button id="btn-confirm-word-export" style="background: var(--vai-do-tham, #48071B); border: none; color: #fff; padding: 8px 24px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">Xuất</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ===== APPLICATION JAVASCRIPT SCRIPTS ===== -->
+    <script src="./js/storage.js?v=v43"></script>
+    <script src="./js/latex-parser.js?v=v43"></script>
+    <script src="./js/math-engine.js?v=v44"></script>
+    <script src="./js/editor.js?v=v43"></script>
+    <script src="./js/exam-runner.js?v=v43"></script>
+    <script src="./js/question-bank.js?v=v45"></script>
+    <script src="./js/app.js?v=v43"></script>
+    <script src="./js/library.js?v=v101"></script>
+
+
+    <script src="./js/tikz-renderer.js"></script>
+    
+    <!-- Update Breadcrumb Title on Tab Click & Notion Dropdown Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.nt-sidebar .nav-tab');
+            const titleEl = document.getElementById('nt-current-view-title');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    const text = e.currentTarget.querySelector('.nt-nav-text')?.innerText || 'App';
+                    titleEl.innerText = text;
+                });
+            });
+
+            // Notion Dropdown Logic
+            const btnMore = document.getElementById('btn-more-options');
+            const menu = document.getElementById('notion-more-menu');
+            const pageEl = document.querySelector('.nt-page');
+            
+            // Title Editing
+            const pageTitleEl = document.getElementById('nt-page-title-edit');
+            const savedTitle = localStorage.getItem('nt-page-title');
+            if (pageTitleEl) {
+                if (savedTitle) pageTitleEl.textContent = savedTitle;
+                pageTitleEl.addEventListener('blur', () => {
+                    localStorage.setItem('nt-page-title', pageTitleEl.textContent);
+                });
+                pageTitleEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        pageTitleEl.blur();
+                    }
+                });
+            }
+
+            // Icon Actions
+            const savedIcon = localStorage.getItem('nt-page-icon');
+            const iconDisplay = document.getElementById('nt-page-icon-display');
+            
+            const renderIcon = (data) => {
+                if(!iconDisplay) return;
+                try {
+                    const parsed = JSON.parse(data);
+                    if (parsed.type === 'emoji') {
+                        iconDisplay.innerHTML = parsed.value;
+                    } else if (parsed.type === 'image') {
+                        iconDisplay.innerHTML = `<img src="${parsed.value}" style="width: 80px; height: 80px; border-radius: 8px; object-fit: cover; display: block;">`;
+                    }
+                } catch(e) {
+                    iconDisplay.innerHTML = data;
+                }
+            };
+            
+            if (savedIcon) {
+                renderIcon(savedIcon);
+            }
+
+            const iconContainer = document.getElementById('nt-page-icon-container');
+            const iconPopup = document.getElementById('icon-popup');
+            if (iconContainer && iconPopup) {
+                iconContainer.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    iconPopup.style.display = iconPopup.style.display === 'none' ? 'block' : 'none';
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!iconPopup.contains(e.target) && !iconContainer.contains(e.target)) {
+                        iconPopup.style.display = 'none';
+                    }
+                });
+            }
+
+            // Icon Tabs
+            const tabIconEmoji = document.getElementById('tab-icon-emoji');
+            const tabIconLink = document.getElementById('tab-icon-link');
+            const tabIconUpload = document.getElementById('tab-icon-upload');
+            const contentIconEmoji = document.getElementById('icon-content-emoji');
+            const contentIconLink = document.getElementById('icon-content-link');
+            const contentIconUpload = document.getElementById('icon-content-upload');
+
+            const resetIconTabs = () => {
+                [tabIconEmoji, tabIconLink, tabIconUpload].forEach(t => {
+                    if(t) { t.style.borderBottomColor = 'transparent'; t.style.color = '#787774'; }
+                });
+                [contentIconEmoji, contentIconLink, contentIconUpload].forEach(c => {
+                    if(c) c.style.display = 'none';
+                });
+            };
+
+            if(tabIconEmoji && tabIconLink && tabIconUpload) {
+                tabIconEmoji.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    resetIconTabs();
+                    tabIconEmoji.style.borderBottomColor = 'var(--nt-text)';
+                    tabIconEmoji.style.color = 'var(--nt-text)';
+                    contentIconEmoji.style.display = 'grid';
+                });
+                tabIconLink.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    resetIconTabs();
+                    tabIconLink.style.borderBottomColor = 'var(--nt-text)';
+                    tabIconLink.style.color = 'var(--nt-text)';
+                    contentIconLink.style.display = 'block';
+                });
+                tabIconUpload.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    resetIconTabs();
+                    tabIconUpload.style.borderBottomColor = 'var(--nt-text)';
+                    tabIconUpload.style.color = 'var(--nt-text)';
+                    contentIconUpload.style.display = 'block';
+                });
+            }
+
+            // Update Icon
+            const updateIcon = (type, value) => {
+                const data = JSON.stringify({type, value});
+                renderIcon(data);
+                localStorage.setItem('nt-page-icon', data);
+                if(iconPopup) iconPopup.style.display = 'none';
+            };
+
+            // Emoji Selection
+            document.querySelectorAll('.emoji-option').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    updateIcon('emoji', el.textContent);
+                });
+            });
+
+            // Icon Link Submit
+            const btnSubmitIconLink = document.getElementById('btn-submit-icon-link');
+            const inputIconLink = document.getElementById('input-icon-link');
+            if (btnSubmitIconLink && inputIconLink) {
+                btnSubmitIconLink.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if(inputIconLink.value) updateIcon('image', inputIconLink.value);
+                });
+                inputIconLink.addEventListener('click', (e) => e.stopPropagation());
+            }
+
+            // Icon Upload Submit
+            const inputIconUpload = document.getElementById('input-icon-upload');
+            if (inputIconUpload) {
+                inputIconUpload.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if(file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            updateIcon('image', event.target.result);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            // Cover actions
+            const savedCover = localStorage.getItem('nt-cover-image');
+            const coverImg = document.getElementById('nt-cover-img');
+            if(savedCover && coverImg) {
+                coverImg.src = savedCover;
+            }
+
+            // Cover Reposition Logic
+            const savedZoom = localStorage.getItem('nt-cover-zoom') || '100';
+            const savedX = localStorage.getItem('nt-cover-x') || '0';
+            const savedY = localStorage.getItem('nt-cover-y') || '0';
+            const savedBg = localStorage.getItem('nt-cover-bg') || '#F4F1E1';
+            
+            const coverContainer = document.getElementById('nt-cover-container');
+            const applyCoverTransform = (z, x, y, bg) => {
+                if(coverImg) {
+                    coverImg.style.transform = `scale(${z / 100}) translate(${x}%, ${y}%)`;
+                }
+                if(coverContainer) {
+                    coverContainer.style.background = bg;
+                }
+            };
+            applyCoverTransform(savedZoom, savedX, savedY, savedBg);
+
+            const btnRepositionCover = document.getElementById('btn-reposition-cover');
+            const repositionPopup = document.getElementById('cover-reposition-popup');
+            const sliderZoom = document.getElementById('cover-zoom-slider');
+            const sliderX = document.getElementById('cover-x-slider');
+            const sliderY = document.getElementById('cover-y-slider');
+            const cbTransparent = document.getElementById('cover-bg-transparent');
+            const pickerBg = document.getElementById('cover-bg-picker');
+            const lblZoom = document.getElementById('lbl-zoom');
+            const lblX = document.getElementById('lbl-x');
+            const lblY = document.getElementById('lbl-y');
+
+            if (btnRepositionCover && repositionPopup) {
+                sliderZoom.value = savedZoom;
+                sliderX.value = savedX;
+                sliderY.value = savedY;
+                if(savedBg === 'transparent') {
+                    cbTransparent.checked = true;
+                    pickerBg.disabled = true;
+                    pickerBg.style.opacity = '0.5';
+                } else {
+                    cbTransparent.checked = false;
+                    pickerBg.value = savedBg;
+                    pickerBg.disabled = false;
+                    pickerBg.style.opacity = '1';
+                }
+                lblZoom.innerText = savedZoom + '%';
+                lblX.innerText = savedX + '%';
+                lblY.innerText = savedY + '%';
+
+                btnRepositionCover.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    repositionPopup.style.display = repositionPopup.style.display === 'none' ? 'block' : 'none';
+                    if (document.getElementById('cover-popup')) document.getElementById('cover-popup').style.display = 'none';
+                });
+
+                const onSliderChange = () => {
+                    const z = sliderZoom.value;
+                    const x = sliderX.value;
+                    const y = sliderY.value;
+                    let bg = pickerBg.value;
+                    if(cbTransparent.checked) {
+                        bg = 'transparent';
+                        pickerBg.disabled = true;
+                        pickerBg.style.opacity = '0.5';
+                    } else {
+                        pickerBg.disabled = false;
+                        pickerBg.style.opacity = '1';
+                    }
+                    lblZoom.innerText = z + '%';
+                    lblX.innerText = x + '%';
+                    lblY.innerText = y + '%';
+                    applyCoverTransform(z, x, y, bg);
+                };
+
+                sliderZoom.addEventListener('input', onSliderChange);
+                sliderX.addEventListener('input', onSliderChange);
+                sliderY.addEventListener('input', onSliderChange);
+                cbTransparent.addEventListener('change', onSliderChange);
+                pickerBg.addEventListener('input', onSliderChange);
+
+                document.getElementById('btn-reset-reposition').addEventListener('click', () => {
+                    sliderZoom.value = 100;
+                    sliderX.value = 0;
+                    sliderY.value = 0;
+                    cbTransparent.checked = true;
+                    pickerBg.value = '#F4F1E1';
+                    onSliderChange();
+                });
+
+                document.getElementById('btn-save-reposition').addEventListener('click', () => {
+                    localStorage.setItem('nt-cover-zoom', sliderZoom.value);
+                    localStorage.setItem('nt-cover-x', sliderX.value);
+                    localStorage.setItem('nt-cover-y', sliderY.value);
+                    localStorage.setItem('nt-cover-bg', cbTransparent.checked ? 'transparent' : pickerBg.value);
+                    repositionPopup.style.display = 'none';
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!repositionPopup.contains(e.target) && !btnRepositionCover.contains(e.target)) {
+                        repositionPopup.style.display = 'none';
+                    }
+                });
+            }
+
+            const btnChangeCover = document.getElementById('btn-change-cover');
+            const coverPopup = document.getElementById('cover-popup');
+            if(btnChangeCover && coverPopup) {
+                btnChangeCover.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    coverPopup.style.display = coverPopup.style.display === 'none' ? 'block' : 'none';
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!coverPopup.contains(e.target) && !btnChangeCover.contains(e.target)) {
+                        coverPopup.style.display = 'none';
+                    }
+                });
+            }
+
+            // Cover Tabs
+            const tabLink = document.getElementById('tab-cover-link');
+            const tabUpload = document.getElementById('tab-cover-upload');
+            const contentLink = document.getElementById('cover-content-link');
+            const contentUpload = document.getElementById('cover-content-upload');
+
+            if(tabLink && tabUpload) {
+                tabLink.addEventListener('click', () => {
+                    tabLink.style.borderBottomColor = 'var(--nt-text)';
+                    tabLink.style.color = 'var(--nt-text)';
+                    tabUpload.style.borderBottomColor = 'transparent';
+                    tabUpload.style.color = '#787774';
+                    contentLink.style.display = 'block';
+                    contentUpload.style.display = 'none';
+                });
+                tabUpload.addEventListener('click', () => {
+                    tabUpload.style.borderBottomColor = 'var(--nt-text)';
+                    tabUpload.style.color = 'var(--nt-text)';
+                    tabLink.style.borderBottomColor = 'transparent';
+                    tabLink.style.color = '#787774';
+                    contentUpload.style.display = 'block';
+                    contentLink.style.display = 'none';
+                });
+            }
+
+            // Update Cover
+            const updateCover = (src) => {
+                if(coverImg) coverImg.src = src;
+                localStorage.setItem('nt-cover-image', src);
+                if(coverPopup) coverPopup.style.display = 'none';
+            };
+
+            const btnSubmitLink = document.getElementById('btn-submit-cover-link');
+            const inputLink = document.getElementById('input-cover-link');
+            if(btnSubmitLink && inputLink) {
+                btnSubmitLink.addEventListener('click', () => {
+                    if(inputLink.value) updateCover(inputLink.value);
+                });
+            }
+
+            const inputUpload = document.getElementById('input-cover-upload');
+            if(inputUpload) {
+                inputUpload.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if(file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            updateCover(event.target.result);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+            
+            if(btnMore && menu) {
+                btnMore.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!menu.contains(e.target) && !btnMore.contains(e.target)) {
+                        menu.style.display = 'none';
+                    }
+                });
+            }
+
+            // Toggles
+            const toggleSmallText = document.getElementById('toggle-small-text');
+            const switchSmallText = document.getElementById('switch-small-text');
+            const toggleFullWidth = document.getElementById('toggle-full-width');
+            const switchFullWidth = document.getElementById('switch-full-width');
+            const fontBtns = document.querySelectorAll('.nt-font-btn');
+            
+            // 1. Load saved preferences
+            const savedSmallText = localStorage.getItem('nt-small-text') === 'true';
+            const savedFullWidth = localStorage.getItem('nt-full-width') === 'true';
+            const savedFont = localStorage.getItem('nt-font') || 'default';
+            
+            if (pageEl) {
+                if (savedSmallText) {
+                    pageEl.classList.add('small-text');
+                    if(switchSmallText) switchSmallText.classList.add('active');
+                }
+                if (savedFullWidth) {
+                    pageEl.classList.add('full-width');
+                    if(switchFullWidth) switchFullWidth.classList.add('active');
+                }
+                if (savedFont !== 'default') {
+                    pageEl.classList.add('font-' + savedFont);
+                }
+            }
+
+            // 2. Setup Font Buttons initial state
+            if (fontBtns.length > 0) {
+                const activeFontBtn = document.querySelector(`.nt-font-btn[data-font="${savedFont}"]`);
+                if (activeFontBtn) {
+                    fontBtns.forEach(b => b.classList.remove('active'));
+                    activeFontBtn.classList.add('active');
+                }
+            }
+
+            // 3. Attach Events
+            if(toggleSmallText && switchSmallText && pageEl) {
+                toggleSmallText.addEventListener('click', () => {
+                    const isSmall = pageEl.classList.toggle('small-text');
+                    switchSmallText.classList.toggle('active');
+                    localStorage.setItem('nt-small-text', isSmall);
+                });
+            }
+
+            if(toggleFullWidth && switchFullWidth && pageEl) {
+                toggleFullWidth.addEventListener('click', () => {
+                    const isFull = pageEl.classList.toggle('full-width');
+                    switchFullWidth.classList.toggle('active');
+                    localStorage.setItem('nt-full-width', isFull);
+                });
+            }
+
+            fontBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    fontBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const font = btn.getAttribute('data-font');
+                    pageEl.classList.remove('font-serif', 'font-mono');
+                    if (font !== 'default') {
+                        pageEl.classList.add('font-' + font);
+                    }
+                    localStorage.setItem('nt-font', font);
+                });
+            });
+
+            // Export Vault
+            const btnExport = document.getElementById('btn-export-vault-menu');
+            if (btnExport) {
+                btnExport.addEventListener('click', () => {
+                    const realBtn = document.getElementById('btn-export-vault');
+                    if (realBtn) realBtn.click();
+                    menu.style.display = 'none';
+                });
+            }
+
+            // Import Vault
+            const btnImportMenu = document.getElementById('btn-import-vault-menu');
+            if (btnImportMenu) {
+                btnImportMenu.addEventListener('click', () => {
+                    const realBtn = document.getElementById('btn-import-vault');
+                    if (realBtn) realBtn.click();
+                    menu.style.display = 'none';
+                });
+            }
+
+            // Sidebar Toggle & Hover Peek
+            const btnToggle = document.getElementById('btn-toggle-sidebar');
+            const btnLock = document.getElementById('btn-lock-sidebar');
+            const sidebar = document.getElementById('main-nav');
+            const hoverZone = document.getElementById('sidebar-hover-zone');
+            
+            if(btnToggle && sidebar && hoverZone) {
+                btnToggle.addEventListener('click', () => {
+                    document.body.classList.toggle('is-collapsed');
+                    sidebar.classList.remove('is-peeking');
+                });
+                
+                if (btnLock) {
+                    btnLock.addEventListener('click', () => {
+                        document.body.classList.remove('is-collapsed');
+                        sidebar.classList.remove('is-peeking');
+                    });
+                }
+
+                hoverZone.addEventListener('mouseenter', () => {
+                    if (document.body.classList.contains('is-collapsed')) {
+                        sidebar.classList.add('is-peeking');
+                    }
+                });
+
+                sidebar.addEventListener('mouseleave', () => {
+                    if (document.body.classList.contains('is-collapsed')) {
+                        sidebar.classList.remove('is-peeking');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

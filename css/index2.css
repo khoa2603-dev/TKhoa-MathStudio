@@ -1,0 +1,194 @@
+/* ==========================================================================
+   PREMIUM INDEX2 STYLES & OVERRIDES (MathStudio GOLD)
+   ========================================================================== */
+
+/* Override old IDE viewport styles to fit the clean Notion page */
+.app-main-viewport { 
+    padding: 0 !important; 
+    background: transparent !important; 
+    box-shadow: none !important;
+    height: auto !important;
+}
+
+/* Hide any remaining old header bars from doc-repo */
+.doc-repo-header-bar { 
+    display: none !important; 
+}
+
+.toc-main-header { 
+    padding-top: 20px; 
+}
+
+/* Make sure the main content is fully visible */
+.nt-page {
+    scroll-behavior: smooth;
+}
+
+/* Premium Typography for Title */
+.premium-title {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+/* Aesthetic improvements for studio layout */
+#studio-container { 
+    border-radius: 12px; 
+    border: 1px solid var(--nt-border); 
+    overflow: hidden; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+}
+.studio-sidebar { 
+    background: #FFFFFF; 
+    border-right: 1px solid var(--nt-border); 
+}
+.studio-topbar { 
+    background: #FFFFFF; 
+    border-bottom: 1px solid var(--nt-border); 
+}
+
+/* Light mode adjustments */
+body.light-mode { 
+    background: #FFFFFF; 
+    color: #191919; 
+}
+body.light-mode .nt-main { 
+    background: #FFFFFF; 
+}
+body.light-mode .nt-topbar {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+
+/* Sleek Dark mode overrides */
+body.dark-mode .nt-sidebar { 
+    background: #121212; 
+    border-color: #2D2D2D; 
+    color: #FFFFFF; 
+}
+body.dark-mode .nt-nav-item:hover { 
+    background: #232323; 
+}
+body.dark-mode .nt-nav-item.active { 
+    background: rgba(124, 58, 237, 0.15); 
+    color: #A78BFA; 
+}
+body.dark-mode .nt-main { 
+    background: #09090B; 
+    color: #FFFFFF; 
+}
+body.dark-mode .nt-topbar { 
+    background: rgba(9, 9, 11, 0.8); 
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #2D2D2D; 
+}
+body.dark-mode .nt-page-title { 
+    color: #FFFFFF; 
+}
+body.dark-mode .nt-cover img {
+    filter: brightness(0.7);
+}
+
+/* Premium Buttons & Cards */
+.notion-tab {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.notion-tab:hover {
+    transform: translateY(-1px);
+}
+.notion-tab.active {
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9) !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Fix grid layouts for the viewport */
+.doc-grid, .doc-grid-v2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    padding: 10px 0;
+}
+
+/* Micro-animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.app-view.active {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+/* Sidebar Overlay / Peek Behavior */
+body.is-collapsed .nt-sidebar {
+    position: absolute !important;
+    left: -240px !important;
+    z-index: 1000;
+    height: 100vh;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+    transition: left 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+body.is-collapsed .nt-sidebar.is-peeking {
+    left: 0 !important;
+}
+
+body.is-collapsed #sidebar-hover-zone {
+    display: block !important;
+}
+
+body.is-collapsed .nt-sidebar.is-peeking .sidebar-lock-btn {
+    display: flex !important;
+}
+
+#nt-cover-container:hover .nt-cover-actions {
+    opacity: 1 !important;
+}
+
+/* Vô hiệu hóa toàn bộ đổ bóng và viền cũ của Vault View */
+.doc-search-container, 
+body.light-mode .doc-search-container,
+.doc-search-container:focus-within {
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    padding: 0 16px 16px 16px !important;
+}
+
+body.light-mode .nt-doc-row-wrapper,
+.nt-doc-row-wrapper {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+}
+
+body.light-mode .doc-row,
+.doc-row {
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+
+
+.doc-row-wrapper::before, .nt-doc-row-wrapper::before {
+    display: none !important;
+}
+
+/* Ẩn dấu mũi tên toggle mặc định của details/summary trên thư viện nhưng giữ nguyên chức năng toggle */
+.cay-kho details > summary {
+    list-style: none !important;
+}
+.cay-kho details > summary::marker,
+.cay-kho details > summary::-webkit-details-marker {
+    display: none !important;
+}
