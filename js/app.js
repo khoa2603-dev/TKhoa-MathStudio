@@ -1136,10 +1136,10 @@ class AppCoordinator {
 
                 files.forEach(file => {
                     const reader = new FileReader();
-                    reader.onload = (event) => {
+                    reader.onload = async (event) => {
                         const content = event.target.result;
                         if (file.name.endsWith('.json')) {
-                            const res = window.storageManager.importFromJSONString ? window.storageManager.importFromJSONString(content) : null;
+                            const res = window.storageManager.importFromJSONString ? await window.storageManager.importFromJSONString(content) : null;
                             if (res && res.success) successCount += res.count;
                         } else {
                             // Assume LaTeX .tex or .txt file -> Parse with LaTeXParser
@@ -1169,9 +1169,9 @@ class AppCoordinator {
         // Export Backup JSON
         const exportBtn = document.getElementById('btn-export-vault');
         if (exportBtn) {
-            exportBtn.addEventListener('click', () => {
+            exportBtn.addEventListener('click', async () => {
                 if (window.storageManager && window.storageManager.exportDatabaseToJSON) {
-                    window.storageManager.exportDatabaseToJSON();
+                    await window.storageManager.exportDatabaseToJSON();
                 } else {
                     const allData = localStorage.getItem("mathstudio_v2_exams_vault") || "[]";
                     const blob = new Blob([allData], { type: "application/json;charset=utf-8" });

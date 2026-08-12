@@ -490,10 +490,14 @@ class StorageManager {
         localStorage.setItem(this.EXAMS_KEY, JSON.stringify(sampleExamsList));
     }
 
-    exportDatabaseToJSON() {
+    async exportDatabaseToJSON() {
         const data = {};
-        // Core DB
-        data["mathstudio_v2_exams_vault"] = localStorage.getItem("mathstudio_v2_exams_vault") || "[]";
+        
+        // Core DB from IndexedDB / Memory
+        const exams = await this.idbGet(this.EXAMS_KEY) || this.examsCache || [];
+        data["mathstudio_v2_exams_vault"] = JSON.stringify(exams);
+
+        // Core DB from LocalStorage
         data["mathstudio_v2_user_results"] = localStorage.getItem("mathstudio_v2_user_results") || "[]";
         data["mathstudio_v2_pdf_registry"] = localStorage.getItem("mathstudio_v2_pdf_registry") || "{}";
         data["mathstudio_v2_question_bank_vault"] = localStorage.getItem("mathstudio_v2_question_bank_vault") || "[]";
@@ -509,14 +513,23 @@ class StorageManager {
             if (val) data[key] = val;
         });
 
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+        // Get PDFs from IndexedDB using pdfRegistry
+        data.indexedDB_pdfs = {};
+        for (const pdfKey in this.pdfRegistry) {
+            const pdfData = await this.idbGet(pdfKey);
+            if (pdfData) {
+                data.indexedDB_pdfs[pdfKey] = pdfData;
+            }
+        }
+
+        const blob = new Blob([JSON.stringify(data)], { type: "application/json;charset=utf-8" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = `MathStudio_Backup_${new Date().toISOString().slice(0,10)}.json`;
         a.click();
     }
 
-    importFromJSONString(jsonString) {
+    async importFromJSONString(jsonString) {
         try {
             const data = JSON.parse(jsonString);
             let count = 0;
@@ -524,25 +537,38 @@ class StorageManager {
             // Check if it's the old format (just an array of exams) or the new format (object with keys)
             if (Array.isArray(data)) {
                 // Legacy import (only exams)
-                const currentExams = JSON.parse(localStorage.getItem("mathstudio_v2_exams_vault") || "[]");
+                const currentExams = await this.idbGet(this.EXAMS_KEY) || [];
                 // Simple merge
                 const newExams = [...currentExams, ...data];
                 // Deduplicate by ID
                 const uniqueExams = Array.from(new Map(newExams.map(item => [item.id, item])).values());
-                localStorage.setItem("mathstudio_v2_exams_vault", JSON.stringify(uniqueExams));
+                await this.idbSet(this.EXAMS_KEY, uniqueExams);
+                this.examsCache = uniqueExams;
                 count = data.length;
             } else if (typeof data === 'object') {
                 // New full backup format
                 for (const [key, val] of Object.entries(data)) {
-                    if (key.startsWith('mathstudio_') || key.startsWith('nt-')) {
+                    if (key === 'indexedDB_pdfs') {
+                        // Restore PDFs
+                        for (const [pdfKey, pdfData] of Object.entries(val)) {
+                            await this.idbSet(pdfKey, pdfData);
+                            this.pdfRegistry[pdfKey] = true;
+                            count++;
+                        }
+                        localStorage.setItem(this.PDF_REGISTRY_KEY, JSON.stringify(this.pdfRegistry));
+                    } else if (key === 'mathstudio_v2_exams_vault') {
+                        const exams = JSON.parse(val);
+                        await this.idbSet(this.EXAMS_KEY, exams);
+                        this.examsCache = exams;
+                        count++;
+                    } else if (key.startsWith('mathstudio_') || key.startsWith('nt-')) {
                         localStorage.setItem(key, val);
                         count++;
                     }
                 }
             }
             
-            this.examsCache = [];
-            this.examsLoaded = false;
+            this.examsLoaded = true;
             
             // Force reload question bank if it exists
             if (window.questionBank) {
