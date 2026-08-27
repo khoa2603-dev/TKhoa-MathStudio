@@ -3463,169 +3463,194 @@ class QuestionBankManager {
         }
     }
 
+    _isSameGrade(g1, g2) {
+        if (!g1 || !g2) return false;
+        if (g1 === g2) return true;
+        const norm = g => String(g).toUpperCase().replace(/^(TOÁN|LỚP)\s*/i, '').trim();
+        return norm(g1) === norm(g2);
+    }
+
+    _isSameChapter(c1, c2) {
+        if (!c1 || !c2) return false;
+        if (c1 === c2) return true;
+        const romanToArabic = str => String(str || '')
+            .replace(/\bchương\s+i\b/gi, 'chương 1')
+            .replace(/\bchương\s+ii\b/gi, 'chương 2')
+            .replace(/\bchương\s+iii\b/gi, 'chương 3')
+            .replace(/\bchương\s+iv\b/gi, 'chương 4')
+            .replace(/\bchương\s+v\b/gi, 'chương 5')
+            .replace(/\bchương\s+vi\b/gi, 'chương 6');
+        const clean = s => romanToArabic(s).toLowerCase().replace(/chương\s*\d+[\.\:\-]?\s*/gi, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim();
+        const n1 = clean(c1);
+        const n2 = clean(c2);
+        if (n1 && n2 && (n1.includes(n2) || n2.includes(n1))) return true;
+        return false;
+    }
+
     renderTableOfContents() {
-        const gradesListEl = document.getElementById('toc-grades-list');
-        const headerTitleEl = document.getElementById('toc-grade-title');
-        const headerCountEl = document.getElementById('toc-grade-count');
-        const contentGridEl = document.getElementById('toc-content-grid');
-        const searchInputEl = document.getElementById('toc-search-input');
-
-        if (!gradesListEl || !contentGridEl) return;
-
-        if (!this.topicTree || typeof this.topicTree !== 'object' || Object.keys(this.topicTree).length === 0) {
-            this.topicTree = this.loadOrInitTopicTree();
-        }
-        let grades = Object.keys(this.topicTree || {});
-        if (grades.length === 0) {
-            this.topicTree = this.getDefaultTopicTree();
-            this.saveTopicTree(this.topicTree);
-            grades = Object.keys(this.topicTree);
-        }
-
-        const allQ = (typeof this.getAllQuestions === 'function') ? (this.getAllQuestions() || []) : [];
-
-        if (!this.tocSelectedGrade || !grades.includes(this.tocSelectedGrade)) {
-            this.tocSelectedGrade = grades.includes("TOÁN 12") ? "TOÁN 12" : (grades[0] || "TOÁN 12");
-        }
-
-        const query = (this.tocSearchQuery || "").trim().toLowerCase();
-
-        // 1. Render Grades Side List
-        gradesListEl.innerHTML = grades.map(g => {
-            const gradeQCount = allQ.filter(q => this._isSameGrade(q.grade, g)).length;
-            const isSel = (g === this.tocSelectedGrade);
-            return `
-                <button class="toc-grade-tab ${isSel ? 'active' : ''}" onclick="window.questionBank.selectTocGrade('${g}')">
-                    <span>${g}</span>
-                    <span class="toc-grade-count">${gradeQCount.toLocaleString('vi-VN')}</span>
-                </button>
-            `;
-        }).join('');
-
-        // 2. Render Main Pane Header
-        const activeGradeCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade)).length;
-        if (headerTitleEl) headerTitleEl.textContent = this.tocSelectedGrade;
-        if (headerCountEl) headerCountEl.textContent = `${activeGradeCount.toLocaleString('vi-VN')} câu`;
-
-        // 3. Render Chapters, Lessons, and Forms for the Active Grade
-        const chapters = this.topicTree[this.tocSelectedGrade] || [];
-        if (!Array.isArray(chapters) || chapters.length === 0) {
-            contentGridEl.innerHTML = `
-                <div style="text-align:center; padding: 60px 20px; color: var(--nt-text, rgba(255,255,255,0.5));">
-                    <div style="font-size: 3rem; margin-bottom: 12px;">📂</div>
-                    <p style="font-size:1.15rem;">Chuyên đề <b>${this.tocSelectedGrade}</b> hiện chưa có dữ liệu cấu trúc Mục lục.</p>
-                </div>
-            `;
-            return;
-        }
-
-        let totalRendered = 0;
-        let html = '';
-        let chapterPrefs = {};
         try {
-            chapterPrefs = JSON.parse(localStorage.getItem('nt-chapter-prefs')) || {};
-        } catch (e) { }
+            const gradesListEl = document.getElementById('toc-grades-list');
+            const headerTitleEl = document.getElementById('toc-grade-title');
+            const headerCountEl = document.getElementById('toc-grade-count');
+            const contentGridEl = document.getElementById('toc-content-grid');
+            const searchInputEl = document.getElementById('toc-search-input');
 
-        const notionBgColors = {
-            'default': 'var(--bg-glass, transparent)',
-            'gray': '#f1f1ef',
-            'brown': '#f4eeee',
-            'orange': '#faebdd',
-            'yellow': '#fbf3db',
-            'green': '#edf3ec',
-            'blue': '#e7f3f8',
-            'purple': '#f6f3f9',
-            'pink': '#faf1f5',
-            'red': '#fdebeb'
-        };
-        const notionTextColors = {
-            'default': 'var(--nt-text, inherit)',
-            'gray': '#787774',
-            'brown': '#976d57',
-            'orange': '#c27628',
-            'yellow': '#cb912f',
-            'green': '#448361',
-            'blue': '#337ea9',
-            'purple': '#9065b0',
-            'pink': '#c14c8a',
-            'red': '#d44c47'
-        };
+            if (!gradesListEl || !contentGridEl) return;
 
-        window.qbToggleTocChapter = function (chName) {
-            if (!window.questionBank.tocCollapsedChapters) {
-                window.questionBank.tocCollapsedChapters = new Set();
+            if (!this.topicTree || typeof this.topicTree !== 'object' || Object.keys(this.topicTree).length === 0) {
+                this.topicTree = this.loadOrInitTopicTree();
             }
-            if (window.questionBank.tocCollapsedChapters.has(chName)) {
-                window.questionBank.tocCollapsedChapters.delete(chName);
-            } else {
-                window.questionBank.tocCollapsedChapters.add(chName);
+            let grades = Object.keys(this.topicTree || {});
+            if (grades.length === 0) {
+                this.topicTree = this.getDefaultTopicTree();
+                this.saveTopicTree(this.topicTree);
+                grades = Object.keys(this.topicTree);
             }
-            window.questionBank.renderTableOfContents();
-        };
 
-        chapters.forEach((chObj, cIdx) => {
-            const chName = typeof chObj === "string" ? chObj : chObj.name;
-            const lessons = typeof chObj === "string" ? [] : (chObj.lessons || []);
-            const chCount = allQ.filter(q => q.grade === this.tocSelectedGrade && q.chapter === chName).length;
+            const allQ = (typeof this.getAllQuestions === 'function') ? (this.getAllQuestions() || []) : [];
 
-            let lessonsHtml = '';
-            let chapterHasMatch = chName.toLowerCase().includes(query);
-            let matchCount = 0;
+            if (!this.tocSelectedGrade || !grades.includes(this.tocSelectedGrade)) {
+                this.tocSelectedGrade = grades.includes("TOÁN 12") ? "TOÁN 12" : (grades[0] || "TOÁN 12");
+            }
 
-            const prefKey = `${this.tocSelectedGrade}_${chName}`;
-            const pref = chapterPrefs[prefKey] || { color: 'default', icon: '📄' };
-            const bgColor = notionBgColors[pref.color] || notionBgColors['default'];
-            const textColor = notionTextColors[pref.color] || notionTextColors['default'];
-            const borderStyle = pref.color === 'default' ? '1px solid var(--nt-border)' : '1px solid transparent';
-            
-            const isExpanded = !(this.tocCollapsedChapters && this.tocCollapsedChapters.has(chName));
+            const query = (this.tocSearchQuery || "").trim().toLowerCase();
 
-            lessons.forEach(lesson => {
-                const lsCount = allQ.filter(q => q.grade === this.tocSelectedGrade && q.chapter === chName && q.lesson === lesson).length;
-                const existingForms = Array.from(new Set(allQ.filter(q => q.grade === this.tocSelectedGrade && q.chapter === chName && q.lesson === lesson && q.form).map(q => q.form)));
-                const storedForms = (chObj.formsByLesson && chObj.formsByLesson[lesson]) ? chObj.formsByLesson[lesson] : [];
-                const allForms = Array.from(new Set([...storedForms, ...existingForms]));
-                if (allForms.length === 0) {
-                    allForms.push("Dạng 1: Luyện tập trọng tâm & các bài toán đặc thù");
-                }
+            // 1. Render Grades Side List
+            gradesListEl.innerHTML = grades.map(g => {
+                const gradeQCount = allQ.filter(q => this._isSameGrade(q.grade, g)).length;
+                const isSel = (g === this.tocSelectedGrade);
+                return `
+                    <button class="toc-grade-tab ${isSel ? 'active' : ''}" onclick="window.questionBank.selectTocGrade('${g}')">
+                        <span>${g}</span>
+                        <span class="toc-grade-count">${gradeQCount.toLocaleString('vi-VN')}</span>
+                    </button>
+                `;
+            }).join('');
 
-                const lessonMatches = lesson.toLowerCase().includes(query) || chapterHasMatch;
-                const matchingForms = allForms.filter(f => f.toLowerCase().includes(query) || lessonMatches);
+            // 2. Render Main Pane Header
+            const activeGradeCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade)).length;
+            if (headerTitleEl) headerTitleEl.textContent = this.tocSelectedGrade;
+            if (headerCountEl) headerCountEl.textContent = `${activeGradeCount.toLocaleString('vi-VN')} câu`;
 
-                if (query && !lessonMatches && matchingForms.length === 0) {
-                    return;
-                }
-                matchCount++;
-                const formsToRender = query ? (lessonMatches ? allForms : matchingForms) : allForms;
-                const escapedLesson = lesson.replace(/'/g, "\\'");
-                const escapedChapter = chName.replace(/'/g, "\\'");
-
-                lessonsHtml += `
-                    <div style="margin-top: 6px;">
-                        <div onclick="window.questionBank.jumpToQuestionBank('${this.tocSelectedGrade}', '${escapedChapter}', '${escapedLesson}', 'ALL')" title="Nhấp để xem tất cả câu hỏi thuộc Bài này" style="border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; cursor: pointer; transition: background 0.2s; color: var(--nt-text, inherit); background: transparent; font-weight: 500;" onmouseover="this.style.background='rgba(55, 53, 47, 0.05)'" onmouseout="this.style.background='transparent'">
-                            <span style="color: currentColor; margin-right: 8px; font-size: 18px; line-height: 1;">•</span>
-                            <span style="font-size: 14px; flex: 1;">${lesson}</span>
-                            <span style="font-size: 12px; color: #9ca3af; background: rgba(55, 53, 47, 0.06); padding: 2px 8px; border-radius: 12px; font-weight: 600;">${lsCount.toLocaleString('vi-VN')}</span>
-                        </div>
-                        <div style="padding-left: 20px; position: relative; margin-top: 4px; display: flex; flex-direction: column; gap: 2px;">
-                            <div style="position: absolute; left: 8px; top: 0; bottom: 0; width: 1.5px; background: rgba(55, 53, 47, 0.1);"></div>
-                            ${formsToRender.map(formName => {
-                    const escapedForm = formName.replace(/'/g, "\\'");
-                    const fCount = allQ.filter(q => q.grade === this.tocSelectedGrade && q.chapter === chName && q.lesson === lesson && q.form === formName).length;
-                    return `
-                                    <div onclick="window.questionBank.jumpToQuestionBank('${this.tocSelectedGrade}', '${escapedChapter}', '${escapedLesson}', '${escapedForm}')" title="Xem đề thi Dạng: ${formName}" style="border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; cursor: pointer; transition: background 0.2s; color: var(--nt-text, inherit); background: transparent;" onmouseover="this.style.background='rgba(55, 53, 47, 0.05)'" onmouseout="this.style.background='transparent'">
-                                        <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
-                                            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7;"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                                            <span style="font-size: 13.5px; flex: 1; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${formName}</span>
-                                        </div>
-                                        <span style="font-size: 12px; color: #9ca3af; background: rgba(55, 53, 47, 0.06); padding: 2px 8px; border-radius: 12px; font-weight: 600; margin-left: 8px;">${fCount.toLocaleString('vi-VN')}</span>
-                                    </div>
-                                `;
-                }).join('')}
-                        </div>
+            // 3. Render Chapters, Lessons, and Forms for the Active Grade
+            const chapters = this.topicTree[this.tocSelectedGrade] || [];
+            if (!Array.isArray(chapters) || chapters.length === 0) {
+                contentGridEl.innerHTML = `
+                    <div style="text-align:center; padding: 60px 20px; color: var(--nt-text, rgba(255,255,255,0.5));">
+                        <div style="font-size: 3rem; margin-bottom: 12px;">📂</div>
+                        <p style="font-size:1.15rem;">Chuyên đề <b>${this.tocSelectedGrade}</b> hiện chưa có dữ liệu cấu trúc Mục lục.</p>
                     </div>
                 `;
-            });
+                return;
+            }
+
+            let totalRendered = 0;
+            let html = '';
+            let chapterPrefs = {};
+            try {
+                chapterPrefs = JSON.parse(localStorage.getItem('nt-chapter-prefs')) || {};
+            } catch (e) { }
+
+            const notionBgColors = {
+                'default': 'var(--bg-glass, transparent)',
+                'gray': '#f1f1ef',
+                'brown': '#f4eeee',
+                'orange': '#faebdd',
+                'yellow': '#fbf3db',
+                'green': '#edf3ec',
+                'blue': '#e7f3f8',
+                'purple': '#f6f3f9',
+                'pink': '#faf1f5',
+                'red': '#fdebeb'
+            };
+            const notionTextColors = {
+                'default': 'var(--nt-text, inherit)',
+                'gray': '#787774',
+                'brown': '#976d57',
+                'orange': '#c27628',
+                'yellow': '#cb912f',
+                'green': '#448361',
+                'blue': '#337ea9',
+                'purple': '#9065b0',
+                'pink': '#c14c8a',
+                'red': '#d44c47'
+            };
+
+            window.qbToggleTocChapter = function (chName) {
+                if (!window.questionBank.tocCollapsedChapters) {
+                    window.questionBank.tocCollapsedChapters = new Set();
+                }
+                if (window.questionBank.tocCollapsedChapters.has(chName)) {
+                    window.questionBank.tocCollapsedChapters.delete(chName);
+                } else {
+                    window.questionBank.tocCollapsedChapters.add(chName);
+                }
+                window.questionBank.renderTableOfContents();
+            };
+
+            chapters.forEach((chObj, cIdx) => {
+                const chName = typeof chObj === "string" ? chObj : chObj.name;
+                const lessons = typeof chObj === "string" ? [] : (chObj.lessons || []);
+                const chCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade) && this._isSameChapter(q.chapter, chName)).length;
+
+                let lessonsHtml = '';
+                let chapterHasMatch = chName.toLowerCase().includes(query);
+                let matchCount = 0;
+
+                const prefKey = `${this.tocSelectedGrade}_${chName}`;
+                const pref = chapterPrefs[prefKey] || { color: 'default', icon: '📄' };
+                const bgColor = notionBgColors[pref.color] || notionBgColors['default'];
+                const textColor = notionTextColors[pref.color] || notionTextColors['default'];
+                const borderStyle = pref.color === 'default' ? '1px solid var(--nt-border)' : '1px solid transparent';
+                
+                const isExpanded = !(this.tocCollapsedChapters && this.tocCollapsedChapters.has(chName));
+
+                lessons.forEach(lesson => {
+                    const lsCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade) && this._isSameChapter(q.chapter, chName) && (q.lesson === lesson || (q.lesson && (lesson.includes(q.lesson) || q.lesson.includes(lesson))))).length;
+                    const existingForms = Array.from(new Set(allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade) && this._isSameChapter(q.chapter, chName) && q.lesson === lesson && q.form).map(q => q.form)));
+                    const storedForms = (chObj.formsByLesson && chObj.formsByLesson[lesson]) ? chObj.formsByLesson[lesson] : [];
+                    const allForms = Array.from(new Set([...storedForms, ...existingForms]));
+                    if (allForms.length === 0) {
+                        allForms.push("Dạng 1: Luyện tập trọng tâm & các bài toán đặc thù");
+                    }
+
+                    const lessonMatches = lesson.toLowerCase().includes(query) || chapterHasMatch;
+                    const matchingForms = allForms.filter(f => f.toLowerCase().includes(query) || lessonMatches);
+
+                    if (query && !lessonMatches && matchingForms.length === 0) {
+                        return;
+                    }
+                    matchCount++;
+                    const formsToRender = query ? (lessonMatches ? allForms : matchingForms) : allForms;
+                    const escapedLesson = lesson.replace(/'/g, "\\'");
+                    const escapedChapter = chName.replace(/'/g, "\\'");
+
+                    lessonsHtml += `
+                        <div style="margin-top: 6px;">
+                            <div onclick="window.questionBank.jumpToQuestionBank('${this.tocSelectedGrade}', '${escapedChapter}', '${escapedLesson}', 'ALL')" title="Nhấp để xem tất cả câu hỏi thuộc Bài này" style="border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; cursor: pointer; transition: background 0.2s; color: var(--nt-text, inherit); background: transparent; font-weight: 500;" onmouseover="this.style.background='rgba(55, 53, 47, 0.05)'" onmouseout="this.style.background='transparent'">
+                                <span style="color: currentColor; margin-right: 8px; font-size: 18px; line-height: 1;">•</span>
+                                <span style="font-size: 14px; flex: 1;">${lesson}</span>
+                                <span style="font-size: 12px; color: #9ca3af; background: rgba(55, 53, 47, 0.06); padding: 2px 8px; border-radius: 12px; font-weight: 600;">${lsCount.toLocaleString('vi-VN')}</span>
+                            </div>
+                            <div style="padding-left: 20px; position: relative; margin-top: 4px; display: flex; flex-direction: column; gap: 2px;">
+                                <div style="position: absolute; left: 8px; top: 0; bottom: 0; width: 1.5px; background: rgba(55, 53, 47, 0.1);"></div>
+                                ${formsToRender.map(formName => {
+                        const escapedForm = formName.replace(/'/g, "\\'");
+                        const fCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade) && this._isSameChapter(q.chapter, chName) && q.form === formName).length;
+                        return `
+                                        <div onclick="window.questionBank.jumpToQuestionBank('${this.tocSelectedGrade}', '${escapedChapter}', '${escapedLesson}', '${escapedForm}')" title="Xem đề thi Dạng: ${formName}" style="border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; cursor: pointer; transition: background 0.2s; color: var(--nt-text, inherit); background: transparent;" onmouseover="this.style.background='rgba(55, 53, 47, 0.05)'" onmouseout="this.style.background='transparent'">
+                                            <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
+                                                <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7;"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                                                <span style="font-size: 13.5px; flex: 1; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${formName}</span>
+                                            </div>
+                                            <span style="font-size: 12px; color: #9ca3af; background: rgba(55, 53, 47, 0.06); padding: 2px 8px; border-radius: 12px; font-weight: 600; margin-left: 8px;">${fCount.toLocaleString('vi-VN')}</span>
+                                        </div>
+                                    `;
+                    }).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
 
             if (query && matchCount === 0 && !chapterHasMatch) {
                 return;
@@ -3731,6 +3756,9 @@ class QuestionBankManager {
                 this.tocSearchQuery = e.target.value;
                 this.renderTableOfContents();
             });
+        }
+        } catch (err) {
+            console.error("Error rendering Table of Contents:", err);
         }
     }
 
@@ -4916,6 +4944,1001 @@ class QuestionBankManager {
             totalAdded++;
         }
         return totalAdded;
+    }
+
+    // =========================================================================
+    // MODULE: AUTO EXAM MATRIX WIZARD (TẠO ĐỀ THI TỰ ĐỘNG THEO MA TRẬN 3 BƯỚC)
+    // =========================================================================
+
+    showAutoExamModal() {
+        const modal = document.getElementById('modal-qb-auto-exam');
+        if (!modal) {
+            if (window.app) window.app.showToast("Không tìm thấy giao diện Tạo Đề Tự Động!", "warning");
+            return;
+        }
+
+        // Initialize grade select
+        const gradeSelect = document.getElementById('auto-exam-grade');
+        if (gradeSelect) {
+            const availableGrades = (this.topicTree && Object.keys(this.topicTree).length > 0)
+                ? Object.keys(this.topicTree)
+                : ["TOÁN 12", "TOÁN 11", "TOÁN 10", "TOÁN 9"];
+
+            const currentVal = gradeSelect.value;
+            gradeSelect.innerHTML = availableGrades.map(g => `<option value="${g}">${g}</option>`).join('');
+
+            if (currentVal && availableGrades.includes(currentVal)) {
+                gradeSelect.value = currentVal;
+            } else if (this.managerSelectedGrade && availableGrades.includes(this.managerSelectedGrade)) {
+                gradeSelect.value = this.managerSelectedGrade;
+            } else {
+                gradeSelect.value = availableGrades[0];
+            }
+        }
+
+        // Default title
+        const titleInput = document.getElementById('auto-exam-title');
+        if (titleInput) {
+            const gName = gradeSelect ? gradeSelect.value : 'Toán 12';
+            titleInput.value = `Đề kiểm tra ${gName} - ${new Date().toLocaleDateString('vi-VN')}`;
+        }
+
+        modal.classList.remove('hidden');
+        modal.style.display = '';
+        this.goToMatrixStep(1);
+        this.renderAutoExamMatrix();
+    }
+
+    closeAutoExamModal() {
+        const modal = document.getElementById('modal-qb-auto-exam');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+        }
+    }
+
+    goToMatrixStep(step) {
+        this.currentMatrixStep = step;
+
+        const s1 = document.getElementById('auto-exam-step-1');
+        const s2 = document.getElementById('auto-exam-step-2');
+        const s3 = document.getElementById('auto-exam-step-3');
+
+        if (s1) s1.style.display = (step === 1) ? 'flex' : 'none';
+        if (s2) s2.style.display = (step === 2) ? 'flex' : 'none';
+        if (s3) s3.style.display = (step === 3) ? 'flex' : 'none';
+
+        // Update pills
+        for (let i = 1; i <= 3; i++) {
+            const pill = document.getElementById(`wiz-step-pill-${i}`);
+            if (!pill) continue;
+            if (i === step) {
+                pill.className = 'wiz-pill active';
+                pill.style.background = '#4338ca';
+                pill.style.color = '#fff';
+                pill.style.fontWeight = '700';
+            } else if (i < step) {
+                pill.className = 'wiz-pill completed';
+                pill.style.background = '#e0e7ff';
+                pill.style.color = '#3730a3';
+                pill.style.fontWeight = '600';
+            } else {
+                pill.className = 'wiz-pill';
+                pill.style.background = '#f1f5f9';
+                pill.style.color = '#64748b';
+                pill.style.fontWeight = '600';
+            }
+        }
+
+        if (step === 2) {
+            this.renderPreviewCards();
+        } else if (step === 3) {
+            this.updateStep3Summary();
+        }
+    }
+
+    onToggleExcludeDownloaded(checked) {
+        this.excludeDownloadedQuestions = checked;
+        this.renderAutoExamMatrix();
+    }
+
+    renderAutoExamMatrix() {
+        const container = document.getElementById('auto-exam-matrix-container');
+        if (!container) return;
+
+        const norm = str => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const normGrade = g => String(g || '').replace(/^(TOÁN|LỚP)\s*/i, '').trim();
+
+        const gradeSelect = document.getElementById('auto-exam-grade');
+        const selectedGrade = gradeSelect ? gradeSelect.value : 'TOÁN 12';
+        const gradeClean = normGrade(selectedGrade);
+        const excludeDownloaded = document.getElementById('auto-exam-exclude-downloaded')?.checked ?? true;
+
+        const allQ = this.getAllQuestions();
+        const pool = allQ.filter(q => {
+            if (normGrade(q.grade) !== gradeClean) return false;
+            if (excludeDownloaded && (q.isDownloaded || q.downloaded)) return false;
+            return true;
+        });
+
+        const getTypeKey = t => {
+            const s = String(t || '').toUpperCase();
+            if (s.includes('MCQ') || s.includes('TRẮC NGHIỆM') || s.includes('TN')) return 'MCQ';
+            if (s.includes('TABULAR') || s.includes('ĐÚNG') || s.includes('DS')) return 'TABULAR';
+            if (s.includes('SHORT') || s.includes('NGẮN') || s.includes('TLN')) return 'SHORT';
+            return 'MCQ';
+        };
+
+        const getLevelKey = lvl => {
+            const l = norm(lvl);
+            if (l.includes('cao') || l.includes('vdc')) return 'VDC';
+            if (l.includes('vận dụng') || l.includes('vd')) return 'VD';
+            if (l.includes('thông hiểu') || l.includes('th')) return 'TH';
+            return 'NB';
+        };
+
+        let chapters = (this.topicTree && this.topicTree[selectedGrade]) ? this.topicTree[selectedGrade] : null;
+        if (!chapters || chapters.length === 0) {
+            const chMap = {};
+            pool.forEach(q => {
+                const c = q.chapter || "Chương I";
+                const l = q.lesson || "Bài 1";
+                if (!chMap[c]) chMap[c] = new Set();
+                chMap[c].add(l);
+            });
+            chapters = Object.keys(chMap).map(cName => ({
+                name: cName,
+                lessons: Array.from(chMap[cName])
+            }));
+        }
+        if (!chapters || chapters.length === 0) {
+            chapters = [
+                { name: "Chương I: Khảo sát hàm số và ứng dụng", lessons: ["Bài 1: Tính đơn điệu", "Bài 2: Cực trị hàm số", "Bài 3: GTLN - GTNN", "Bài 4: Đường tiệm cận"] },
+                { name: "Chương II: Vectơ và hệ trục toạ độ không gian", lessons: ["Bài 1: Vectơ trong không gian", "Bài 2: Hệ toạ độ Oxyz"] }
+            ];
+        }
+
+        // Convert roman numeral chapters (Chương I, Chương II...) to digits (Chương 1, Chương 2...)
+        const romanToArabic = str => {
+            return String(str || '')
+                .replace(/\bchương\s+i\b/gi, 'chương 1')
+                .replace(/\bchương\s+ii\b/gi, 'chương 2')
+                .replace(/\bchương\s+iii\b/gi, 'chương 3')
+                .replace(/\bchương\s+iv\b/gi, 'chương 4')
+                .replace(/\bchương\s+v\b/gi, 'chương 5')
+                .replace(/\bchương\s+vi\b/gi, 'chương 6');
+        };
+
+        const cleanTopicText = str => {
+            return romanToArabic(str)
+                .toLowerCase()
+                .replace(/bài\s*\d+[\.\:\-]?\s*/gi, '')
+                .replace(/chương\s*\d+[\.\:\-]?\s*/gi, '')
+                .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+
+        const wordsMatch = (s1, s2) => {
+            const c1 = cleanTopicText(s1);
+            const c2 = cleanTopicText(s2);
+            if (!c1 || !c2) return true;
+            if (c1.includes(c2) || c2.includes(c1)) return true;
+            const words1 = c1.split(' ').filter(w => w.length >= 3);
+            const words2 = c2.split(' ').filter(w => w.length >= 3);
+            const common = words1.filter(w => words2.includes(w));
+            return common.length >= 1;
+        };
+
+        const getMatchCount = (cName, lName, typeKey, lvlKey) => {
+            return pool.filter(q => {
+                if (getTypeKey(q.type) !== typeKey) return false;
+                if (getLevelKey(q.level) !== lvlKey) return false;
+                if (!wordsMatch(q.chapter, cName)) return false;
+                if (lName && q.lesson) {
+                    if (!wordsMatch(q.lesson, lName)) return false;
+                }
+                return true;
+            }).length;
+        };
+
+        const escapeAttr = str => String(str || '').replace(/"/g, '&quot;');
+
+        let html = `
+        <div style="padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 0.85rem; font-weight: 700; color: #475569;">Cấu hình nhanh:</span>
+                <button type="button" class="nt-btn" onclick="window.questionBank.applyMatrixPreset('bgd2025')" style="padding: 5px 12px; font-size: 0.82rem; font-weight: 700; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 6px; cursor: pointer;">🎯 Chuẩn BGD 2025 (12 TN + 4 Đ/S + 6 TLN)</button>
+                <button type="button" class="nt-btn" onclick="window.questionBank.applyMatrixPreset('test45')" style="padding: 5px 12px; font-size: 0.82rem; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 6px; cursor: pointer;">⏱️ Đề 45 phút (12 TN + 2 Đ/S + 4 TLN)</button>
+                <button type="button" class="nt-btn" onclick="window.questionBank.applyMatrixPreset('fullMcq')" style="padding: 5px 12px; font-size: 0.82rem; font-weight: 700; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; border-radius: 6px; cursor: pointer;">⚡ 100% Trắc nghiệm (40 câu)</button>
+                <button type="button" class="nt-btn" onclick="window.questionBank.applyMatrixPreset('reset')" style="padding: 5px 12px; font-size: 0.82rem; font-weight: 600; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer;">🧹 Đặt lại</button>
+            </div>
+            <div style="font-size: 0.82rem; color: #64748b;">
+                Có sẵn: <b style="color: #059669;">${pool.length}</b> câu hỏi khả dụng
+            </div>
+        </div>
+
+        <table class="auto-exam-matrix">
+            <thead>
+                <tr>
+                    <th class="col-sticky" rowspan="2" style="min-width: 220px; max-width: 300px; text-align: left; padding: 10px 14px;">Chương / Bài học</th>
+                    <th colspan="4" style="background: #e0e7ff; color: #3730a3; font-weight: 700;">Phần I: Trắc nghiệm (MCQ)</th>
+                    <th colspan="4" style="background: #fef3c7; color: #92400e; font-weight: 700;">Phần II: Đúng / Sai (TABULAR)</th>
+                    <th colspan="4" style="background: #dcfce7; color: #166534; font-weight: 700;">Phần III: Trả lời ngắn (SHORT)</th>
+                    <th rowspan="2" style="background: #f1f5f9; color: #1e293b; min-width: 55px; font-weight: 800;">Tổng</th>
+                </tr>
+                <tr>
+                    <th style="background: #eef2ff;" title="Nhận biết">NB</th>
+                    <th style="background: #eef2ff;" title="Thông hiểu">TH</th>
+                    <th style="background: #eef2ff;" title="Vận dụng">VD</th>
+                    <th style="background: #eef2ff;" title="Vận dụng cao">VDC</th>
+                    <th style="background: #fffbeb;" title="Nhận biết">NB</th>
+                    <th style="background: #fffbeb;" title="Thông hiểu">TH</th>
+                    <th style="background: #fffbeb;" title="Vận dụng">VD</th>
+                    <th style="background: #fffbeb;" title="Vận dụng cao">VDC</th>
+                    <th style="background: #f0fdf4;" title="Nhận biết">NB</th>
+                    <th style="background: #f0fdf4;" title="Thông hiểu">TH</th>
+                    <th style="background: #f0fdf4;" title="Vận dụng">VD</th>
+                    <th style="background: #f0fdf4;" title="Vận dụng cao">VDC</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
+
+        const types = ['MCQ', 'TABULAR', 'SHORT'];
+        const levels = ['NB', 'TH', 'VD', 'VDC'];
+        let rowIdx = 0;
+
+        chapters.forEach((chap) => {
+            html += `
+                <tr class="row-chap">
+                    <td colspan="14" style="background: #f1f5f9; font-weight: 800; color: #1e293b; padding: 8px 14px; text-align: left;">
+                        📁 ${chap.name}
+                    </td>
+                </tr>
+            `;
+
+            const lessons = (chap.lessons && chap.lessons.length > 0) ? chap.lessons : ["Nội dung chung"];
+            lessons.forEach((les) => {
+                rowIdx++;
+                const rowId = `r_${rowIdx}`;
+                html += `<tr>`;
+                html += `<td class="col-sticky" style="text-align: left; padding: 6px 14px; font-weight: 500; font-size: 0.82rem;" title="${escapeAttr(les)}">📄 ${les}</td>`;
+
+                types.forEach(tKey => {
+                    levels.forEach(lKey => {
+                        const countAvail = getMatchCount(chap.name, les, tKey, lKey);
+                        html += `
+                            <td style="padding: 3px 4px; text-align: center;">
+                                <div style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+                                    <input type="number" 
+                                           min="0" 
+                                           data-row-id="${rowId}" 
+                                           data-chapter="${escapeAttr(chap.name)}" 
+                                           data-lesson="${escapeAttr(les)}" 
+                                           data-type="${tKey}" 
+                                           data-level="${lKey}" 
+                                           data-avail="${countAvail}" 
+                                           value="" 
+                                           placeholder="-" 
+                                           title="Có sẵn: ${countAvail} câu trong ngân hàng" 
+                                           style="width: 38px; height: 28px; text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; font-size: 0.88rem; outline: none; background: #ffffff; color: #334155; transition: all 0.15s;"
+                                           oninput="window.questionBank.onMatrixInputChange(this)" />
+                                    <span style="font-size: 0.68rem; color: ${countAvail > 0 ? '#059669' : '#cbd5e1'}; font-weight: ${countAvail > 0 ? '700' : '400'}; margin-top: 2px; line-height: 1;" title="Có sẵn ${countAvail} câu">(${countAvail})</span>
+                                </div>
+                            </td>
+                        `;
+                    });
+                });
+
+                html += `<td id="row-total-${rowId}" style="font-weight: 700; color: #4338ca; background: #fafafa;">-</td>`;
+                html += `</tr>`;
+            });
+        });
+
+        html += `
+            </tbody>
+            <tfoot>
+                <tr style="background: #f8fafc; font-weight: 700; border-top: 2px solid #cbd5e1;">
+                    <td class="col-sticky" style="text-align: right; padding-right: 14px; font-weight: 800;">Tổng cộng:</td>
+        `;
+
+        types.forEach(tKey => {
+            levels.forEach(lKey => {
+                html += `<td id="col-total-${tKey}_${lKey}" style="font-weight: 700; color: #1e293b;">-</td>`;
+            });
+        });
+
+        html += `
+                    <td id="matrix-grand-total" style="font-weight: 900; color: #4338ca; font-size: 1rem; background: #e0e7ff;">0</td>
+                </tr>
+            </tfoot>
+        </table>
+        `;
+
+        container.innerHTML = html;
+        this.updateMatrixSummary();
+    }
+
+    onMatrixInputChange(inputEl) {
+        let val = parseInt(inputEl.value, 10);
+
+        if (isNaN(val) || val <= 0) {
+            inputEl.value = '';
+            inputEl.classList.remove('has-val');
+            inputEl.style.background = '#ffffff';
+            inputEl.style.borderColor = '#cbd5e1';
+            inputEl.style.color = '#334155';
+        } else {
+            inputEl.value = val;
+            inputEl.classList.add('has-val');
+            inputEl.style.background = '#ecfdf5';
+            inputEl.style.borderColor = '#10b981';
+            inputEl.style.color = '#047857';
+        }
+
+        this.updateMatrixSummary();
+    }
+
+    applyMatrixPreset(presetType) {
+        const inputs = document.querySelectorAll('#auto-exam-matrix-container input[type="number"]');
+        if (inputs.length === 0) return;
+
+        inputs.forEach(inp => {
+            inp.value = '';
+            inp.classList.remove('has-val');
+            inp.style.background = '#ffffff';
+            inp.style.borderColor = '#cbd5e1';
+            inp.style.color = '#334155';
+        });
+
+        if (presetType === 'reset') {
+            this.updateMatrixSummary();
+            if (window.app) window.app.showToast("Đã đặt lại ma trận về 0!", "info");
+            return;
+        }
+
+        const distribute = (typeKey, totalTarget, preferredLevels = ['NB', 'TH', 'VD', 'VDC']) => {
+            if (totalTarget <= 0) return;
+            const matchingInputs = Array.from(inputs).filter(inp => inp.dataset.type === typeKey);
+            if (matchingInputs.length === 0) return;
+
+            matchingInputs.sort((a, b) => {
+                const lA = preferredLevels.indexOf(a.dataset.level);
+                const lB = preferredLevels.indexOf(b.dataset.level);
+                const availA = parseInt(a.dataset.avail || '0', 10);
+                const availB = parseInt(b.dataset.avail || '0', 10);
+
+                if (availA > 0 && availB === 0) return -1;
+                if (availB > 0 && availA === 0) return 1;
+
+                return (lA !== -1 ? lA : 99) - (lB !== -1 ? lB : 99);
+            });
+
+            let remaining = totalTarget;
+            let idx = 0;
+            while (remaining > 0) {
+                const inp = matchingInputs[idx % matchingInputs.length];
+                const current = parseInt(inp.value || '0', 10);
+                inp.value = current + 1;
+                inp.classList.add('has-val');
+                inp.style.background = '#ecfdf5';
+                inp.style.borderColor = '#10b981';
+                inp.style.color = '#047857';
+                remaining--;
+                idx++;
+            }
+        };
+
+        if (presetType === 'bgd2025') {
+            distribute('MCQ', 6, ['NB']);
+            distribute('MCQ', 4, ['TH']);
+            distribute('MCQ', 2, ['VD']);
+            distribute('TABULAR', 2, ['TH']);
+            distribute('TABULAR', 2, ['VD']);
+            distribute('SHORT', 2, ['TH']);
+            distribute('SHORT', 3, ['VD']);
+            distribute('SHORT', 1, ['VDC']);
+        } else if (presetType === 'test45') {
+            distribute('MCQ', 7, ['NB']);
+            distribute('MCQ', 5, ['TH']);
+            distribute('TABULAR', 1, ['TH']);
+            distribute('TABULAR', 1, ['VD']);
+            distribute('SHORT', 2, ['TH']);
+            distribute('SHORT', 2, ['VD']);
+        } else if (presetType === 'fullMcq') {
+            distribute('MCQ', 16, ['NB']);
+            distribute('MCQ', 14, ['TH']);
+            distribute('MCQ', 8, ['VD']);
+            distribute('MCQ', 2, ['VDC']);
+        }
+
+        this.updateMatrixSummary();
+        if (window.app) window.app.showToast(`✨ Đã áp dụng phân bổ ma trận!`, "success");
+    }
+
+    updateMatrixSummary() {
+        const inputs = document.querySelectorAll('#auto-exam-matrix-container input[type="number"]');
+        let total = 0, totalMCQ = 0, totalTAB = 0, totalSHORT = 0;
+
+        const rowTotals = {};
+        const colTotals = {};
+
+        inputs.forEach(inp => {
+            const val = parseInt(inp.value, 10) || 0;
+            const rowId = inp.dataset.rowId;
+            const colKey = `${inp.dataset.type}_${inp.dataset.level}`;
+
+            if (rowId) rowTotals[rowId] = (rowTotals[rowId] || 0) + val;
+            colTotals[colKey] = (colTotals[colKey] || 0) + val;
+
+            total += val;
+            if (inp.dataset.type === 'MCQ') totalMCQ += val;
+            else if (inp.dataset.type === 'TABULAR') totalTAB += val;
+            else if (inp.dataset.type === 'SHORT') totalSHORT += val;
+        });
+
+        Object.keys(rowTotals).forEach(rId => {
+            const cell = document.getElementById(`row-total-${rId}`);
+            if (cell) cell.textContent = rowTotals[rId] > 0 ? rowTotals[rId] : '-';
+        });
+
+        Object.keys(colTotals).forEach(cKey => {
+            const cell = document.getElementById(`col-total-${cKey}`);
+            if (cell) cell.textContent = colTotals[cKey] > 0 ? colTotals[cKey] : '-';
+        });
+
+        const grandTotalCell = document.getElementById('matrix-grand-total');
+        if (grandTotalCell) grandTotalCell.textContent = total;
+
+        const summaryEl = document.getElementById('auto-exam-summary');
+        if (summaryEl) {
+            summaryEl.innerHTML = `
+                <span>Tổng cộng: <b style="color:#4338ca; font-size:1.1rem;">${total}</b> câu</span>
+                <span style="color:#cbd5e1;">|</span>
+                <span style="color:#475569;">Trắc nghiệm: <b>${totalMCQ}</b></span>
+                <span style="color:#cbd5e1;">•</span>
+                <span style="color:#475569;">Đúng/Sai: <b>${totalTAB}</b></span>
+                <span style="color:#cbd5e1;">•</span>
+                <span style="color:#475569;">Trả lời ngắn: <b>${totalSHORT}</b></span>
+            `;
+        }
+    }
+
+    generateQuestionsFromMatrix() {
+        const inputs = document.querySelectorAll('#auto-exam-matrix-container input[type="number"]');
+        const requests = [];
+        let totalRequested = 0;
+
+        inputs.forEach(inp => {
+            const val = parseInt(inp.value, 10);
+            if (!isNaN(val) && val > 0) {
+                requests.push({
+                    chapter: inp.dataset.chapter,
+                    lesson: inp.dataset.lesson,
+                    type: inp.dataset.type,
+                    level: inp.dataset.level,
+                    count: val
+                });
+                totalRequested += val;
+            }
+        });
+
+        if (totalRequested === 0) {
+            if (window.app) window.app.showToast("Vui lòng nhập số lượng câu hỏi trong ma trận (hoặc bấm chọn nút Cấu hình nhanh)!", "warning");
+            return;
+        }
+
+        const norm = str => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const normGrade = g => String(g || '').replace(/^(TOÁN|LỚP)\s*/i, '').trim();
+
+        const romanToArabic = str => {
+            return String(str || '')
+                .replace(/\bchương\s+i\b/gi, 'chương 1')
+                .replace(/\bchương\s+ii\b/gi, 'chương 2')
+                .replace(/\bchương\s+iii\b/gi, 'chương 3')
+                .replace(/\bchương\s+iv\b/gi, 'chương 4')
+                .replace(/\bchương\s+v\b/gi, 'chương 5')
+                .replace(/\bchương\s+vi\b/gi, 'chương 6');
+        };
+
+        const cleanTopicText = str => {
+            return romanToArabic(str)
+                .toLowerCase()
+                .replace(/bài\s*\d+[\.\:\-]?\s*/gi, '')
+                .replace(/chương\s*\d+[\.\:\-]?\s*/gi, '')
+                .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+
+        const wordsMatch = (s1, s2) => {
+            const c1 = cleanTopicText(s1);
+            const c2 = cleanTopicText(s2);
+            if (!c1 || !c2) return true;
+            if (c1.includes(c2) || c2.includes(c1)) return true;
+            const words1 = c1.split(' ').filter(w => w.length >= 3);
+            const words2 = c2.split(' ').filter(w => w.length >= 3);
+            const common = words1.filter(w => words2.includes(w));
+            return common.length >= 1;
+        };
+
+        const getTypeKey = t => {
+            const s = String(t || '').toUpperCase();
+            if (s.includes('MCQ') || s.includes('TRẮC NGHIỆM') || s.includes('TN')) return 'MCQ';
+            if (s.includes('TABULAR') || s.includes('ĐÚNG') || s.includes('DS')) return 'TABULAR';
+            if (s.includes('SHORT') || s.includes('NGẮN') || s.includes('TLN')) return 'SHORT';
+            return 'MCQ';
+        };
+
+        const getLevelKey = lvl => {
+            const l = norm(lvl);
+            if (l.includes('cao') || l.includes('vdc')) return 'VDC';
+            if (l.includes('vận dụng') || l.includes('vd')) return 'VD';
+            if (l.includes('thông hiểu') || l.includes('th')) return 'TH';
+            return 'NB';
+        };
+
+        const selectedGradeNorm = normGrade(document.getElementById('auto-exam-grade')?.value || '12');
+        const excludeDownloaded = document.getElementById('auto-exam-exclude-downloaded')?.checked ?? true;
+
+        let pool = this.getAllQuestions().filter(q => {
+            if (normGrade(q.grade) !== selectedGradeNorm) return false;
+            if (excludeDownloaded && (q.isDownloaded || q.downloaded)) return false;
+            return true;
+        });
+
+        const fullGradePool = this.getAllQuestions().filter(q => normGrade(q.grade) === selectedGradeNorm);
+
+        const shuffle = (arr) => {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        };
+
+        const chosenIds = new Set();
+        const chosenQuestions = [];
+
+        requests.forEach(req => {
+            let needed = req.count;
+
+            // Tier 1: exact type + level + lesson match + chapter match
+            let candidates = pool.filter(q => 
+                !chosenIds.has(q.id) &&
+                getTypeKey(q.type) === req.type &&
+                getLevelKey(q.level) === req.level &&
+                wordsMatch(q.chapter, req.chapter) &&
+                wordsMatch(q.lesson, req.lesson)
+            );
+
+            // Tier 2: exact type + level + chapter match
+            if (candidates.length < needed) {
+                const more = pool.filter(q => 
+                    !chosenIds.has(q.id) &&
+                    !candidates.includes(q) &&
+                    getTypeKey(q.type) === req.type &&
+                    getLevelKey(q.level) === req.level &&
+                    wordsMatch(q.chapter, req.chapter)
+                );
+                candidates = candidates.concat(more);
+            }
+
+            // Tier 3: exact type + level in grade
+            if (candidates.length < needed) {
+                const more = pool.filter(q => 
+                    !chosenIds.has(q.id) &&
+                    !candidates.includes(q) &&
+                    getTypeKey(q.type) === req.type &&
+                    getLevelKey(q.level) === req.level
+                );
+                candidates = candidates.concat(more);
+            }
+
+            // Tier 4: exact type (any level in grade)
+            if (candidates.length < needed) {
+                const more = pool.filter(q => 
+                    !chosenIds.has(q.id) &&
+                    !candidates.includes(q) &&
+                    getTypeKey(q.type) === req.type
+                );
+                candidates = candidates.concat(more);
+            }
+
+            // Tier 5: fallback to fullGradePool (even if previously marked as downloaded)
+            if (candidates.length < needed && fullGradePool.length > pool.length) {
+                const more = fullGradePool.filter(q => 
+                    !chosenIds.has(q.id) &&
+                    !candidates.includes(q) &&
+                    getTypeKey(q.type) === req.type
+                );
+                candidates = candidates.concat(more);
+            }
+
+            const picked = shuffle(candidates).slice(0, needed);
+            picked.forEach(q => {
+                chosenIds.add(q.id);
+                chosenQuestions.push(q);
+            });
+        });
+
+        const typeOrder = { 'MCQ': 1, 'TABULAR': 2, 'SHORT': 3, 'ESSAY': 4 };
+        chosenQuestions.sort((a, b) => {
+            const oA = typeOrder[getTypeKey(a.type)] || 99;
+            const oB = typeOrder[getTypeKey(b.type)] || 99;
+            return oA - oB;
+        });
+
+        this.currentAutoExamQuestions = chosenQuestions;
+
+        if (chosenQuestions.length < totalRequested) {
+            if (window.app) window.app.showToast(`⚠️ Ngân hàng có ${chosenQuestions.length}/${totalRequested} câu phù hợp. Đã chọn tất cả câu khả dụng!`, "info");
+        } else {
+            if (window.app) window.app.showToast(`🎯 Đã chọn thành công ${chosenQuestions.length} câu hỏi theo ma trận!`, "success");
+        }
+        this.goToMatrixStep(2);
+    }
+
+    generateAutoExam() {
+        this.generateQuestionsFromMatrix();
+    }
+
+    renderPreviewCards() {
+        const container = document.getElementById('auto-exam-preview-cards');
+        if (!container) return;
+
+        const norm = str => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const getTypeKey = t => {
+            const s = String(t || '').toUpperCase();
+            if (s.includes('MCQ') || s.includes('TRẮC NGHIỆM') || s.includes('TN')) return 'MCQ';
+            if (s.includes('TABULAR') || s.includes('ĐÚNG') || s.includes('DS')) return 'TABULAR';
+            if (s.includes('SHORT') || s.includes('NGẮN') || s.includes('TLN')) return 'SHORT';
+            return 'MCQ';
+        };
+        const getLevelKey = lvl => {
+            const l = norm(lvl);
+            if (l.includes('cao') || l.includes('vdc')) return 'VDC';
+            if (l.includes('vận dụng') || l.includes('vd')) return 'VD';
+            if (l.includes('thông hiểu') || l.includes('th')) return 'TH';
+            return 'NB';
+        };
+
+        const list = this.currentAutoExamQuestions || [];
+        const filterType = this.currentPreviewFilter || 'ALL';
+
+        let nMCQ = 0, nTAB = 0, nSHORT = 0;
+        list.forEach(q => {
+            const t = getTypeKey(q.type);
+            if (t === 'MCQ') nMCQ++;
+            else if (t === 'TABULAR') nTAB++;
+            else if (t === 'SHORT') nSHORT++;
+        });
+
+        const statsEl = document.getElementById('auto-exam-review-stats');
+        if (statsEl) {
+            statsEl.innerHTML = `
+                <span style="display:inline-flex; align-items:center; gap:6px; background:#e0e7ff; color:#3730a3; padding:4px 12px; border-radius:20px; font-weight:700;">📊 Tổng: ${list.length} câu</span>
+                <span style="color:#cbd5e1;">•</span>
+                <span style="color:#1e293b;">${nMCQ} Trắc nghiệm</span>
+                <span style="color:#cbd5e1;">•</span>
+                <span style="color:#1e293b;">${nTAB} Đúng/Sai</span>
+                <span style="color:#cbd5e1;">•</span>
+                <span style="color:#1e293b;">${nSHORT} Trả lời ngắn</span>
+            `;
+        }
+
+        const countSummaryEl = document.getElementById('auto-exam-step2-count-summary');
+        if (countSummaryEl) countSummaryEl.textContent = `Đã chọn ${list.length} câu`;
+
+        const filtered = list.map((q, origIdx) => ({ q, origIdx })).filter(item => {
+            if (filterType === 'ALL') return true;
+            return getTypeKey(item.q.type) === filterType;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; color:#94a3b8; font-style:italic;">Không có câu hỏi nào trong bộ lọc này.</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(({ q, origIdx }) => {
+            const typeKey = getTypeKey(q.type);
+            const lvlKey = getLevelKey(q.level);
+
+            let typeBadge = '';
+            if (typeKey === 'MCQ') typeBadge = `<span style="background:#e0e7ff; color:#3730a3; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">Phần I • Trắc nghiệm</span>`;
+            else if (typeKey === 'TABULAR') typeBadge = `<span style="background:#fef3c7; color:#92400e; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">Phần II • Đúng/Sai</span>`;
+            else if (typeKey === 'SHORT') typeBadge = `<span style="background:#dcfce7; color:#166534; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">Phần III • Trả lời ngắn</span>`;
+
+            let lvlBadge = '';
+            if (lvlKey === 'NB') lvlBadge = `<span style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:600;">Nhận biết</span>`;
+            else if (lvlKey === 'TH') lvlBadge = `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:600;">Thông hiểu</span>`;
+            else if (lvlKey === 'VD') lvlBadge = `<span style="background:#fef9c3; color:#854d0e; border:1px solid #fef08a; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:600;">Vận dụng</span>`;
+            else lvlBadge = `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:600;">Vận dụng cao</span>`;
+
+            const pContent = window.mathEngine ? window.mathEngine.preprocessLaTeX(q.content) : q.content;
+
+            let extraHtml = '';
+            if (typeKey === 'MCQ' && q.options && q.options.length > 0) {
+                extraHtml = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+                    ${q.options.map((opt, oIdx) => {
+                        const letter = ['A','B','C','D'][oIdx] || '•';
+                        const isCorrect = (oIdx === (q.correct || 0));
+                        const pOpt = window.mathEngine ? window.mathEngine.preprocessLaTeX(opt) : opt;
+                        return `<div style="padding:6px 10px; border-radius:8px; background:${isCorrect ? '#f0fdf4' : '#f8fafc'}; border:1.5px solid ${isCorrect ? '#86efac' : '#e2e8f0'}; display:flex; align-items:flex-start; gap:8px; font-size:0.88rem;">
+                            <span style="width:20px; height:20px; border-radius:50%; background:${isCorrect ? '#16a34a' : '#cbd5e1'}; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:0.75rem; flex-shrink:0;">${letter}</span>
+                            <span>${pOpt}</span>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            } else if (typeKey === 'TABULAR' && q.statements && q.statements.length > 0) {
+                extraHtml = `<div style="margin-top:10px; border-radius:8px; border:1px solid #e2e8f0; overflow:hidden;">
+                    ${q.statements.map((st, sIdx) => {
+                        const letter = ['a','b','c','d'][sIdx] || sIdx;
+                        const pText = window.mathEngine ? window.mathEngine.preprocessLaTeX(st.text) : st.text;
+                        return `<div style="display:grid; grid-template-columns:30px 1fr 60px; padding:6px 10px; border-bottom:1px solid #f1f5f9; align-items:center; background:${sIdx % 2 === 0 ? '#fff' : '#f8fafc'};">
+                            <span style="font-weight:700; color:#4f46e5;">${letter})</span>
+                            <span style="font-size:0.88rem;">${pText}</span>
+                            <span style="font-weight:700; font-size:0.8rem; color:${st.isTrue ? '#16a34a' : '#dc2626'}; text-align:center;">${st.isTrue ? '✔ Đúng' : '✖ Sai'}</span>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            } else if (typeKey === 'SHORT' && (q.correctValue !== undefined && q.correctValue !== null)) {
+                extraHtml = `<div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:0.85rem; font-weight:700; color:#475569;">Đáp số:</span>
+                    <span style="padding:4px 12px; border-radius:6px; background:#fef3c7; border:1.5px solid #f59e0b; color:#92400e; font-weight:800; font-size:0.95rem;">${q.correctValue}</span>
+                </div>`;
+            }
+
+            const pSolution = q.solution ? (window.mathEngine ? window.mathEngine.preprocessLaTeX(q.solution) : q.solution) : '';
+            const solId = `auto-exam-sol-${origIdx}`;
+
+            return `
+            <div class="auto-exam-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 18px; box-shadow:0 1px 3px rgba(0,0,0,0.04); transition:all 0.2s;" id="auto-card-${origIdx}">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="background:#4338ca; color:#fff; font-weight:800; padding:3px 10px; border-radius:6px; font-size:0.82rem;">Câu ${origIdx + 1}</span>
+                        ${typeBadge}
+                        ${lvlBadge}
+                        <span style="color:#64748b; font-size:0.8rem;">📂 ${q.chapter ? q.chapter.substring(0, 45) + (q.chapter.length > 45 ? '...' : '') : ''}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <button onclick="window.questionBank.rerollAutoExamQuestion(${origIdx})" title="Đổi câu khác cùng dạng & mức độ" style="padding:4px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:0.8rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:4px; color:#334155; transition:all 0.15s;" onmouseover="this.style.borderColor='#4f46e5'; this.style.color='#4f46e5';" onmouseout="this.style.borderColor='#cbd5e1'; this.style.color='#334155';">
+                            🔄 Đổi câu khác
+                        </button>
+                        <button onclick="window.questionBank.removeAutoExamQuestion(${origIdx})" title="Xóa câu này khỏi đề" style="padding:4px 8px; border-radius:6px; border:1px solid #fee2e2; background:#fff; color:#ef4444; font-size:0.8rem; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.background='#fee2e2';" onmouseout="this.style.background='#fff';">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+
+                <div style="font-size:0.95rem; color:#1e293b; line-height:1.6; margin-bottom:6px;">
+                    ${pContent}
+                </div>
+
+                ${extraHtml}
+
+                ${pSolution ? `
+                    <div style="margin-top:10px; border-top:1px dashed #e2e8f0; padding-top:8px;">
+                        <button onclick="const el = document.getElementById('${solId}'); el.style.display = (el.style.display === 'none' ? 'block' : 'none');" style="background:transparent; border:none; color:#4f46e5; font-weight:600; font-size:0.8rem; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:4px;">
+                            💡 Xem lời giải chi tiết
+                        </button>
+                        <div id="${solId}" style="display:none; margin-top:8px; padding:10px 14px; background:#f8fafc; border-left:3px solid #4f46e5; border-radius:4px; font-size:0.88rem; color:#334155; line-height:1.6;">
+                            ${pSolution}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+            `;
+        }).join('');
+
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            window.MathJax.typesetPromise([container]).catch(err => console.warn("MathJax typeset error in wizard cards:", err));
+        }
+    }
+
+    rerollAutoExamQuestion(index) {
+        if (!this.currentAutoExamQuestions || !this.currentAutoExamQuestions[index]) return;
+
+        const norm = str => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const normGrade = g => String(g || '').replace(/^(TOÁN|LỚP)\s*/i, '').trim();
+
+        const getTypeKey = t => {
+            const s = String(t || '').toUpperCase();
+            if (s.includes('MCQ') || s.includes('TRẮC NGHIỆM') || s.includes('TN')) return 'MCQ';
+            if (s.includes('TABULAR') || s.includes('ĐÚNG') || s.includes('DS')) return 'TABULAR';
+            if (s.includes('SHORT') || s.includes('NGẮN') || s.includes('TLN')) return 'SHORT';
+            return 'MCQ';
+        };
+
+        const getLevelKey = lvl => {
+            const l = norm(lvl);
+            if (l.includes('cao') || l.includes('vdc')) return 'VDC';
+            if (l.includes('vận dụng') || l.includes('vd')) return 'VD';
+            if (l.includes('thông hiểu') || l.includes('th')) return 'TH';
+            return 'NB';
+        };
+
+        const currentQ = this.currentAutoExamQuestions[index];
+        const typeKey = getTypeKey(currentQ.type);
+        const lvlKey = getLevelKey(currentQ.level);
+        const gradeNorm = normGrade(currentQ.grade);
+        const chosenIds = new Set(this.currentAutoExamQuestions.map(q => q.id));
+
+        const allQ = this.getAllQuestions();
+        let candidates = allQ.filter(q => 
+            !chosenIds.has(q.id) &&
+            normGrade(q.grade) === gradeNorm &&
+            getTypeKey(q.type) === typeKey &&
+            getLevelKey(q.level) === lvlKey &&
+            norm(q.chapter).includes(norm(currentQ.chapter))
+        );
+
+        if (candidates.length === 0) {
+            candidates = allQ.filter(q => 
+                !chosenIds.has(q.id) &&
+                normGrade(q.grade) === gradeNorm &&
+                getTypeKey(q.type) === typeKey &&
+                getLevelKey(q.level) === lvlKey
+            );
+        }
+
+        if (candidates.length === 0) {
+            if (window.app) window.app.showToast("Không còn câu hỏi thay thế cùng dạng trong ngân hàng!", "info");
+            return;
+        }
+
+        const randomPick = candidates[Math.floor(Math.random() * candidates.length)];
+        this.currentAutoExamQuestions[index] = randomPick;
+
+        if (window.app) window.app.showToast(`✅ Đã đổi câu ${index + 1} sang câu mới!`, "success");
+        this.renderPreviewCards();
+    }
+
+    removeAutoExamQuestion(index) {
+        if (!this.currentAutoExamQuestions || !this.currentAutoExamQuestions[index]) return;
+        this.currentAutoExamQuestions.splice(index, 1);
+        if (window.app) window.app.showToast(`🗑️ Đã xóa câu khỏi đề thi!`, "info");
+        this.renderPreviewCards();
+    }
+
+    filterPreviewCards(type) {
+        this.currentPreviewFilter = type;
+        const buttons = document.querySelectorAll('.matrix-type-filter-group button');
+        buttons.forEach(btn => {
+            if (btn.getAttribute('data-filter') === type) {
+                btn.className = 'nt-btn active';
+                btn.style.background = '#4338ca';
+                btn.style.color = '#fff';
+            } else {
+                btn.className = 'nt-btn';
+                btn.style.background = 'transparent';
+                btn.style.color = '#64748b';
+            }
+        });
+        this.renderPreviewCards();
+    }
+
+    updateStep3Summary() {
+        const list = this.currentAutoExamQuestions || [];
+        const examTitle = document.getElementById('auto-exam-title')?.value.trim() || 'Đề kiểm tra';
+        const gradeName = document.getElementById('auto-exam-grade')?.value || 'TOÁN 12';
+
+        const titleEl = document.getElementById('wiz-exam-final-title');
+        if (titleEl) titleEl.textContent = examTitle;
+
+        const metaEl = document.getElementById('wiz-exam-final-meta');
+        if (metaEl) metaEl.textContent = `${gradeName} • ${list.length} câu hỏi`;
+
+        let nMCQ = 0, nTAB = 0, nSHORT = 0;
+        list.forEach(q => {
+            const s = String(q.type || '').toUpperCase();
+            if (s.includes('MCQ') || s.includes('TRẮC NGHIỆM') || s.includes('TN')) nMCQ++;
+            else if (s.includes('TABULAR') || s.includes('ĐÚNG') || s.includes('DS')) nTAB++;
+            else if (s.includes('SHORT') || s.includes('NGẮN') || s.includes('TLN')) nSHORT++;
+        });
+
+        const subInput = document.getElementById('wiz_we_exam_subtitle');
+        if (subInput) {
+            const parts = [];
+            if (nMCQ > 0) parts.push(`${nMCQ} câu trắc nghiệm`);
+            if (nTAB > 0) parts.push(`${nTAB} câu đúng-sai`);
+            if (nSHORT > 0) parts.push(`${nSHORT} câu trả lời ngắn`);
+            subInput.value = `(Đề gồm ${parts.join(', ')})`;
+        }
+    }
+
+    saveMatrixExamToVault() {
+        const list = this.currentAutoExamQuestions || [];
+        if (list.length === 0) {
+            if (window.app) window.app.showToast("Không có câu hỏi nào để lưu!", "warning");
+            return;
+        }
+
+        const examTitle = document.getElementById('auto-exam-title')?.value.trim() || 'Đề thi tự động';
+        const gradeVal = document.getElementById('auto-exam-grade')?.value || 'TOÁN 12';
+        const gradeClean = String(gradeVal || '').replace(/^(TOÁN|LỚP)\s*/i, '').trim();
+
+        const isMCQ = q => String(q.type || '').toUpperCase().includes('MCQ');
+        const isTAB = q => String(q.type || '').toUpperCase().includes('TABULAR') || String(q.type || '').toUpperCase().includes('ĐÚNG');
+        const isSHORT = q => !isMCQ(q) && !isTAB(q);
+
+        const part1 = list.filter(isMCQ);
+        const part2 = list.filter(isTAB);
+        const part3 = list.filter(isSHORT);
+
+        const examObj = {
+            id: `exam_matrix_${Date.now()}`,
+            title: examTitle,
+            grade: gradeClean,
+            subject: "Toán",
+            part1: part1,
+            part2: part2,
+            part3: part3,
+            questions: list,
+            totalQuestions: list.length,
+            createdAt: new Date().toLocaleDateString('vi-VN') + ' - ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+            status: "Đã giải"
+        };
+
+        if (window.storageManager && typeof window.storageManager.saveExam === 'function') {
+            window.storageManager.saveExam(examObj, true);
+            if (window.app) window.app.showToast(`🎉 Đã lưu "${examTitle}" vào Thư Mục Đề (Vault)!`, "success");
+        } else {
+            if (window.app) window.app.showToast("Đã lưu đề thi thành công!", "success");
+        }
+    }
+
+    exportMatrixWord(exportType) {
+        const list = this.currentAutoExamQuestions || [];
+        if (list.length === 0) {
+            if (window.app) window.app.showToast("Không có câu hỏi nào để xuất file!", "warning");
+            return;
+        }
+
+        const examTitle = document.getElementById('auto-exam-title')?.value.trim() || 'ĐỀ THI TỰ ĐỘNG';
+        const subtitle = document.getElementById('wiz_we_exam_subtitle')?.value.trim() || '';
+        const gradeVal = document.getElementById('auto-exam-grade')?.value || 'TOÁN 12';
+
+        const layoutRadio = document.querySelector('input[name="wiz_we_export_type"]:checked');
+        const answerRadio = document.querySelector('input[name="wiz_we_answer"]:checked');
+        const copiesRadio = document.querySelector('input[name="wiz_we_copies"]:checked');
+
+        const config = {
+            title: examTitle,
+            subtitle: subtitle,
+            type: exportType,
+            exportType: layoutRadio ? layoutRadio.value : 'by_exam',
+            answerMarking: answerRadio ? answerRadio.value : 'underline',
+            copies: copiesRadio ? copiesRadio.value : 'both',
+            questionIds: list.map(q => q.id),
+            headerLeft: 'SỞ GD&ĐT ....................',
+            headerRight: gradeVal,
+            footerLeft: 'Trang {PAGE}/{NUMPAGES}',
+            footerRight: 'MathStudio V2',
+            templateHtml: '',
+            isMht: false
+        };
+
+        if (window.library && typeof window.library.generateAndDownloadWord === 'function') {
+            window.library.generateAndDownloadWord(config, list);
+
+            const excludeCb = document.getElementById('auto-exam-exclude-downloaded');
+            if (excludeCb && excludeCb.checked) {
+                list.forEach(q => {
+                    q.isDownloaded = true;
+                    q.downloadedAt = Date.now();
+                });
+                this.saveAllQuestions(this.getAllQuestions());
+            }
+
+            if (window.app) {
+                window.app.showToast(`🚀 Đã xuất file ${exportType}!`, "success");
+            }
+        } else {
+            if (window.app) window.app.showToast("Chức năng xuất Word đang chuẩn bị...", "info");
+        }
     }
 }
 

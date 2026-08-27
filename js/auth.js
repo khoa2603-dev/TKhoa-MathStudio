@@ -464,6 +464,9 @@ class AuthManager {
         } else {
             document.body.classList.add('role-user');
             // If user is restricted, force tab to library (as vault is boss-only)
+            if (window.app && typeof window.app.switchView === 'function') {
+                window.app.switchView('library');
+            }
             const libraryTab = document.getElementById('tab-library');
             if (libraryTab) libraryTab.click();
         }

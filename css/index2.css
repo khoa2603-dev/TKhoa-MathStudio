@@ -68,16 +68,134 @@ body.light-mode .nt-topbar {
 
 /* Sleek Dark mode overrides */
 body.dark-mode .nt-sidebar { 
-    background: #121212; 
-    border-color: #2D2D2D; 
-    color: #FFFFFF; 
+    background: #121212 !important; 
+    border-color: #2D2D2D !important; 
+    color: #FFFFFF !important; 
 }
-body.dark-mode .nt-nav-item:hover { 
-    background: #232323; 
+body.dark-mode .nt-sidebar .nt-section-title {
+    color: rgba(255, 255, 255, 0.45) !important;
 }
-body.dark-mode .nt-nav-item.active { 
-    background: rgba(124, 58, 237, 0.15); 
-    color: #A78BFA; 
+body.dark-mode .nt-sidebar .nt-nav-item,
+body.dark-mode .nt-sidebar a.nt-nav-item,
+body.dark-mode .nt-sidebar .nt-nav-item.nav-tab { 
+    color: rgba(255, 255, 255, 0.65) !important;
+}
+body.dark-mode .nt-sidebar .nt-nav-item:hover,
+body.dark-mode .nt-sidebar a.nt-nav-item:hover,
+body.dark-mode .nt-sidebar .nt-nav-item.nav-tab:hover:not(:disabled) { 
+    background: rgba(255, 255, 255, 0.08) !important; 
+    color: #FFFFFF !important;
+}
+body.dark-mode .nt-sidebar .nt-nav-item.active,
+body.dark-mode .nt-sidebar a.nt-nav-item.active,
+body.dark-mode .nt-sidebar .nt-nav-item.nav-tab.active { 
+    background: rgba(255, 255, 255, 0.12) !important; 
+    color: #FFFFFF !important; 
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   NOTION SIDEBAR STYLING (Pixel-perfect match to Image 1)
+   ========================================================================== */
+.nt-sidebar {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+.nt-sidebar .nt-section-title {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: rgba(55, 53, 47, 0.6) !important;
+    padding: 0 14px !important;
+    margin: 10px 0 4px 0 !important;
+    letter-spacing: 0.02em !important;
+    font-family: inherit !important;
+}
+
+.nt-sidebar .nt-nav-item[style*="display:none"],
+.nt-sidebar .nt-nav-item[style*="display: none"],
+.nt-sidebar a[style*="display:none"],
+.nt-sidebar a[style*="display: none"] {
+    display: none !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 0 !important;
+    border: none !important;
+}
+
+.nt-sidebar .nt-nav-item,
+.nt-sidebar a.nt-nav-item,
+.nt-sidebar .nt-nav-item.nav-tab {
+    display: flex !important;
+    align-items: center !important;
+    padding: 4px 10px !important;
+    margin: 1px 8px !important;
+    min-height: 30px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    color: rgba(55, 53, 47, 0.72) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    text-decoration: none !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    transition: background 0.12s ease, color 0.12s ease !important;
+    white-space: nowrap !important;
+    gap: 0 !important;
+    transform: none !important;
+}
+
+.nt-sidebar .nt-nav-item:hover,
+.nt-sidebar a.nt-nav-item:hover,
+.nt-sidebar .nt-nav-item.nav-tab:hover:not(:disabled) {
+    background: rgba(55, 53, 47, 0.06) !important;
+    color: #37352f !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.nt-sidebar .nt-nav-item.active,
+.nt-sidebar a.nt-nav-item.active,
+.nt-sidebar .nt-nav-item.nav-tab.active {
+    background: rgba(55, 53, 47, 0.08) !important;
+    color: #37352f !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+}
+
+.nt-sidebar .nt-nav-icon {
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 8px !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: inherit !important;
+}
+
+.nt-sidebar .nt-nav-icon svg {
+    width: 15px !important;
+    height: 15px !important;
+    fill: currentColor !important;
+    stroke: currentColor !important;
+    color: inherit !important;
+}
+
+.nt-sidebar .nt-nav-text {
+    flex: 1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 14px !important;
+    font-family: inherit !important;
+    color: inherit !important;
 }
 body.dark-mode .nt-main { 
     background: #09090B; 
@@ -374,3 +492,135 @@ body.dark-mode .exam-grade-select option {
     background: #181818 !important;
     color: #ddd !important;
 }
+
+/* Sidebar Footer Icon Toolbar */
+.nt-sidebar-footer {
+    margin-top: auto !important;
+    padding: 8px 10px !important;
+    border-top: 1px solid var(--nt-border, #e5e5e5) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+.nt-sidebar-footer .nt-icon-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    color: rgba(55, 53, 47, 0.65) !important;
+    background: transparent !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+    border: none !important;
+    text-decoration: none !important;
+    position: relative !important;
+    box-shadow: none !important;
+    font-size: 15px !important;
+}
+
+.nt-sidebar-footer .nt-icon-btn:hover {
+    background: rgba(55, 53, 47, 0.08) !important;
+    color: rgba(55, 53, 47, 0.95) !important;
+}
+
+.nt-sidebar-footer .nt-icon-btn.active {
+    background: rgba(55, 53, 47, 0.12) !important;
+    color: #059669 !important;
+    box-shadow: none !important;
+}
+
+.nt-sidebar-footer .nt-icon-btn svg {
+    display: block !important;
+    width: 17px !important;
+    height: 17px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Dark mode styles for footer icon buttons */
+body.dark-mode .nt-sidebar-footer {
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .nt-sidebar-footer .nt-icon-btn {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+body.dark-mode .nt-sidebar-footer .nt-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .nt-sidebar-footer .nt-icon-btn.active {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: #34d399 !important;
+}
+
+/* Auto Exam Matrix Inputs */
+.auto-exam-matrix input[type="number"] {
+    width: 38px !important;
+    height: 28px !important;
+    padding: 2px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    text-align: center !important;
+    outline: none !important;
+    background: #ffffff !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    transition: all 0.15s ease !important;
+}
+.auto-exam-matrix input[type="number"]:hover {
+    border-color: #94a3b8 !important;
+    background: #f8fafc !important;
+}
+.auto-exam-matrix input[type="number"]:focus {
+    border-color: #4338ca !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.2) !important;
+    color: #1e1b4b !important;
+}
+.auto-exam-matrix input[type="number"].has-val {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+    color: #047857 !important;
+    font-weight: 800 !important;
+}
+
+/* ==========================================================================
+   STRICT RBAC PERMISSION RULES (Rule 8: User only sees Library)
+   ========================================================================== */
+body.role-user .admin-only,
+body.role-user .boss-only,
+body.role-admin .boss-only,
+body.role-user .nt-sidebar .admin-only,
+body.role-user .nt-sidebar .boss-only,
+body.role-admin .nt-sidebar .boss-only,
+body.role-user .nt-sidebar-footer .admin-only,
+body.role-user .nt-sidebar-footer .boss-only,
+body.role-admin .nt-sidebar-footer .boss-only,
+body.role-user #tab-vault,
+body.role-user #tab-toc,
+body.role-user #tab-qb,
+body.role-user #tab-studio,
+body.role-user #tab-settings,
+body.role-user #tab-tikz-renderer,
+body.role-user #tab-exam,
+body.role-admin #tab-vault,
+body.role-admin #tab-toc,
+body.role-admin #tab-studio,
+body.role-admin #tab-settings,
+body.role-admin #tab-tikz-renderer,
+body.role-admin #tab-exam {
+    display: none !important;
+}
+
+
+

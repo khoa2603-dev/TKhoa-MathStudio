@@ -109,6 +109,17 @@ class AppCoordinator {
     }
 
     switchView(targetViewId) {
+        // Enforce RBAC (Rule 8: user only accesses library; admin only library & qb)
+        if (document.body.classList.contains('role-user')) {
+            if (targetViewId !== 'library') {
+                targetViewId = 'library';
+            }
+        } else if (document.body.classList.contains('role-admin')) {
+            if (targetViewId !== 'library' && targetViewId !== 'qb') {
+                targetViewId = 'library';
+            }
+        }
+
         document.querySelectorAll('.app-view').forEach(view => {
             view.classList.remove('active');
         });
