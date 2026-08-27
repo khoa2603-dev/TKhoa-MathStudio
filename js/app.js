@@ -85,10 +85,27 @@ class AppCoordinator {
 
         // 8. Initialize PDF Viewer Modal
         this.initPdfViewer();
+    }
 
-        setTimeout(() => {
-            this.showToast("🍷 MathStudio Academic Pro: Ngân hàng câu hỏi & Thư viện biên soạn LaTeX sẵn sàng!", "🚀");
-        }, 500);
+    
+    showLoading(text = 'Đang xử lý dữ liệu...') {
+        const loader = document.getElementById('global-loader');
+        const loaderText = document.getElementById('global-loader-text');
+        if (loader) {
+            if (loaderText) loaderText.innerText = text;
+            loader.style.visibility = 'visible';
+            loader.style.opacity = '1';
+        }
+    }
+
+    hideLoading() {
+        const loader = document.getElementById('global-loader');
+        if (loader) {
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.visibility = 'hidden';
+            }, 300);
+        }
     }
 
     switchView(targetViewId) {
@@ -102,6 +119,16 @@ class AppCoordinator {
             }
         });
 
+        // Hide Notion app-container if it's a standalone view
+        const appContainer = document.getElementById('app-container');
+        if (appContainer) {
+            if (targetViewId === 'feedback' || targetViewId === 'exam') {
+                appContainer.style.display = 'none';
+            } else {
+                appContainer.style.display = 'flex';
+            }
+        }
+
         const targetEl = document.getElementById(`view-${targetViewId}`);
         if (targetEl) {
             targetEl.classList.add('active');
@@ -111,22 +138,106 @@ class AppCoordinator {
 
         if (targetViewId === 'vault') {
             this.renderVaultGrid();
+            this.vaultInitialized = true;
         } else if (targetViewId === 'qb' && window.questionBank) {
             if (typeof window.questionBank.syncAllExamsToBank === 'function') {
-                window.questionBank.syncAllExamsToBank(true, false);
+                window.questionBank.syncAllExamsToBank(false, false);
             }
             window.questionBank.renderSidebarTree();
             window.questionBank.renderQuestionsGrid();
-        } else if (targetViewId === 'toc' && window.questionBank) {
-            if (typeof window.questionBank.syncAllExamsToBank === 'function') {
-                window.questionBank.syncAllExamsToBank(true, false);
-            }
-            window.questionBank.renderTableOfContents();
+            this.qbInitialized = true;
+        } else if (targetViewId === 'toc') {
+            const doRenderToc = () => {
+                if (window.questionBank) {
+                    if (typeof window.questionBank.syncAllExamsToBank === 'function') {
+                        window.questionBank.syncAllExamsToBank(false, false);
+                    }
+                    if (typeof window.questionBank.renderTableOfContents === 'function') {
+                        window.questionBank.renderTableOfContents();
+                    }
+                }
+            };
+            doRenderToc();
+            setTimeout(doRenderToc, 80);
+            this.tocInitialized = true;
         } else if (targetViewId === 'library' && window.libraryManager) {
             if (window.questionBank && typeof window.questionBank.syncAllExamsToBank === 'function') {
-                window.questionBank.syncAllExamsToBank(true, false);
+                window.questionBank.syncAllExamsToBank(false, false);
             }
-            window.libraryManager.init();
+            if (!this.libraryInitialized) {
+                window.libraryManager.init();
+                this.libraryInitialized = true;
+            } else if (typeof window.libraryManager.renderCards === 'function') {
+                window.libraryManager.renderCards();
+            }
+        } else if (targetViewId === 'feedback' && window.feedbackManager) {
+            if (!this.feedbackInitialized) {
+                this.showLoading('Đang tải dữ liệu Phản biện...');
+                setTimeout(() => {
+                    if (window.questionBank && typeof window.questionBank.syncAllExamsToBank === 'function') {
+                        window.questionBank.syncAllExamsToBank(false, false);
+                    }
+                    window.feedbackManager.init();
+                    this.feedbackInitialized = true;
+                    this.hideLoading();
+                }, 100);
+            } else {
+                window.feedbackManager.loadReports(); // reload fresh reports on switch
+            }
+        } else if (targetViewId === 'dashboard') {
+            this.updateDashboard();
+        }
+    }
+
+    updateDashboard() {
+        if (!window.storageManager || !window.questionBank) return;
+        
+        const allExams = window.storageManager.getAllExams();
+        const allQuestions = window.questionBank.getAllQuestions();
+        
+        const elExams = document.getElementById('dash-total-exams');
+        const elQuestions = document.getElementById('dash-total-questions');
+        if (elExams) elExams.textContent = allExams.length;
+        if (elQuestions) elQuestions.textContent = allQuestions.length;
+        
+        // Count questions by grade
+        const counts = { 'Toán 9': 0, 'Toán 10': 0, 'Toán 11': 0, 'Toán 12': 0 };
+        allQuestions.forEach(q => {
+            if (q.grade && q.grade.includes('9')) counts['Toán 9']++;
+            else if (q.grade && q.grade.includes('10')) counts['Toán 10']++;
+            else if (q.grade && q.grade.includes('11')) counts['Toán 11']++;
+            else counts['Toán 12']++; // default
+        });
+        
+        const maxCount = Math.max(...Object.values(counts), 1); // prevent div by zero
+        const chartContainer = document.getElementById('dash-grade-chart');
+        if (chartContainer) {
+            chartContainer.innerHTML = '';
+            for (const [grade, count] of Object.entries(counts)) {
+                const pct = (count / maxCount) * 100;
+                const item = document.createElement('div');
+                item.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 0.95rem; font-weight: 600; color: #475569;">
+                        <span>${grade}</span>
+                        <span>${count}</span>
+                    </div>
+                    <div style="width: 100%; height: 16px; background: #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);">
+                        <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #3b82f6, #4f46e5); border-radius: 8px; transition: width 1s ease-out;"></div>
+                    </div>
+                `;
+                chartContainer.appendChild(item);
+            }
+        }
+        
+        // Async fetch users if possible
+        const elUsers = document.getElementById('dash-total-users');
+        if (elUsers && typeof firebase !== 'undefined' && firebase.firestore) {
+            firebase.firestore().collection("users").get().then(snap => {
+                elUsers.textContent = snap.size;
+            }).catch(e => {
+                console.error("Error fetching users for dashboard", e);
+                elUsers.textContent = "N/A";
+            });
         }
     }
 
@@ -139,7 +250,16 @@ class AppCoordinator {
         }
         btn.innerHTML = isLight ? '<span>☀️</span>' : '<span>🌙</span>';
         localStorage.setItem('mathstudio_theme', isLight ? 'light' : 'dark');
-        this.showToast(isLight ? "☀️ Đã chuyển sang Giao diện Chuẩn Sách Bản In (Wine Red Light)" : "🌙 Đã bật Giao diện Đêm Cyber Dark!", "🎨");
+        
+        if (window.libraryManager && typeof window.libraryManager.renderQuestions === 'function') {
+            window.libraryManager.renderQuestions();
+            window.libraryManager.updateHeadingColorPreview();
+        }
+        if (window.questionBank && typeof window.questionBank.renderQuestionsGrid === 'function') {
+            window.questionBank.renderQuestionsGrid();
+        }
+
+        this.showToast(isLight ? "☀️ Đã chuyển sang Giao diện Sáng (Notion Light)" : "🌙 Đã bật Giao diện Đêm (Notion Dark)!", "🎨");
     }
 
     /**
@@ -183,10 +303,14 @@ class AppCoordinator {
 
         // Filter by selected Grade
         const filtered = allExams.filter(exam => {
-            if (!exam || !exam.title) return false;
+            if (!exam) return false;
+            if (!exam.title && exam.name) exam.title = exam.name;
+            if (!exam.title) return false;
+
             const examGrade = getNormGrade(exam.grade);
-            const targetGrade = getNormGrade(this.currentGradeFilter);
-            const matchesGrade = (!this.currentGradeFilter || this.currentGradeFilter === 'ALL') || (examGrade === targetGrade);
+            const isAllTab = (!this.currentGradeFilter || this.currentGradeFilter === 'ALL');
+            const targetGrade = isAllTab ? 'ALL' : getNormGrade(this.currentGradeFilter);
+            const matchesGrade = isAllTab || (examGrade === targetGrade);
             
             const safeTitle = (exam.title || '').toLowerCase();
             const safeSearch = (this.searchQuery || '').toLowerCase();
@@ -194,7 +318,8 @@ class AppCoordinator {
             const matchesSearch = !safeSearch ||
                 safeTitle.includes(safeSearch) ||
                 (exam.tags && exam.tags.some(t => t.toLowerCase().includes(safeSearch))) ||
-                (exam.part1 && exam.part1.some(q => (q.content || '').toLowerCase().includes(safeSearch)));
+                (exam.part1 && exam.part1.some(q => (q.content || '').toLowerCase().includes(safeSearch))) ||
+                (exam.questions && exam.questions.some(q => (q.content || '').toLowerCase().includes(safeSearch)));
             return matchesGrade && matchesSearch;
         });
 
@@ -1140,7 +1265,11 @@ class AppCoordinator {
                         const content = event.target.result;
                         if (file.name.endsWith('.json')) {
                             const res = window.storageManager.importFromJSONString ? await window.storageManager.importFromJSONString(content) : null;
-                            if (res && res.success) successCount += res.count;
+                            if (res && res.success) {
+                                successCount += res.count;
+                            } else if (res && !res.success) {
+                                window.app.showToast("❌ Lỗi nhập JSON: " + (res.error || "Không xác định"), "⚠️");
+                            }
                         } else {
                             // Assume LaTeX .tex or .txt file -> Parse with LaTeXParser
                             if (window.latexParser) {
@@ -1185,24 +1314,149 @@ class AppCoordinator {
         }
     }
 
-    showToast(message, icon = "✨") {
-        const container = document.getElementById('toast-container');
-        if (!container) return;
+    showToast(message, icon = "✨", duration = 3500) {
+        if (!message) return;
+
+        // Micro-sound support
+        if (window.MathStudioAudio) {
+            const lowMsg = String(message).toLowerCase();
+            const iconStr = String(icon);
+            if (iconStr.includes('❌') || iconStr.includes('⚠️') || lowMsg.includes('lỗi') || lowMsg.includes('thất bại')) {
+                window.MathStudioAudio.error();
+            } else {
+                window.MathStudioAudio.success();
+            }
+        }
+        
+        let container = document.getElementById('toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toast-container';
+            container.className = 'toast-container';
+            container.setAttribute('role', 'alert');
+            container.setAttribute('aria-live', 'polite');
+            document.body.appendChild(container);
+        }
+
+        // Limit active toasts to avoid screen clutter
+        while (container.children.length >= 4) {
+            container.removeChild(container.firstChild);
+        }
+
+        // Parse Message & Icon
+        let cleanMessage = String(message).trim();
+        let inferredIcon = icon || "✨";
+        let toastType = 'info';
+
+        if (icon === 'success' || icon === 'ok') {
+            toastType = 'success';
+            inferredIcon = '✓';
+        } else if (icon === 'error' || icon === 'danger') {
+            toastType = 'error';
+            inferredIcon = '✕';
+        } else if (icon === 'warning' || icon === 'warn') {
+            toastType = 'warning';
+            inferredIcon = '⚠️';
+        } else if (icon === 'info') {
+            toastType = 'info';
+            inferredIcon = 'ℹ️';
+        }
+
+        // Extract leading emoji from message if present to prevent double-emoji glitch
+        const leadingEmojiRegex = /^([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2300}-\u{23FF}\u{2B50}\u{2702}-\u{27B0}\u{FE0F}]+)\s*/u;
+        const emojiMatch = cleanMessage.match(leadingEmojiRegex);
+        if (emojiMatch) {
+            const msgEmoji = emojiMatch[1];
+            cleanMessage = cleanMessage.replace(leadingEmojiRegex, '').trim();
+            // If caller passed generic or default icon, use the specific emoji from message
+            if (!icon || icon === '✨' || icon === '✅' || icon === '✓' || icon === 'success' || icon === 'info') {
+                inferredIcon = msgEmoji;
+            }
+        }
+
+        // Infer Status Type
+        const lowerMsg = cleanMessage.toLowerCase();
+        if (inferredIcon === '🗑️' || inferredIcon === '🧹' || lowerMsg.includes('đã xóa') || lowerMsg.includes('xóa sạch') || lowerMsg.includes('xóa tài liệu')) {
+            toastType = 'delete';
+        } else if (inferredIcon === '❌' || inferredIcon === '✕' || toastType === 'error' || lowerMsg.includes('lỗi') || lowerMsg.includes('thất bại')) {
+            toastType = 'error';
+        } else if (inferredIcon === '⚠️' || toastType === 'warning' || lowerMsg.includes('cảnh báo') || lowerMsg.includes('chưa')) {
+            toastType = 'warning';
+        } else if (inferredIcon === '✅' || inferredIcon === '✓' || inferredIcon === '🎉' || inferredIcon === '✨' || inferredIcon === '🌸' || inferredIcon === '⚡' || toastType === 'success' || lowerMsg.includes('thành công') || lowerMsg.includes('đã lưu') || lowerMsg.includes('đã thêm') || lowerMsg.includes('đã nạp') || lowerMsg.includes('đã duyệt') || lowerMsg.includes('đã hoàn tác')) {
+            toastType = 'success';
+        }
+
+        // Generate SVG or Emoji Content
+        let iconHtml = '';
+        if (inferredIcon === '✓' || inferredIcon === '✅') {
+            iconHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        } else if (inferredIcon === '✕' || inferredIcon === '❌') {
+            iconHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        } else if (inferredIcon === '⚠️') {
+            iconHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
+        } else if (inferredIcon === '🗑️') {
+            iconHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
+        } else {
+            iconHtml = `<span>${inferredIcon}</span>`;
+        }
 
         const toast = document.createElement('div');
-        toast.className = 'toast';
-        toast.style.background = '#1e293b';
-        toast.style.color = '#ffffff';
-        toast.style.borderLeft = '4px solid #A51C30';
-        toast.innerHTML = `<span style="font-size:1.2rem;">${icon}</span> <span style="font-size:0.95rem; font-weight:500;">${message}</span>`;
-        container.appendChild(toast);
+        toast.className = `toast toast-${toastType}`;
+        toast.innerHTML = `
+            <div class="toast-icon-wrap toast-${toastType}">
+                ${iconHtml}
+            </div>
+            <div class="toast-content">
+                <span class="toast-text">${cleanMessage}</span>
+            </div>
+            <button class="toast-close-btn" aria-label="Đóng" title="Đóng">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <div class="toast-progress-bar prog-${toastType}" style="animation-duration: ${duration}ms;"></div>
+        `;
 
-        setTimeout(() => {
+        // Dismiss logic
+        let isDismissed = false;
+        const dismissToast = () => {
+            if (isDismissed) return;
+            isDismissed = true;
             toast.style.opacity = '0';
-            toast.style.transform = 'translateX(100%)';
-            toast.style.transition = 'all 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-        }, 3800);
+            toast.style.transform = 'translateY(8px) scale(0.95)';
+            toast.style.transition = 'all 0.22s cubic-bezier(0.16, 1, 0.3, 1)';
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 220);
+        };
+
+        // Close button click
+        const closeBtn = toast.querySelector('.toast-close-btn');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dismissToast();
+            });
+        }
+
+        // Auto dismiss timer
+        let autoTimer = setTimeout(dismissToast, duration);
+
+        // Pause timer on hover, resume on mouse leave
+        toast.addEventListener('mouseenter', () => {
+            clearTimeout(autoTimer);
+            const prog = toast.querySelector('.toast-progress-bar');
+            if (prog) prog.style.animationPlayState = 'paused';
+        });
+
+        toast.addEventListener('mouseleave', () => {
+            const prog = toast.querySelector('.toast-progress-bar');
+            if (prog) prog.style.animationPlayState = 'running';
+            autoTimer = setTimeout(dismissToast, 1200);
+        });
+
+        container.appendChild(toast);
     }
 }
 
@@ -1211,6 +1465,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window._appInitialized) return;
     window._appInitialized = true;
     window.app = new AppCoordinator();
+    window.showToast = (msg, icon, dur) => window.app ? window.app.showToast(msg, icon, dur) : null;
     console.log("🍷 MathStudio Academic Pro Initialized Successfully!");
 
     // Auto-seed the 39 remaining exams from user's list

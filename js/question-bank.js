@@ -234,9 +234,6 @@ class QuestionBankManager {
         this.undoStack = []; // Mặc định thu gọn lời giải để thẻ câu hỏi dễ nhìn
         this.questionsCache = [];
         this.questionsLoaded = false;
-        
-        this.qbCurrentPage = 1;
-        this.qbPageSize = 30;
 
         this.topicTree = this.loadOrInitTopicTree();
         this.init();
@@ -1261,15 +1258,10 @@ class QuestionBankManager {
         }
     }
 
-    async saveAllQuestions(questions) {
+    saveAllQuestions(questions) {
         this.questionsCache = questions;
         if (window.storageManager && window.storageManager.idbSet) {
-            try {
-                await window.storageManager.idbSet(this.STORAGE_KEY, questions);
-            } catch (e) {
-                console.error("IDB Save Error:", e);
-                try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions)); } catch(err) {}
-            }
+            window.storageManager.idbSet(this.STORAGE_KEY, questions).catch(e => console.error("IDB Quota Exceeded:", e));
         } else {
             try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions)); } catch(e) {}
         }
@@ -1311,7 +1303,7 @@ class QuestionBankManager {
         }
     }
 
-    async deleteQuestion(id) {
+    deleteQuestion(id) {
         this.pushUndoState("Xóa câu hỏi");
         let questions = this.getAllQuestions();
         const qToDelete = questions.find(q => q.id === id);
@@ -1319,7 +1311,7 @@ class QuestionBankManager {
             this._removeQuestionFromSourceExam(qToDelete);
         }
         questions = questions.filter(q => q.id !== id);
-        await this.saveAllQuestions(questions);
+        this.saveAllQuestions(questions);
         this.renderSidebarTree();
         this.renderQuestionsGrid();
         if (window.app) window.app.showToast("🗑️ Đã xóa câu hỏi khỏi Ngân hàng.", "✅");
@@ -1420,7 +1412,7 @@ class QuestionBankManager {
         if (window.app) window.app.showToast(`⏩ Đã tiến lên: ${state.action}`, "🔄");
     }
 
-    async approveSelectedPending() {
+    approveSelectedPending() {
         if (!this.pendingSelected || this.pendingSelected.size === 0) return;
         this.pushUndoState("Duyệt câu hỏi đã chọn");
         let questions = this.getAllQuestions();
@@ -1432,7 +1424,7 @@ class QuestionBankManager {
             }
         });
         if (approvedCount > 0) {
-            await this.saveAllQuestions(questions);
+            this.saveAllQuestions(questions);
             this.pendingSelected.clear();
             this.renderSidebarTree();
             this.renderQuestionsGrid();
@@ -1440,7 +1432,7 @@ class QuestionBankManager {
         }
     }
 
-    async approveAllPending() {
+    approveAllPending() {
         this.pushUndoState("Duyệt tất cả câu hỏi");
         let questions = this.getAllQuestions();
         let approvedCount = 0;
@@ -1461,7 +1453,7 @@ class QuestionBankManager {
             }
         });
         if (approvedCount > 0) {
-            await this.saveAllQuestions(questions);
+            this.saveAllQuestions(questions);
             if (this.pendingSelected) this.pendingSelected.clear();
             
             const remainingPending = questions.some(q => q.status === 'pending');
@@ -1856,10 +1848,10 @@ class QuestionBankManager {
             if (!q.content || !q.content.trim()) return;
 
             let existingQ = null;
-            const normContent = q.content.replace(/\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/gi, '').trim().replace(/\s+/g, ' ').toLowerCase();
+            const normContent = q.content.trim().replace(/\s+/g, ' ').toLowerCase();
             const exists = allQ.some(existing => {
                 if (!existing.content) return false;
-                const exContent = existing.content.replace(/\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/gi, '').trim().replace(/\s+/g, ' ').toLowerCase();
+                const exContent = existing.content.trim().replace(/\s+/g, ' ').toLowerCase();
                 const isSameSource = (existing.sourceExamId === sourceId) ||
                     (existing.citation && existing.citation.toLowerCase().includes(cleanTitle.toLowerCase()));
                 // Chỉ bỏ qua nếu câu hỏi bị trùng NỘI DUNG trong CÙNG MỘT ĐỀ (isSameSource)
@@ -1871,18 +1863,11 @@ class QuestionBankManager {
             });
 
             if (exists) {
-                let updated = false;
                 // Update rawLatex if the newly compiled file has original TikZ but the cached one doesn't
                 if (existingQ && q.rawLatex && q.rawLatex.includes('% <tikz-original>') && (!existingQ.rawLatex || !existingQ.rawLatex.includes('% <tikz-original>'))) {
                     existingQ.rawLatex = q.rawLatex;
-                    updated = true;
+                    updatedCount++;
                 }
-                // Cập nhật lại nội dung nếu có base64 mới để đè lên đường dẫn cũ, tránh bị duplicate
-                if (existingQ && q.content !== existingQ.content) {
-                    existingQ.content = q.content;
-                    updated = true;
-                }
-                if (updated) updatedCount++;
             } else {
                 const classification = this.autoClassifyQuestion(q, examObj.grade || "TOÁN 12", cleanTitle);
 
@@ -3487,18 +3472,27 @@ class QuestionBankManager {
 
         if (!gradesListEl || !contentGridEl) return;
 
-        const allQ = this.getAllQuestions();
-        const grades = Object.keys(this.topicTree);
+        if (!this.topicTree || typeof this.topicTree !== 'object' || Object.keys(this.topicTree).length === 0) {
+            this.topicTree = this.loadOrInitTopicTree();
+        }
+        let grades = Object.keys(this.topicTree || {});
+        if (grades.length === 0) {
+            this.topicTree = this.getDefaultTopicTree();
+            this.saveTopicTree(this.topicTree);
+            grades = Object.keys(this.topicTree);
+        }
+
+        const allQ = (typeof this.getAllQuestions === 'function') ? (this.getAllQuestions() || []) : [];
 
         if (!this.tocSelectedGrade || !grades.includes(this.tocSelectedGrade)) {
-            this.tocSelectedGrade = grades[0] || "TOÁN 12";
+            this.tocSelectedGrade = grades.includes("TOÁN 12") ? "TOÁN 12" : (grades[0] || "TOÁN 12");
         }
 
         const query = (this.tocSearchQuery || "").trim().toLowerCase();
 
         // 1. Render Grades Side List
         gradesListEl.innerHTML = grades.map(g => {
-            const gradeQCount = allQ.filter(q => q.grade === g).length;
+            const gradeQCount = allQ.filter(q => this._isSameGrade(q.grade, g)).length;
             const isSel = (g === this.tocSelectedGrade);
             return `
                 <button class="toc-grade-tab ${isSel ? 'active' : ''}" onclick="window.questionBank.selectTocGrade('${g}')">
@@ -3509,15 +3503,15 @@ class QuestionBankManager {
         }).join('');
 
         // 2. Render Main Pane Header
-        const activeGradeCount = allQ.filter(q => q.grade === this.tocSelectedGrade).length;
+        const activeGradeCount = allQ.filter(q => this._isSameGrade(q.grade, this.tocSelectedGrade)).length;
         if (headerTitleEl) headerTitleEl.textContent = this.tocSelectedGrade;
         if (headerCountEl) headerCountEl.textContent = `${activeGradeCount.toLocaleString('vi-VN')} câu`;
 
         // 3. Render Chapters, Lessons, and Forms for the Active Grade
         const chapters = this.topicTree[this.tocSelectedGrade] || [];
-        if (chapters.length === 0) {
+        if (!Array.isArray(chapters) || chapters.length === 0) {
             contentGridEl.innerHTML = `
-                <div style="text-align:center; padding: 60px 20px; color: rgba(255,255,255,0.5);">
+                <div style="text-align:center; padding: 60px 20px; color: var(--nt-text, rgba(255,255,255,0.5));">
                     <div style="font-size: 3rem; margin-bottom: 12px;">📂</div>
                     <p style="font-size:1.15rem;">Chuyên đề <b>${this.tocSelectedGrade}</b> hiện chưa có dữ liệu cấu trúc Mục lục.</p>
                 </div>
@@ -3739,15 +3733,6 @@ class QuestionBankManager {
             });
         }
     }
-    goToQbPage(page) {
-        this.qbCurrentPage = page;
-        this.renderQuestionsGrid();
-        // Cuộn lên đầu lưới câu hỏi khi chuyển trang
-        const grid = document.getElementById('qb-cards-grid');
-        if (grid) {
-            grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    }
 
     renderQuestionsGrid() {
         const grid = document.getElementById('qb-cards-grid');
@@ -3811,27 +3796,6 @@ class QuestionBankManager {
             return matchesGrade && matchesChapter && matchesLesson && matchesForm && matchesLevel && matchesType && matchesSearch;
         });
 
-        // --- NEW PAGINATION LOGIC ---
-        const filterFingerprint = JSON.stringify({
-            grade: this.selectedGrade,
-            chapter: this.selectedChapter,
-            lesson: this.selectedLesson,
-            form: this.selectedForm,
-            type: this.selectedType,
-            search: this.searchQuery,
-            level: this.selectedLevel
-        });
-        if (this._lastFilterFingerprint !== filterFingerprint) {
-            this.qbCurrentPage = 1;
-            this._lastFilterFingerprint = filterFingerprint;
-        }
-
-        const totalPages = Math.ceil(filtered.length / this.qbPageSize);
-        if (this.qbCurrentPage > totalPages && totalPages > 0) this.qbCurrentPage = totalPages;
-
-        const startIdx = (this.qbCurrentPage - 1) * this.qbPageSize;
-        const pageItems = filtered.slice(startIdx, startIdx + this.qbPageSize);
-
         if (!this.pendingSelected) this.pendingSelected = new Set();
         grid.innerHTML = '';
         
@@ -3862,7 +3826,7 @@ class QuestionBankManager {
         }
 
         const th = this.getThemeColors();
-        pageItems.forEach((q, idx) => {
+        filtered.forEach((q, idx) => {
             const card = document.createElement('div');
             card.className = 'qb-question-card';
             
@@ -4056,50 +4020,6 @@ class QuestionBankManager {
             `;
             grid.appendChild(card);
         });
-
-        // Add Pagination UI if there are multiple pages
-        if (totalPages > 1) {
-            const paginationContainer = document.createElement('div');
-            paginationContainer.style.cssText = 'grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; padding: 24px 0; margin-top: 16px; border-top: 1px solid rgba(55, 53, 47, 0.09); gap: 12px; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;';
-            
-            const btnPrev = document.createElement('button');
-            btnPrev.style.cssText = 'display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--nt-text, #37352f); transition: background 0.2s;';
-            btnPrev.innerHTML = `<svg viewBox="0 0 14 14" style="width: 14px; height: 14px; fill: currentColor;"><path d="M9.25 10.75a.75.75 0 0 1-1.06 1.06l-4.5-4.5a.75.75 0 0 1 0-1.06l4.5-4.5a.75.75 0 0 1 1.06 1.06L5.31 7l3.94 3.75z"/></svg>`;
-            btnPrev.title = 'Trang trước';
-            btnPrev.disabled = (this.qbCurrentPage <= 1);
-            if (this.qbCurrentPage <= 1) {
-                btnPrev.style.opacity = '0.3';
-                btnPrev.style.cursor = 'not-allowed';
-            } else {
-                btnPrev.onmouseover = () => btnPrev.style.background = 'rgba(55, 53, 47, 0.08)';
-                btnPrev.onmouseout = () => btnPrev.style.background = 'transparent';
-                btnPrev.onclick = () => this.goToQbPage(this.qbCurrentPage - 1);
-            }
-            
-            const pageInfo = document.createElement('span');
-            pageInfo.style.cssText = 'font-weight: 500; color: var(--nt-text, #37352f); font-size: 0.95rem; margin: 0 16px; font-variant-numeric: tabular-nums; user-select: none;';
-            pageInfo.innerText = `${this.qbCurrentPage} / ${totalPages}`;
-            
-            const btnNext = document.createElement('button');
-            btnNext.style.cssText = 'display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--nt-text, #37352f); transition: background 0.2s;';
-            btnNext.innerHTML = `<svg viewBox="0 0 14 14" style="width: 14px; height: 14px; fill: currentColor;"><path d="M4.75 10.75a.75.75 0 0 0 1.06 1.06l4.5-4.5a.75.75 0 0 0 0-1.06l-4.5-4.5a.75.75 0 0 0-1.06 1.06L8.69 7 4.75 10.75z"/></svg>`;
-            btnNext.title = 'Trang tiếp';
-            btnNext.disabled = (this.qbCurrentPage >= totalPages);
-            if (this.qbCurrentPage >= totalPages) {
-                btnNext.style.opacity = '0.3';
-                btnNext.style.cursor = 'not-allowed';
-            } else {
-                btnNext.onmouseover = () => btnNext.style.background = 'rgba(55, 53, 47, 0.08)';
-                btnNext.onmouseout = () => btnNext.style.background = 'transparent';
-                btnNext.onclick = () => this.goToQbPage(this.qbCurrentPage + 1);
-            }
-            
-            paginationContainer.appendChild(btnPrev);
-            paginationContainer.appendChild(pageInfo);
-            paginationContainer.appendChild(btnNext);
-            
-            grid.appendChild(paginationContainer);
-        }
 
         if (window.mathEngine) {
             window.mathEngine.typeset(grid);

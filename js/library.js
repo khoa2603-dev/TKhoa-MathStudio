@@ -17,6 +17,206 @@ class LibraryManager {
         this.currentPage = 1;
         this.pageSize = 8;
         this.searchQuery = '';
+        this.hideDownloaded = localStorage.getItem('lib-hide-downloaded') === 'true';
+    }
+
+    /* ─── Download History Tracking (Per-User Account) ── */
+
+    getStorageUserKey() {
+        if (window.authManager && window.authManager.currentUser && window.authManager.currentUser.uid) {
+            return window.authManager.currentUser.uid;
+        }
+        try {
+            if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) {
+                return firebase.auth().currentUser.uid;
+            }
+        } catch (e) {}
+        return 'anonymous';
+    }
+
+    getDownloadedMap() {
+        try {
+            const uid = this.getStorageUserKey();
+            if (uid === 'anonymous') return {};
+            const userHistory = localStorage.getItem('nt-downloaded-questions_' + uid);
+            if (userHistory) {
+                return JSON.parse(userHistory);
+            }
+            return {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    getDownloadHistory(qId) {
+        if (!qId) return null;
+        const map = this.getDownloadedMap();
+        return map[qId] || null;
+    }
+
+    recordDownload(questionIds) {
+        if (!Array.isArray(questionIds) || questionIds.length === 0) return;
+        try {
+            const uid = this.getStorageUserKey();
+            const map = this.getDownloadedMap();
+            const nowIso = new Date().toISOString();
+            questionIds.forEach(id => {
+                if (!id) return;
+                if (!map[id]) {
+                    map[id] = { count: 0, history: [] };
+                }
+                map[id].count = (map[id].count || 0) + 1;
+                if (!Array.isArray(map[id].history)) map[id].history = [];
+                map[id].history.push(nowIso);
+            });
+            localStorage.setItem('nt-downloaded-questions_' + uid, JSON.stringify(map));
+
+            // Sync to Firestore user document for cross-device persistence
+            if (uid !== 'anonymous' && typeof db !== 'undefined') {
+                try {
+                    db.collection('users').doc(uid).set({
+                        downloadHistory: map,
+                        lastDownloadAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true }).catch(err => console.warn("Firestore download history sync error:", err));
+                } catch(err) {}
+            }
+
+            this.renderQuestions();
+            this.renderTypeTabs();
+            if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
+                window.questionBank.renderQuestions();
+            }
+        } catch (e) {
+            console.error("Error saving download history:", e);
+        }
+    }
+
+    onAuthChanged(user) {
+        if (!user || !user.uid) {
+            this.renderQuestions();
+            this.renderTypeTabs();
+            return;
+        }
+
+        const isBoss = (window.authManager && window.authManager.userRole === 'boss');
+        const legacyHistory = localStorage.getItem('nt-downloaded-questions');
+
+        // Chỉ tài khoản Boss mới kế thừa dữ liệu lịch sử cũ nếu chưa có
+        if (isBoss && legacyHistory) {
+            try {
+                const parsed = JSON.parse(legacyHistory);
+                if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                    const currentBossHistory = localStorage.getItem('nt-downloaded-questions_' + user.uid);
+                    if (!currentBossHistory || currentBossHistory === '{}') {
+                        localStorage.setItem('nt-downloaded-questions_' + user.uid, legacyHistory);
+                    }
+                    // Xoá key cũ để không bị rò rỉ sang các tài khoản khác trên cùng máy
+                    localStorage.removeItem('nt-downloaded-questions');
+                }
+            } catch(e) {}
+        }
+
+        if (typeof db !== 'undefined') {
+            db.collection('users').doc(user.uid).get().then(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data && data.downloadHistory && typeof data.downloadHistory === 'object') {
+                        // Người dùng đã có lịch sử tải thực tế trong tài khoản
+                        localStorage.setItem('nt-downloaded-questions_' + user.uid, JSON.stringify(data.downloadHistory));
+                    } else {
+                        // Tài khoản chưa từng tải câu hỏi nào: làm sạch lịch sử riêng của user này
+                        if (!isBoss) {
+                            localStorage.setItem('nt-downloaded-questions_' + user.uid, '{}');
+                        }
+                    }
+                } else {
+                    if (!isBoss) {
+                        localStorage.setItem('nt-downloaded-questions_' + user.uid, '{}');
+                    }
+                }
+                this.renderQuestions();
+                this.renderTypeTabs();
+                if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
+                    window.questionBank.renderQuestions();
+                }
+            }).catch(() => {
+                this.renderQuestions();
+                this.renderTypeTabs();
+                if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
+                    window.questionBank.renderQuestions();
+                }
+            });
+            return;
+        }
+
+        this.renderQuestions();
+        this.renderTypeTabs();
+        if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
+            window.questionBank.renderQuestions();
+        }
+    }
+
+    formatDate(dateStr) {
+        if (!dateStr) return '';
+        try {
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr);
+            return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+        } catch (e) {
+            return String(dateStr);
+        }
+    }
+
+    getHideDownloadedSvg(isActive) {
+        if (isActive) {
+            // Notion Solid Filled Search Icon (Lúc Mở)
+            return `<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor; display:inline-block; vertical-align:middle;"><path d="M10 2c-4.411 0-8 3.589-8 8s3.589 8 8 8a7.95 7.95 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.95 7.95 0 0 0 18 10c0-4.411-3.589-8-8-8"/></svg>`;
+        }
+        // Notion Outline Search Icon (Lúc Tắt)
+        return `<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor; display:inline-block; vertical-align:middle;"><path d="M10 18a7.95 7.95 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.95 7.95 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8m0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6"/></svg>`;
+    }
+
+    toggleHideDownloaded() {
+        this.hideDownloaded = !this.hideDownloaded;
+        localStorage.setItem('lib-hide-downloaded', this.hideDownloaded ? 'true' : 'false');
+        this.currentPage = 1;
+        this.renderAll();
+        this.updateHideDownloadedUI();
+        if (window.app && typeof window.app.showToast === 'function') {
+            window.app.showToast(this.hideDownloaded ? 'Đã kích hoạt: Ẩn câu đã tải' : 'Đang hiển thị tất cả câu hỏi', '✦');
+        }
+    }
+
+    updateHideDownloadedUI() {
+        const btnFilter = document.getElementById('lib-btn-hide-downloaded');
+        const btnTop = document.getElementById('lib-btn-hide-downloaded-top');
+        const labelTop = document.getElementById('lib-hide-label-top');
+        const iconTop = document.getElementById('lib-hide-icon-top');
+        const svgContent = this.getHideDownloadedSvg(this.hideDownloaded);
+        
+        if (btnFilter) {
+            btnFilter.classList.toggle('active', !!this.hideDownloaded);
+            const labelEl = btnFilter.querySelector('.lib-hide-label');
+            if (labelEl) labelEl.textContent = this.hideDownloaded ? 'Đang ẩn câu đã tải' : 'Ẩn câu đã tải';
+            const iconEl = btnFilter.querySelector('.lib-hide-icon');
+            if (iconEl) iconEl.innerHTML = svgContent;
+        }
+        
+        if (btnTop) {
+            if (this.hideDownloaded) {
+                btnTop.style.background = 'var(--nhu-vang)';
+                btnTop.style.color = 'var(--vai-do-tham)';
+                btnTop.style.borderColor = 'var(--nhu-vang)';
+                btnTop.style.fontWeight = '700';
+            } else {
+                btnTop.style.background = '';
+                btnTop.style.color = '';
+                btnTop.style.borderColor = '';
+                btnTop.style.fontWeight = '';
+            }
+            if (labelTop) labelTop.textContent = this.hideDownloaded ? 'Đang ẩn câu đã tải' : 'Ẩn câu đã tải';
+            if (iconTop) iconTop.innerHTML = svgContent;
+        }
     }
 
     setSidebarTab(tab) {
@@ -50,22 +250,136 @@ class LibraryManager {
         this.renderAll();
     }
 
+    /* ─── Heading Color Theme (Notion Palette) ────────── */
+
+    getHeadingThemeList() {
+        return [
+            { id: 'default', label: 'Mặc định (Light)', hex: '#fbfbfa', text: '#37352f', border: 'rgba(55,53,47,0.09)', isDark: false },
+            { id: 'gray', label: 'Xám Notion', hex: '#f1f1ef', text: '#37352f', border: '#e3e2e0', isDark: false },
+            { id: 'brown', label: 'Nâu Notion', hex: '#f4eeee', text: '#603b2c', border: '#eedada', isDark: false },
+            { id: 'orange', label: 'Cam Notion', hex: '#faebdd', text: '#854c1d', border: '#f7d8ca', isDark: false },
+            { id: 'yellow', label: 'Vàng Notion', hex: '#fbf3db', text: '#89632a', border: '#f5e4b7', isDark: false },
+            { id: 'green', label: 'Xanh lá Notion', hex: '#edf3ec', text: '#2b593f', border: '#d3e5d0', isDark: false },
+            { id: 'blue', label: 'Xanh dương Notion', hex: '#e7f3f8', text: '#28456c', border: '#c6e3f0', isDark: false },
+            { id: 'purple', label: 'Tím Notion', hex: '#f6f3f9', text: '#492f64', border: '#e5dbed', isDark: false },
+            { id: 'pink', label: 'Hồng Notion', hex: '#faf1f5', text: '#69314c', border: '#f6d7e2', isDark: false },
+            { id: 'red', label: 'Đỏ pastel Notion', hex: '#fdebeb', text: '#732f2f', border: '#f9ced0', isDark: false },
+            { id: 'wine', label: 'Bìa đỏ thẫm (Vintage)', hex: '#48071B', text: '#E7BE84', border: 'rgba(231,190,132,0.35)', isDark: true },
+            { id: 'navy', label: 'Xanh Navy', hex: '#1e3a8a', text: '#ffffff', border: '#172554', isDark: true },
+            { id: 'slate', label: 'Than đen Notion', hex: '#2f2f2f', text: '#ffffff', border: '#1a1a1a', isDark: true },
+        ];
+    }
+
+    getHeadingTheme() {
+        const colorId = localStorage.getItem('lib-heading-color') || 'default';
+        const isDark = document.body && document.body.classList.contains('dark-mode');
+        if (colorId === 'default' && isDark) {
+            return { id: 'default-dark', label: 'Mặc định (Dark)', hex: '#27272a', text: '#f4f4f5', border: 'rgba(255,255,255,0.1)', isDark: true };
+        }
+        const list = this.getHeadingThemeList();
+        return list.find(c => c.id === colorId) || list[0];
+    }
+
+    setHeadingColor(colorId) {
+        localStorage.setItem('lib-heading-color', colorId);
+        this.renderQuestions();
+        this.updateHeadingColorPreview();
+        const picker = document.getElementById('lib-heading-color-picker');
+        if (picker) picker.style.display = 'none';
+        if (window.app && typeof window.app.showToast === 'function') {
+            const theme = this.getHeadingTheme();
+            window.app.showToast(`Đã đổi màu tiêu đề sang: ${theme.label}`, '🎨');
+        }
+    }
+
+    updateHeadingColorPreview() {
+        const previewEl = document.getElementById('lib-heading-color-preview');
+        const theme = this.getHeadingTheme();
+        if (previewEl) {
+            previewEl.style.background = theme.hex;
+            previewEl.style.borderColor = theme.isDark ? theme.hex : 'rgba(55,53,47,0.2)';
+        }
+    }
+
+    openHeadingColorPicker(event) {
+        event.stopPropagation();
+        let picker = document.getElementById('lib-heading-color-picker');
+        if (!picker) {
+            picker = document.createElement('div');
+            picker.id = 'lib-heading-color-picker';
+            picker.className = 'nt-dropdown-menu';
+            picker.style.position = 'fixed';
+            picker.style.zIndex = '100000';
+            picker.style.background = '#ffffff';
+            picker.style.border = '1px solid rgba(55,53,47,0.16)';
+            picker.style.borderRadius = '8px';
+            picker.style.boxShadow = '0 8px 30px rgba(0,0,0,0.15)';
+            picker.style.padding = '8px';
+            picker.style.width = '240px';
+            picker.style.maxHeight = '360px';
+            picker.style.overflowY = 'auto';
+            picker.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+            document.body.appendChild(picker);
+
+            document.addEventListener('click', (e) => {
+                if (!picker.contains(e.target) && !e.target.closest('#lib-btn-heading-color')) {
+                    picker.style.display = 'none';
+                }
+            });
+        }
+
+        if (picker.style.display === 'block') {
+            picker.style.display = 'none';
+            return;
+        }
+
+        picker.style.display = 'block';
+
+        const btn = event.currentTarget || event.target.closest('#lib-btn-heading-color') || event.target;
+        const rect = btn.getBoundingClientRect();
+        picker.style.top = (rect.bottom + 6) + 'px';
+        picker.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
+
+        const currentTheme = this.getHeadingTheme();
+        const colors = this.getHeadingThemeList();
+
+        let html = `
+            <div style="font-size: 11px; font-weight: 700; color: #787774; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 6px 8px; border-bottom: 1px solid rgba(55,53,47,0.08); margin-bottom: 6px;">
+                MÀU TIÊU ĐỀ CÂU HỎI
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+        `;
+
+        colors.forEach(c => {
+            const isSelected = (currentTheme.id === c.id);
+            html += `
+                <div onclick="window.libraryManager.setHeadingColor('${c.id}')" 
+                     style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 5px; cursor: pointer; transition: background 0.12s; background: ${isSelected ? 'rgba(55,53,47,0.08)' : 'transparent'}; user-select: none;"
+                     onmouseover="this.style.background='rgba(55,53,47,0.06)'"
+                     onmouseout="this.style.background='${isSelected ? 'rgba(55,53,47,0.08)' : 'transparent'}'">
+                    <div style="width: 18px; height: 18px; border-radius: 4px; background: ${c.hex}; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.06);"></div>
+                    <span style="font-size: 13px; font-weight: ${isSelected ? '700' : '500'}; color: #37352f; flex: 1;">${c.label}</span>
+                    ${isSelected ? '<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:none; stroke:#2383e2; stroke-width:2.5;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+        picker.innerHTML = html;
+    }
+
     init() {
         this.renderTree();
         this.renderAll();
         this._bindSidebarSearch();
         this.syncTheme();
+        this.updateHideDownloadedUI();
+        this.updateHeadingColorPreview();
     }
 
     syncTheme() {
-        const libView = document.getElementById('view-library');
-        if (libView && window.questionBank && typeof window.questionBank.getThemeColors === 'function') {
-            const th = window.questionBank.getThemeColors();
-            if (th) {
-                libView.style.setProperty('--vai-do-tham', th.grad1);
-                libView.style.setProperty('--vai-do', th.grad2 || th.grad1);
-            }
-        }
+        // Notion Style: Clean minimalist palette is preserved
     }
 
     /* ─── Utility ─────────────────────────────────────── */
@@ -270,11 +584,11 @@ class LibraryManager {
                                 Object.keys(lessonData.forms).forEach(formName => {
                                     const count = lessonData.forms[formName].count;
                                     formHtml += `
-                                    <li class="nut-dang" style="margin-top: 3px; margin-left: 1.5rem;">
-                                        <button type="button" class="hang-cay hang-dang w-full" style="padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 4px;"
+                                    <li class="nut-dang" style="margin-top: 2px; margin-left: 1.2rem;">
+                                        <button type="button" class="hang-cay hang-dang w-full" style="padding: 3px 6px; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; text-align: left; border-radius: 4px; border: none; background: transparent; cursor: pointer;"
                                                 onclick="event.stopPropagation(); window.libraryManager.selectNode('${grade}', '${chapName}', '${lessonName}', '${formName}', this)">
-                                            <span class="text-[0.88rem] leading-snug flex-1" style="font-size: 0.88rem;">${formName}</span>
-                                            <span class="tabular-nums shrink-0" style="color: var(--vai-do); opacity: 0.8; font-size: 0.82rem; font-weight: 700;">${count}</span>
+                                            <span class="leading-snug flex-1" style="font-size: 0.8rem; color: #475569; line-height: 1.4;">${formName}</span>
+                                            <span class="tabular-nums shrink-0" style="color: #787774; opacity: 0.8; font-size: 0.72rem; font-weight: 600; background: rgba(55,53,47,0.05); padding: 1px 5px; border-radius: 8px; margin-top: 2px;">${count}</span>
                                         </button>
                                     </li>`;
                                 });
@@ -282,13 +596,13 @@ class LibraryManager {
 
                             const lessonCount = lessonData.count || 0;
                             lessonHtml += `
-                            <details class="nut-bai" style="margin-top: 12px; margin-left: 1rem;">
+                            <details class="nut-bai" style="margin-top: 4px; margin-left: 0.5rem;">
                                 <summary class="cursor-pointer list-none" style="list-style:none;">
-                                    <div class="hang-cay hang-bai flex w-full items-baseline gap-2 px-3 py-1 text-left leading-snug"
-                                         style="font-size: 0.9rem; font-weight: 600; border-radius: 4px;"
+                                    <div class="hang-cay hang-bai" style="display:flex; align-items:flex-start; gap:6px; padding:4px 6px; border-radius:4px; cursor:pointer;"
                                          onclick="window.libraryManager.selectNode('${grade}', '${chapName}', '${lessonName}', null, this)">
-                                        <span class="min-w-0 flex-1" style="text-wrap: pretty;">${lessonName}</span>
-                                        <span style="color: var(--vai-do); opacity: 0.7; font-size: 0.8rem; font-weight: 700; flex-shrink: 0;">${lessonCount}</span>
+                                        <span style="color:#787774; font-size:0.72rem; line-height:1.45; margin-top:2px;">•</span>
+                                        <span class="min-w-0 flex-1" style="font-size:0.83rem; font-weight:500; line-height:1.45; color:var(--nt-text, #37352f); text-wrap:pretty;">${lessonName}</span>
+                                        <span style="color:#787774; opacity:0.8; font-size:0.72rem; font-weight:600; background:rgba(55,53,47,0.06); padding:1px 6px; border-radius:10px; flex-shrink:0; line-height:1.3; margin-top:2px;">${lessonCount}</span>
                                     </div>
                                 </summary>
                                 <ul style="list-style: none; padding: 0; margin: 0;">${formHtml}</ul>
@@ -300,16 +614,15 @@ class LibraryManager {
                     gradeHasMatch = true;
 
                     chapHtml += `
-                    <details class="nut-chuong" style="margin-top: 10px;" ${sq ? 'open' : ''}>
+                    <details class="nut-chuong" style="margin-top: 4px;" ${sq ? 'open' : ''}>
                         <summary class="cursor-pointer list-none" style="list-style:none;">
-                            <div class="hang-cay hang-chuong flex w-full items-baseline gap-3 px-2 py-2"
-                                 onclick="window.libraryManager.selectNode('${grade}', '${chapName}', null, null, this)"
-                                 style="border-radius: 4px;">
-                                <span class="so-chuong shrink-0" style="font-size: 0.76rem; font-weight: 700; font-family: monospace;">${romanChap}</span>
-                                <span class="min-w-0 flex-1 leading-snug" style="font-size: 0.9rem; font-weight: 600; text-wrap: pretty;">${displayChapName}</span>
+                            <div class="hang-cay hang-chuong" style="display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border-radius:5px; cursor:pointer;"
+                                 onclick="window.libraryManager.selectNode('${grade}', '${chapName}', null, null, this)">
+                                <span class="so-chuong shrink-0" style="font-size:0.75rem; font-weight:700; color:var(--nt-text-muted, #787774); width:28px; min-width:28px; text-align:left; font-family:monospace; line-height:1.45; margin-top:2px;">${romanChap}</span>
+                                <span class="min-w-0 flex-1" style="font-size:0.86rem; font-weight:600; line-height:1.45; color:var(--nt-text, #37352f); text-wrap:pretty;">${displayChapName}</span>
                             </div>
                         </summary>
-                        <div class="khoi-bai pb-3" style="padding-left: 2.5rem; padding-right: 0.5rem;">${lessonHtml}</div>
+                        <div class="khoi-bai" style="padding-left: 1.2rem; padding-right: 0.2rem; padding-bottom: 4px;">${lessonHtml}</div>
                     </details>`;
                 });
             }
@@ -317,14 +630,13 @@ class LibraryManager {
             if (!gradeHasMatch) return;
 
             html += `
-            <section class="nut-lop" style="margin-top: ${index === 0 ? '0.75rem' : '2.5rem'};">
-                <h2 style="border-bottom: 0; position: sticky; top: 44px; z-index: 2; background: var(--giay); margin: 0; padding: 0;">
-                    <button type="button" class="hang-cay flex w-full items-baseline text-left font-bold"
-                            style="font-size: 1.3rem; color: var(--vai-do); padding: 10px 4px 6px;"
+            <section class="nut-lop" style="margin-top: ${index === 0 ? '0.5rem' : '1.25rem'};">
+                <h2 style="border-bottom: 1px solid var(--nt-border, rgba(55,53,47,0.12)); position: sticky; top: 0; z-index: 2; background: var(--nt-sidebar-bg, #f7f6f3); margin: 0 0 6px 0; padding: 6px 8px 4px;">
+                    <button type="button" class="hang-cay flex w-full items-center text-left font-bold"
+                            style="font-size: 0.88rem; color: #2383e2; padding: 0; background: transparent; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em;"
                             onclick="window.libraryManager.selectNode('${grade}', null, null, null, this)">
                         <span class="flex-1">${displayGrade}</span>
                     </button>
-                    <div style="height: 3px; background: var(--nhu-vang);"></div>
                 </h2>
                 ${chapHtml}
             </section>`;
@@ -387,39 +699,10 @@ class LibraryManager {
     /* ─── Filtered questions ──────────────────────────── */
 
     getFilteredQuestions() {
-        if (!window.questionBank) return [];
-        let filtered = (typeof window.questionBank.getAllQuestions === 'function' ? window.questionBank.getAllQuestions() : []).filter(q => q.status === 'approved');
-
-        if (this.sidebarTab === 'dang' && this.currentFilter) {
-            if (this.currentFilter.grade) filtered = filtered.filter(q => q.grade === this.currentFilter.grade);
-            if (this.currentFilter.chapter) filtered = filtered.filter(q => q.chapter === this.currentFilter.chapter);
-            if (this.currentFilter.lesson) filtered = filtered.filter(q => q.lesson === this.currentFilter.lesson);
-            if (this.currentFilter.form) filtered = filtered.filter(q => q.form === this.currentFilter.form);
-        } else if (this.sidebarTab === 'de' && this.currentExamFilter) {
-            filtered = filtered.filter(q => {
-                let srcName = q.citation || "";
-                srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
-                let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
-                if (parts.length === 0) {
-                    if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
-                        parts = [q.sourceExamId];
-                    } else {
-                        parts = ["Khác (Không rõ nguồn)"];
-                    }
-                }
-                let match = false;
-                parts.forEach(part => {
-                    part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
-                    if (part === this.currentExamFilter) match = true;
-                });
-                return match;
-            });
-        }
-
+        let filtered = this.getFilteredQuestionsIgnoreType();
         if (this.currentType !== 'ALL') {
             filtered = filtered.filter(q => q.type === this.currentType);
         }
-
         return filtered;
     }
 
@@ -484,11 +767,34 @@ class LibraryManager {
     getFilteredQuestionsIgnoreType() {
         if (!window.questionBank) return [];
         let filtered = (typeof window.questionBank.getAllQuestions === 'function' ? window.questionBank.getAllQuestions() : []).filter(q => q.status === 'approved');
-        if (this.currentFilter) {
+        if (this.sidebarTab === 'dang' && this.currentFilter) {
             if (this.currentFilter.grade) filtered = filtered.filter(q => q.grade === this.currentFilter.grade);
             if (this.currentFilter.chapter) filtered = filtered.filter(q => q.chapter === this.currentFilter.chapter);
             if (this.currentFilter.lesson) filtered = filtered.filter(q => q.lesson === this.currentFilter.lesson);
             if (this.currentFilter.form) filtered = filtered.filter(q => q.form === this.currentFilter.form);
+        } else if (this.sidebarTab === 'de' && this.currentExamFilter) {
+            filtered = filtered.filter(q => {
+                let srcName = q.citation || "";
+                srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
+                let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
+                if (parts.length === 0) {
+                    if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
+                        parts = [q.sourceExamId];
+                    } else {
+                        parts = ["Khác (Không rõ nguồn)"];
+                    }
+                }
+                let match = false;
+                parts.forEach(part => {
+                    part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
+                    if (part === this.currentExamFilter) match = true;
+                });
+                return match;
+            });
+        }
+        if (this.hideDownloaded) {
+            const dlMap = this.getDownloadedMap();
+            filtered = filtered.filter(q => !dlMap[q.id] || !dlMap[q.id].count || dlMap[q.id].count <= 0);
         }
         return filtered;
     }
@@ -503,6 +809,7 @@ class LibraryManager {
         const total = filtered.length;
         const start = (this.currentPage - 1) * this.pageSize;
         const page = filtered.slice(start, start + this.pageSize);
+        const dlMap = this.getDownloadedMap();
 
         // Update header count
         const countEl = document.getElementById('lib-selected-count-display');
@@ -515,7 +822,7 @@ class LibraryManager {
                 <div class="lib-empty-state">
                     <div class="lib-empty-icon">📚</div>
                     <div>Chưa có câu hỏi nào trong mục này.</div>
-                    <div style="margin-top: 6px; font-size: 0.82rem; opacity: 0.6;">Hãy thêm câu hỏi vào ngân hàng trước.</div>
+                    <div style="margin-top: 6px; font-size: 0.82rem; opacity: 0.6;">${this.hideDownloaded ? 'Tất cả câu hỏi trong mục này đã được tải trước đó.' : 'Hãy thêm câu hỏi vào ngân hàng trước.'}</div>
                 </div>`;
             return;
         }
@@ -524,6 +831,19 @@ class LibraryManager {
         page.forEach((q, idx) => {
             const globalIdx = start + idx + 1;
             const isSelected = this.selectedQuestions.has(q.id);
+            const dlInfo = dlMap[q.id];
+            const isDownloaded = !!(dlInfo && dlInfo.count > 0);
+
+            let dlTooltipHtml = '';
+            if (isDownloaded) {
+                const dateLines = (dlInfo.history || []).map(dt => `<span class="lib-download-tooltip-date">${this.formatDate(dt)}</span>`).join('');
+                dlTooltipHtml = `
+                <div class="lib-download-tooltip">
+                    <div class="lib-download-tooltip-title">Đã tải ${dlInfo.count} lần</div>
+                    <div class="lib-download-tooltip-dates">${dateLines || `<span class="lib-download-tooltip-date">${this.formatDate(new Date())}</span>`}</div>
+                </div>`;
+            }
+
             let source = q.citation || q.examTitle || '';
             source = source.replace(/^Ngu?ồn:\s*/i, '').trim();
             if (!source) source = q.grade ? `${q.grade} — Câu ${globalIdx}` : `Câu ${globalIdx}`;
@@ -566,14 +886,25 @@ class LibraryManager {
                 optionsHtml += '</div>';
             }
 
-            const typeBadge = {
+            const isDark = document.body && document.body.classList.contains('dark-mode');
+            const typeBadge = isDark ? {
+                MCQ: { label: 'TN', bg: 'rgba(99, 102, 241, 0.2)', color: '#a5b4fc' },
+                TABULAR: { label: 'Đ/S', bg: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7' },
+                SHORT: { label: 'TL', bg: 'rgba(245, 158, 11, 0.2)', color: '#fcd34d' },
+                ESSAY: { label: 'TL', bg: 'rgba(148, 163, 184, 0.2)', color: '#cbd5e1' },
+            }[q.type] || { label: '?', bg: 'rgba(148, 163, 184, 0.2)', color: '#cbd5e1' } : {
                 MCQ: { label: 'TN', bg: '#e0e7ff', color: '#3730a3' },
                 TABULAR: { label: 'Đ/S', bg: '#d1fae5', color: '#065f46' },
                 SHORT: { label: 'TL', bg: '#fef3c7', color: '#92400e' },
                 ESSAY: { label: 'TL', bg: '#f1f5f9', color: '#475569' },
             }[q.type] || { label: '?', bg: '#f1f5f9', color: '#475569' };
 
-            const levelBadge = {
+            const levelBadge = isDark ? {
+                "Nhận biết": { bg: 'rgba(22, 101, 52, 0.35)', color: '#86efac' },
+                "Thông hiểu": { bg: 'rgba(133, 77, 14, 0.35)', color: '#fde047' },
+                "Vận dụng": { bg: 'rgba(154, 52, 18, 0.35)', color: '#fdba74' },
+                "Vận dụng cao": { bg: 'rgba(153, 27, 27, 0.35)', color: '#fca5a5' },
+            }[q.level] : {
                 "Nhận biết": { bg: '#dcfce7', color: '#166534' },
                 "Thông hiểu": { bg: '#fef9c3', color: '#854d0e' },
                 "Vận dụng": { bg: '#ffedd5', color: '#9a3412' },
@@ -581,15 +912,32 @@ class LibraryManager {
             }[q.level];
             const levelHtml = levelBadge ? `<span style="font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; background: ${levelBadge.bg}; color: ${levelBadge.color}; font-weight: bold; margin-left: 6px; border: 1px solid currentColor;">${q.level}</span>` : '';
 
+            const headTh = this.getHeadingTheme();
+            const headTextCol = headTh.text;
+            const headBorderCol = headTh.border;
+            const headBg = headTh.hex;
+            const tagBg = headTh.isDark ? 'rgba(255,255,255,0.18)' : 'rgba(55,53,47,0.06)';
+            const tagText = headTh.text;
+            const checkBorder = headTh.isDark ? 'rgba(255,255,255,0.5)' : 'rgba(55,53,47,0.3)';
+
             html += `
             <div class="the-cau" data-chon="${isSelected ? '1' : '0'}" data-id="${q.id}"
                  onclick="window.libraryManager.toggleSelect('${q.id}', this)">
-                <div class="lib-card-header">
-                    <span class="lib-card-header-title">Câu ${globalIdx}/${total} <span style="opacity:0.4; margin: 0 4px;">|</span> ${shortTitle}${levelHtml}</span>
-                    <div class="lib-card-checkbox" onclick="event.stopPropagation(); window.libraryManager.toggleSelect('${q.id}', this.closest('.the-cau'))">
-                        <svg class="lib-card-checkbox-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" style="fill:none; stroke: #48071B;"/>
-                        </svg>
+                <div class="lib-card-header" style="background: ${headBg}; color: ${headTextCol}; border-bottom: 1px solid ${headBorderCol};">
+                    <span class="lib-card-header-title" style="color: ${headTextCol};">
+                        <span style="background: ${tagBg}; color: ${tagText}; padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-right: 4px; font-size: 0.76rem;">Câu ${globalIdx}/${total}</span>
+                        <span style="opacity:0.3; margin: 0 3px;">|</span>
+                        <span style="opacity: 0.9; margin-left: 2px;">${shortTitle}</span>
+                        ${levelHtml}
+                    </span>
+                    <div class="lib-card-checkbox-wrap ${isDownloaded ? 'has-downloaded' : ''}">
+                        <div class="lib-card-checkbox" style="border-color: ${isSelected ? '#2383e2' : checkBorder}; ${isSelected ? 'background: #2383e2;' : ''}" onclick="event.stopPropagation(); window.libraryManager.toggleSelect('${q.id}', this.closest('.the-cau'))" title="${isDownloaded ? `Đã tải ${dlInfo.count} lần` : 'Chọn câu hỏi này'}">
+                            ${isDownloaded ? `<span class="lib-downloaded-dot" style="border-color: ${headBg};"></span>` : ''}
+                            <svg class="lib-card-checkbox-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2 6l3 3 5-5" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" style="fill:none; stroke: #ffffff !important;"/>
+                            </svg>
+                        </div>
+                        ${dlTooltipHtml}
                     </div>
                 </div>
                 <div class="lib-card-body" onclick="event.stopPropagation(); window.libraryManager.openDetail('${q.id}')">
@@ -723,14 +1071,24 @@ class LibraryManager {
         source = source.replace(/^Ngu?ồn:\s*/i, '').trim();
         if (!source) source = q.grade ? `${q.grade} — Câu ${globalIdx}` : `Câu ${globalIdx}`;
         
+        const dlMap = this.getDownloadedMap();
+        const dlInfo = dlMap[qId];
+        const isDownloaded = !!(dlInfo && dlInfo.count > 0);
+        let dlBadge = '';
+        if (isDownloaded) {
+            const dateStr = (dlInfo.history || []).map(d => this.formatDate(d)).join(', ');
+            dlBadge = `<span style="font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: #fef3c7; color: #b45309; font-weight: bold; margin-left: 8px; border: 1px solid #f59e0b; vertical-align: text-bottom;" title="Lịch sử: ${dateStr}">📥 Đã tải ${dlInfo.count} lần</span>`;
+        }
+
         const levelBadge = {
             "Nhận biết": { bg: '#dcfce7', color: '#166534' },
             "Thông hiểu": { bg: '#fef9c3', color: '#854d0e' },
             "Vận dụng": { bg: '#ffedd5', color: '#9a3412' },
             "Vận dụng cao": { bg: '#fee2e2', color: '#991b1b' },
         }[q.level];
-        const levelHtml = levelBadge ? `<span style="font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: ${levelBadge.bg}; color: ${levelBadge.color}; font-weight: bold; margin-left: 8px; border: 1px solid currentColor; vertical-align: text-bottom;">${q.level}</span>` : '';
-        const shortTitle = `CÂU ${globalIdx} / ${total} <span style="opacity:0.4; margin: 0 8px;">|</span> ${source}${levelHtml}`;
+        const levelHtml = levelBadge ? `<span style="font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: ${levelBadge.bg}; color: ${levelBadge.color}; font-weight: bold; margin-left: 8px; border: 1px solid currentColor;">${q.level}</span>` : '';
+
+        const shortTitle = `CÂU ${globalIdx} / ${total} <span style="opacity:0.4; margin: 0 8px;">|</span> ${source}${levelHtml}${dlBadge}`;
 
         const prevId = globalIdx > 1 ? filtered[globalIdx - 2].id : null;
         const nextId = globalIdx < total ? filtered[globalIdx].id : null;
@@ -738,8 +1096,9 @@ class LibraryManager {
         let processedContent = window.mathEngine ? window.mathEngine.preprocessLaTeX(q.content || '') : (q.content || '');
         const defaultIcon = 'data:image/svg+xml,%3csvg width=%27100%25%27 height=%27100%25%27 xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3e%3cpath fill=%27black%27 d=%27m21.406 6.086-9-4a1 1 0 0 0-.813 0l-9 4c-.02.009-.034.024-.054.035-.028.014-.058.023-.084.04-.022.015-.039.034-.06.05a.9.9 0 0 0-.19.194q-.031.04-.059.081a1 1 0 0 0-.076.165c-.009.027-.023.052-.031.079A1 1 0 0 0 2 7v10c0 .396.232.753.594.914l9 4c.13.058.268.086.406.086a1 1 0 0 0 .402-.096l.004.01 9-4A1 1 0 0 0 22 17V7a1 1 0 0 0-.594-.914M12 4.095 18.538 7 12 9.905l-1.308-.581L5.463 7zm1 15.366V11.65l7-3.111v7.812z%27/%3e%3c/svg%3e';
         const iconUrl = localStorage.getItem('nt-question-icon-url') || defaultIcon;
-        processedContent = `<span style="margin-right: 6px;"><img src="${iconUrl}" onerror="this.src='${defaultIcon}'" style="width:1.25em; height:1.25em; vertical-align:-0.25em;" alt="icon" /></span>` + processedContent;
-        let rawSol = q.solution || 'Học sinh phân tích giả thiết và tính toán chi tiết để ra đáp số phù hợp với điều kiện đề bài.';
+        let rawSol = (q.solution && !/^(?:lgiai|loigiai)\s*$/i.test(q.solution.trim()))
+            ? q.solution
+            : 'Học sinh phân tích giả thiết và tính toán chi tiết để ra đáp số phù hợp với điều kiện đề bài.';
         rawSol = rawSol.replace(/\\chotDS\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}/gi, '').trim();
         rawSol = rawSol.replace(/\\khungdapanTL\s*((?:\s*\{[^}]*\})+)/gi, '').trim();
         if (q.type === 'TABULAR' && q.statements && q.statements.length > 0) {
@@ -755,7 +1114,6 @@ class LibraryManager {
         let optionsHtml = '';
         if (q.type === 'MCQ' && q.options && q.options.length === 4) {
             const labels = ['A', 'B', 'C', 'D'];
-            // 2-column flex layout with teal circled labels to match the grid
             optionsHtml = `<div style="display:flex; flex-wrap:wrap; gap:12px 16px; margin-top:16px; font-size:1.05rem; line-height:1.7;">`;
             for (let i = 0; i < 4; i++) {
                 const processedOpt = window.mathEngine
@@ -832,7 +1190,94 @@ class LibraryManager {
             }
         }
 
-        const overlay = document.createElement('div');
+        const headTh = this.getHeadingTheme();
+        const headBg = headTh.hex;
+        const headText = headTh.text;
+        const headBorder = headTh.border;
+        const tagBg = headTh.isDark ? 'rgba(255,255,255,0.18)' : 'rgba(55,53,47,0.06)';
+        const closeBtnBorder = headTh.isDark ? 'rgba(255,255,255,0.4)' : 'rgba(55,53,47,0.16)';
+        const closeBtnColor = headTh.isDark ? headTh.text : 'var(--nt-text-muted, #787774)';
+
+        const headerHtml = `
+            <span style="color: ${headText}; font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span style="background: ${tagBg}; color: ${headText}; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 0.8rem;">CÂU ${globalIdx} / ${total}</span>
+                <span style="opacity:0.3; margin: 0 2px;">|</span>
+                <span style="opacity:0.9;">${source}</span>
+                ${levelHtml}
+                ${dlBadge}
+            </span>
+            <button class="library-modal-close" title="Đóng cửa sổ (Esc)" style="color: ${closeBtnColor}; border: 1px solid ${closeBtnBorder}; background: transparent; padding: 5px 8px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: all 0.15s;" onclick="window.libraryManager.closeModal(this.closest('.library-modal-overlay'))">
+                <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor; display: block;">
+                    <path d="M5.002 21h14c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2h-14c-1.103 0-2 .897-2 2v6.001H10V7l6 5-6 5v-3.999H3.002V19c0 1.103.897 2 2 2"/>
+                </svg>
+            </button>
+        `;
+
+        const bodyHtml = `
+            <div style="font-size: 1.05rem; line-height: 1.75;">${processedContent}</div>
+            ${optionsHtml}
+            ${solHtml}
+        `;
+
+        const footerHtml = `
+            <div style="display:flex; align-items:center; gap: 8px; flex: 1;">
+                <button style="background:transparent; border:none; color:#ea580c; cursor:pointer; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;" onmouseover="this.style.background='rgba(234, 88, 12, 0.1)'; this.style.color='#c2410c';" onmouseout="this.style.background='transparent'; this.style.color='#ea580c';" onclick="if(window.feedbackManager) window.feedbackManager.openReportModal('${qId}')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    Báo cáo lỗi
+                </button>
+                <button class="admin-only" style="background:transparent; border:none; color:var(--nt-text, #37352f); cursor:pointer; font-size:13px; font-weight:600; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;" onmouseover="this.style.background='var(--nt-hover, rgba(55,53,47,0.08))'; this.style.color='#000'" onmouseout="this.style.background='transparent'; this.style.color='var(--nt-text, #37352f)'" onclick="window.libraryManager.closeModal(document.querySelector('.library-modal-overlay')); window.questionBank.openCodeEditor('${qId}')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    Sửa code
+                </button>
+            </div>
+            
+            <div style="display:flex; gap: 8px; justify-content: center; flex: 1;">
+                <button id="lib-modal-prev-btn" style="background:transparent; border:none; color:#787774; cursor:${prevId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; ${!prevId ? 'opacity:0.4;' : ''}" onmouseover="${prevId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${prevId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${prevId ? `window.libraryManager.openDetail('${prevId}')` : ''}" ${!prevId ? 'disabled' : ''}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    Trước
+                </button>
+                <button id="lib-modal-next-btn" style="background:transparent; border:none; color:#787774; cursor:${nextId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; ${!nextId ? 'opacity:0.4;' : ''}" onmouseover="${nextId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${nextId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${nextId ? `window.libraryManager.openDetail('${nextId}')` : ''}" ${!nextId ? 'disabled' : ''}>
+                    Sau
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+            
+            <div style="display:flex; justify-content: flex-end; flex: 1;">
+                <button class="library-btn-primary" id="lib-modal-toggle-btn" style="flex-shrink: 0; display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:6px 12px; border-radius:6px;"
+                        onclick="window.libraryManager.toggleSelectFromModal('${qId}', this)">
+                    ${isSelected ? 
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Bỏ chọn' : 
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Chọn câu'}
+                </button>
+            </div>
+        `;
+
+        // Check if modal overlay is already mounted in DOM (switching questions)
+        let overlay = document.querySelector('.library-modal-overlay:not(.closing)');
+        if (overlay) {
+            // Update in-place to avoid flashing/pop-in animations
+            const headerEl = overlay.querySelector('.library-modal-header');
+            if (headerEl) {
+                headerEl.style.background = headBg;
+                headerEl.style.color = headText;
+                headerEl.style.borderBottom = `1px solid ${headBorder}`;
+                headerEl.innerHTML = headerHtml;
+            }
+            const bodyEl = overlay.querySelector('.library-modal-body');
+            if (bodyEl) {
+                bodyEl.scrollTop = 0;
+                bodyEl.innerHTML = bodyHtml;
+                if (window.MathJax) window.MathJax.typesetPromise([bodyEl]).catch(console.error);
+            }
+            const footerEl = overlay.querySelector('.library-modal-footer');
+            if (footerEl) {
+                footerEl.innerHTML = footerHtml;
+            }
+            return;
+        }
+
+        // Fresh open: create modal overlay
+        overlay = document.createElement('div');
         overlay.className = 'library-modal-overlay the-gioi-so-tra-cuu';
         
         if (window.questionBank && typeof window.questionBank.getThemeColors === 'function') {
@@ -842,41 +1287,55 @@ class LibraryManager {
                 overlay.style.setProperty('--vai-do', th.grad2 || th.grad1);
             }
         }
-        
-        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+        overlay.onclick = (e) => { if (e.target === overlay) this.closeModal(overlay); };
 
         overlay.innerHTML = `
         <div class="library-modal-content">
-            <div class="library-modal-header">
-                <span>${shortTitle}</span>
-                <button class="library-modal-close" onclick="this.closest('.library-modal-overlay').remove()">ĐÓNG</button>
+            <div class="library-modal-header" style="background: ${headBg}; color: ${headText}; border-bottom: 1px solid ${headBorder}; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px;">
+                ${headerHtml}
             </div>
             <div class="library-modal-body">
-                <div style="font-size: 1.05rem; line-height: 1.75;">${processedContent}</div>
-                ${optionsHtml}
-                ${solHtml}
+                ${bodyHtml}
             </div>
-            <div class="library-modal-footer">
-                <div style="display:flex; align-items:center; gap: 16px;">
-                    <button style="background:transparent; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem; letter-spacing: 0.08em; padding:0;">Báo cáo lỗi</button>
-                    <button style="background:transparent; border:none; color:#14b8a6; cursor:pointer; font-size:0.85rem; font-weight:700; padding:0; display:flex; align-items:center; gap:4px; transition:color 0.2s;" onmouseover="this.style.color='#0d9488'" onmouseout="this.style.color='#14b8a6'" onclick="document.querySelector('.library-modal-overlay').remove(); window.libraryManager.jumpToQuestionInBank('${qId}')">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                        Sửa code
-                    </button>
-                </div>
-                <div style="display:flex; gap: 28px; color: #6b7280; font-size: 0.9rem;">
-                    <button style="background:transparent; border:none; color:inherit; cursor:pointer; ${!prevId ? 'opacity:0.35;' : ''}" onclick="${prevId ? `document.querySelector('.library-modal-overlay').remove(); window.libraryManager.openDetail('${prevId}')` : ''}" ${!prevId ? 'disabled' : ''}>&larr; trước</button>
-                    <button style="background:transparent; border:none; color:inherit; cursor:pointer; ${!nextId ? 'opacity:0.35;' : ''}" onclick="${nextId ? `document.querySelector('.library-modal-overlay').remove(); window.libraryManager.openDetail('${nextId}')` : ''}" ${!nextId ? 'disabled' : ''}>sau &rarr;</button>
-                </div>
-                <button class="library-btn-primary" id="lib-modal-toggle-btn" style="flex-shrink: 0;"
-                        onclick="window.libraryManager.toggleSelectFromModal('${qId}', this)">
-                    ${isSelected ? 'Bỏ chọn câu này' : 'Chọn câu'}
-                </button>
+            <div class="library-modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px;">
+                ${footerHtml}
             </div>
         </div>`;
 
         document.body.appendChild(overlay);
         if (window.MathJax) window.MathJax.typesetPromise([overlay]).catch(console.error);
+
+        // Keyboard navigation (ArrowLeft: Previous, ArrowRight: Next, Escape: Close)
+        if (!this._libKeyNavAttached) {
+            this._libKeyNavAttached = true;
+            window.addEventListener('keydown', (e) => {
+                const activeOverlay = document.querySelector('.library-modal-overlay:not(.closing)');
+                if (!activeOverlay) return;
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+                if (e.key === 'Escape') {
+                    this.closeModal(activeOverlay);
+                } else if (e.key === 'ArrowLeft') {
+                    const prevBtn = activeOverlay.querySelector('#lib-modal-prev-btn:not([disabled])');
+                    if (prevBtn) prevBtn.click();
+                } else if (e.key === 'ArrowRight') {
+                    const nextBtn = activeOverlay.querySelector('#lib-modal-next-btn:not([disabled])');
+                    if (nextBtn) nextBtn.click();
+                }
+            });
+        }
+    }
+
+    closeModal(overlay) {
+        if (!overlay) overlay = document.querySelector('.library-modal-overlay');
+        if (!overlay || overlay.classList.contains('closing')) return;
+        overlay.classList.add('closing');
+        setTimeout(() => {
+            if (overlay && overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+        }, 175);
     }
 
     toggleSelectFromModal(qId, btnEl) {
@@ -2305,6 +2764,11 @@ class LibraryManager {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+
+        // Record download history for downloaded questions
+        if (config && Array.isArray(config.questionIds) && config.questionIds.length > 0) {
+            this.recordDownload(config.questionIds);
+        }
     }
 }
 

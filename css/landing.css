@@ -296,6 +296,29 @@ body {
 .nt-btn:hover {
     background: rgba(55,53,47,0.08);
 }
+.nt-btn.nt-btn-primary {
+    background: #2383e2;
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.nt-btn.nt-btn-primary:hover {
+    background: #1e75c9;
+}
+.nt-btn.nt-btn-primary svg {
+    color: #ffffff;
+}
+.nt-btn.nt-btn-green {
+    background: #ffffff;
+    border: 1px solid rgba(55,53,47,0.16);
+    color: #37352f;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+.nt-btn.nt-btn-green:hover {
+    background: rgba(55,53,47,0.03);
+}
+.nt-btn.nt-btn-green svg {
+    color: #059669;
+}
 .nt-btn svg {
     color: var(--nt-text-muted);
 }
@@ -444,16 +467,20 @@ body {
 
 .nt-page-body {
     width: 100%;
-    max-width: 900px !important;
-    margin: 0 auto;
-    padding: 0 96px !important; /* Notion default padding */
+    max-width: 1180px !important;
+    margin: 0 auto !important;
+    padding: 0 96px !important; /* Notion default breathing room */
+    box-sizing: border-box !important;
     position: relative;
-    transition: font-size 0.2s, max-width 0.2s;
+    transition: font-size 0.2s, max-width 0.2s, padding 0.2s;
 }
 
 /* Full Width */
 .nt-page.full-width .nt-page-body {
-    max-width: 100% !important;
+    max-width: 96vw !important;
+    padding-left: 64px !important;
+    padding-right: 64px !important;
+    margin: 0 auto !important;
 }
 
 /* Page Icon */

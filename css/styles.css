@@ -190,7 +190,6 @@ body.light-mode .math-float-symbol {
 /* Z-index layers */
 .app-header,
 .app-main-viewport,
-.toast-container,
 .modal-backdrop {
     position: relative;
     z-index: 1;
@@ -231,17 +230,31 @@ input, textarea, select {
     font-weight: 800;
 }
 
-/* ===== CUSTOM SCROLLBAR ===== */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+/* ===== NOTION MINIMALIST SCROLLBAR ===== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
 ::-webkit-scrollbar-track {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(var(--accent-violet), var(--accent-teal));
-    border-radius: 99px;
+    background: rgba(55, 53, 47, 0.16);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background 0.15s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-violet);
+    background: rgba(55, 53, 47, 0.35);
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(55, 53, 47, 0.18) transparent;
 }
 
 /* ==========================================================================
@@ -716,6 +729,20 @@ body:not(.light-mode) .nav-tab-effect:hover:not(.active) {
     display: block;
     opacity: 1;
     transform: translateY(0);
+}
+
+/* Feedback dashboard is a full-screen standalone panel */
+#view-feedback.active {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 500;
+    background: var(--bg-root, #f8fafc);
+    transform: none;
 }
 
 /* ==========================================================================
@@ -1724,53 +1751,207 @@ input:checked + .slider:before {
 }
 
 /* ==========================================================================
-   TOAST NOTIFICATIONS — PREMIUM SLIDE-IN
+   TOAST NOTIFICATIONS — NOTION STYLE (LIGHT & DARK MODE)
    ========================================================================== */
 .toast-container {
     position: fixed;
-    bottom: 32px;
-    right: 32px;
-    z-index: 9999;
+    bottom: 24px;
+    right: 24px;
+    z-index: 100000;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    pointer-events: none;
+    max-width: 440px;
 }
 
 .toast {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--accent-teal);
-    padding: 14px 22px;
-    border-radius: var(--border-radius-sm);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 20px var(--accent-teal-glow);
+    pointer-events: auto;
+    background: #ffffff;
+    color: #37352f;
+    border: 1px solid rgba(55, 53, 47, 0.12);
+    border-radius: 8px;
+    padding: 10px 14px;
+    box-shadow: 0 1px 3px rgba(15, 15, 15, 0.08), 0 6px 20px rgba(15, 15, 15, 0.12);
     display: flex;
     align-items: center;
-    gap: 12px;
-    animation: toastSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    min-width: 280px;
-    max-width: 380px;
-    backdrop-filter: blur(16px);
+    gap: 10px;
+    min-width: 260px;
+    max-width: 420px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.4;
     position: relative;
     overflow: hidden;
+    animation: notionToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease, box-shadow 0.2s ease;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-sizing: border-box;
 }
 
-.toast::after {
-    content: '';
+/* Dark Mode Notion Toast */
+body.dark-mode .toast,
+body:not(.light-mode) .toast {
+    background: rgba(37, 37, 37, 0.96);
+    color: #ebebeb;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+body.light-mode .toast {
+    background: rgba(255, 255, 255, 0.98);
+    color: #37352f;
+    border-color: rgba(55, 53, 47, 0.12);
+    box-shadow: 0 1px 3px rgba(15, 15, 15, 0.08), 0 6px 20px rgba(15, 15, 15, 0.12);
+}
+
+.toast:hover {
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25);
+}
+
+/* Toast Icon Wrapper (Notion minimal square) */
+.toast-icon-wrap {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13.5px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+/* Status variants for Icon Wrapper */
+.toast-icon-wrap.toast-success {
+    background: rgba(34, 197, 94, 0.12);
+    color: #16a34a;
+}
+body.dark-mode .toast-icon-wrap.toast-success,
+body:not(.light-mode) .toast-icon-wrap.toast-success {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+}
+
+.toast-icon-wrap.toast-error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #dc2626;
+}
+body.dark-mode .toast-icon-wrap.toast-error,
+body:not(.light-mode) .toast-icon-wrap.toast-error {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+}
+
+.toast-icon-wrap.toast-warning {
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+}
+body.dark-mode .toast-icon-wrap.toast-warning,
+body:not(.light-mode) .toast-icon-wrap.toast-warning {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+}
+
+.toast-icon-wrap.toast-delete {
+    background: rgba(244, 63, 94, 0.12);
+    color: #e11d48;
+}
+body.dark-mode .toast-icon-wrap.toast-delete,
+body:not(.light-mode) .toast-icon-wrap.toast-delete {
+    background: rgba(244, 63, 94, 0.18);
+    color: #fb7185;
+}
+
+.toast-icon-wrap.toast-info,
+.toast-icon-wrap.toast-custom {
+    background: rgba(55, 53, 47, 0.08);
+    color: #475569;
+}
+body.dark-mode .toast-icon-wrap.toast-info,
+body.dark-mode .toast-icon-wrap.toast-custom,
+body:not(.light-mode) .toast-icon-wrap.toast-info,
+body:not(.light-mode) .toast-icon-wrap.toast-custom {
+    background: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+/* Toast Content Text */
+.toast-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.toast-text {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    word-break: break-word;
+    color: inherit;
+}
+
+/* Toast Close Button */
+.toast-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.4;
+    padding: 3px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+    margin-left: 2px;
+}
+.toast-close-btn:hover {
+    opacity: 1;
+    background: rgba(55, 53, 47, 0.08);
+}
+body.dark-mode .toast-close-btn:hover,
+body:not(.light-mode) .toast-close-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Notion Minimal Progress Bar */
+.toast-progress-bar {
     position: absolute;
-    bottom: 0; left: 0;
-    height: 3px;
-    background: var(--gradient-hero);
-    animation: toastProgress 3s linear forwards;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: 100%;
+    background: currentColor;
+    opacity: 0.25;
+    animation: notionToastProgress linear forwards;
+    transform-origin: left;
 }
 
-@keyframes toastProgress {
-    0%   { width: 100%; }
-    100% { width: 0%; }
+.toast-progress-bar.prog-success { background: #22c55e; opacity: 0.45; }
+.toast-progress-bar.prog-error { background: #ef4444; opacity: 0.45; }
+.toast-progress-bar.prog-warning { background: #f59e0b; opacity: 0.45; }
+.toast-progress-bar.prog-delete { background: #f43f5e; opacity: 0.45; }
+.toast-progress-bar.prog-info { background: #64748b; opacity: 0.3; }
+
+@keyframes notionToastProgress {
+    0% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
 }
 
-@keyframes toastSlideIn {
-    from { transform: translateX(120%); opacity: 0; }
-    to   { transform: translateX(0);    opacity: 1; }
+@keyframes notionToastIn {
+    0% {
+        transform: translateY(14px) scale(0.96);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
 }
 
 /* ==========================================================================

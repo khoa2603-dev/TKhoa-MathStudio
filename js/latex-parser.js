@@ -147,6 +147,10 @@ class LaTeXParser {
         const lgiaiMatch = processed.match(/\\begin\{(?:lgiai|loigiai|solution)\}([\s\S]*?)\\end\{(?:lgiai|loigiai|solution)\}/i);
         if (lgiaiMatch) {
             solutionText = lgiaiMatch[1].trim();
+            // Remove placeholder 'lgiai' or 'loigiai' text
+            if (/^(?:lgiai|loigiai)\s*$/i.test(solutionText)) {
+                solutionText = "";
+            }
             // Remove \chotTN and \chotDS from solution to avoid duplication on export
             solutionText = solutionText.replace(/\\chotTN\s*\{[A-D]\}/gi, '').replace(/\\chotDS\s*\{[^}]+\}\s*\{[^}]+\}\s*\{[^}]+\}\s*\{[^}]+\}/gi, '').trim();
         }

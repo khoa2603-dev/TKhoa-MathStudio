@@ -82,8 +82,11 @@ class StorageManager {
         }
 
         if (!ex || ex.length === 0) {
-            console.log("[StorageManager] Seeding default 2025 Mathematics Exam Documents...");
-            this.seedSampleExams();
+            this.examsCache = [];
+            this.examsLoaded = true;
+            if (window.app && typeof window.app.renderVaultGrid === 'function') {
+                window.app.renderVaultGrid();
+            }
             return;
         }
 
@@ -130,8 +133,15 @@ class StorageManager {
             }
             let modified = false;
             list.forEach((ex, i) => {
+                // Ensure title exists
+                if (!ex.title && ex.name) {
+                    ex.title = ex.name;
+                    modified = true;
+                }
+
+                // Ensure grade exists and is normalized
                 if (!ex.grade || ex.grade.includes("Khối") || ex.grade.includes("Lớp")) {
-                    const str = ((ex.grade || '') + ' ' + ex.title + ' ' + (ex.tags || []).join(' ')).toLowerCase();
+                    const str = ((ex.grade || '') + ' ' + (ex.title || '') + ' ' + (ex.tags || []).join(' ')).toLowerCase();
                     if (str.includes(" 9") || str.includes("lớp 9") || str.includes("khối 9") || str.includes("thcs") || str.includes("vào 10")) {
                         ex.grade = "Toán 9";
                     } else if (str.includes("10") || str.includes("lớp 10") || str.includes("khối 10")) {
@@ -143,15 +153,22 @@ class StorageManager {
                     }
                     modified = true;
                 }
+
+                // Ensure parts exist if questions array is present
+                if ((!ex.part1 || ex.part1.length === 0) && Array.isArray(ex.questions) && ex.questions.length > 0) {
+                    ex.part1 = ex.questions.filter(q => q.type === 'MCQ' || q.type === 'TN');
+                    ex.part2 = ex.questions.filter(q => q.type === 'TABULAR' || q.type === 'TF' || q.type === 'D/S');
+                    ex.part3 = ex.questions.filter(q => q.type === 'SHORT' || q.type === 'TLN');
+                    ex.part4 = ex.questions.filter(q => q.type === 'ESSAY' || q.type === 'TL');
+                    ex.totalQuestions = ex.questions.length;
+                    modified = true;
+                }
                 
-                // Trình dọn dẹp (Migration) các bộ đệm mã LaTeX sử dụng template cũ chưa tối ưu
+                // Đồng bộ và giữ nguyên dữ liệu mã gốc rawLatex
                 ['part1', 'part2', 'part3', 'part4'].forEach(p => {
                     if (ex[p] && Array.isArray(ex[p])) {
                         ex[p].forEach(q => {
-                            if (q.rawLatex && (q.rawLatex.includes('\\begin{ex}') || q.rawLatex.includes('\\begin{tabular}') || q.rawLatex.includes('\\choice') || q.rawLatex.includes('\\shortans'))) {
-                                delete q.rawLatex;
-                                modified = true;
-                            } else if (q.rawLatex && window.questionBank && typeof window.questionBank.parseRawQuestionCode === 'function') {
+                            if (q.rawLatex && window.questionBank && typeof window.questionBank.parseRawQuestionCode === 'function') {
                                 const parsed = window.questionBank.parseRawQuestionCode(q.rawLatex, q);
                                 if (parsed && parsed.correctValue !== undefined && q.correctValue !== parsed.correctValue) {
                                     q.correctValue = parsed.correctValue;
@@ -515,10 +532,14 @@ class StorageManager {
 
         // Get PDFs from IndexedDB using pdfRegistry
         data.indexedDB_pdfs = {};
-        for (const pdfKey in this.pdfRegistry) {
-            const pdfData = await this.idbGet(pdfKey);
-            if (pdfData) {
-                data.indexedDB_pdfs[pdfKey] = pdfData;
+        const includePDFs = window.confirm("Bạn có muốn đính kèm luôn cả CÁC TỆP PDF của 56 đề vào bản sao lưu không?\n\n- [OK/Yes]: Có (Tệp sẽ RẤT NẶNG, có thể lên tới hàng trăm MB).\n- [Cancel/No]: Không, chỉ cần cấu trúc đề, mã nguồn TeX và ngân hàng câu (Tệp sẽ nhẹ và tải nhanh).");
+        
+        if (includePDFs) {
+            for (const pdfKey in this.pdfRegistry) {
+                const pdfData = await this.idbGet(pdfKey);
+                if (pdfData) {
+                    data.indexedDB_pdfs[pdfKey] = pdfData;
+                }
             }
         }
 
