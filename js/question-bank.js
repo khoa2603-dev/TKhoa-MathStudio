@@ -1146,6 +1146,25 @@ class QuestionBankManager {
                         console.log("Cleanup removed " + (originalLen - list.length) + " unwanted pending questions.");
                     }
                     // --- END CLEANUP SCRIPT ---
+
+                    // --- CLEANUP MOCK EXAM QUESTIONS ---
+                    const MOCK_EXAM_IDS = new Set([
+                        "doc_khoa_2026_01", "doc_khoa_2026_02", "doc_khoa_2026_03", "doc_khoa_2026_04",
+                        "doc_khoa_2026_05", "doc_khoa_2026_06", "doc_khoa_2026_07", "doc_khoa_2026_08",
+                        "doc_khoa_2026_09", "doc_khoa_2026_10"
+                    ]);
+                    const beforeMockLen = list.length;
+                    list = list.filter(q => {
+                        if (!q) return false;
+                        if (MOCK_EXAM_IDS.has(q.sourceExamId)) return false;
+                        if (typeof q.sourceExamId === 'string' && q.sourceExamId.startsWith("doc_khoa_2026_")) return false;
+                        return true;
+                    });
+                    if (list.length !== beforeMockLen) {
+                        this.saveAllQuestions(list);
+                        console.log("[QuestionBank] Removed " + (beforeMockLen - list.length) + " mock exam questions.");
+                    }
+                    // --- END CLEANUP MOCK EXAM QUESTIONS ---
                 }
             }
         } catch (e) { }
@@ -1877,6 +1896,7 @@ class QuestionBankManager {
                 const newQ = {
                     id: `sync_${Date.now()}_${Math.floor(Math.random() * 90000 + 10000)}_${idx}`,
                     sourceExamId: sourceId,
+                    manualCategory: examObj.manualCategory ? JSON.parse(JSON.stringify(examObj.manualCategory)) : null,
                     grade: classification.grade,
                     chapter: classification.chapter,
                     lesson: classification.lesson,

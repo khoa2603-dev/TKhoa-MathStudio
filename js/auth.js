@@ -1,6 +1,76 @@
 // js/auth.js
 // MathStudio Firebase Authentication & User Management
 
+// ===========================================================================
+// MA TRẬN CÁC GÓI NỘI DUNG (CONTENT PACKAGES MATRIX)
+// Dùng để Boss cấp quyền truy cập đề cho từng tài khoản User
+// ===========================================================================
+const CONTENT_PACKAGES = {
+    // -----------------------------------------------------------------------
+    // TRỤC 1: ĐỀ THI THỬ TN THPT (Theo Niên khoá × Nguồn)
+    // -----------------------------------------------------------------------
+    thpt: {
+        label: 'Đề Thi Thử TN THPT',
+        icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21 10h-2V4h1V2H4v2h1v6H3a1 1 0 0 0-1 1v9h20v-9a1 1 0 0 0-1-1m-7 8v-4h-4v4H7V4h10v14z"/><path d="M9 6h2v2H9zm4 0h2v2h-2zm-4 4h2v2H9zm4 0h2v2h-2z"/></svg>`,
+        color: '#9c27b0',
+        bgColor: 'rgba(156,39,176,0.08)',
+        years: [
+            { key: '2425', label: '2024 – 2025' },
+            { key: '2526', label: '2025 – 2026' },
+            { key: '2426', label: '2024 – 2026 (Combo 2 Năm)' },
+        ],
+        sources: [
+            { key: 'TRUONG', label: 'Đề Trường', desc: 'Đề do từng trường tự biên soạn' },
+            { key: 'SO',     label: 'Đề Sở',    desc: 'Đề do Sở GD&ĐT biên soạn cho tỉnh/thành phố' },
+            { key: 'COMBO', label: 'Trường & Sở (Combo)', desc: 'Gồm trọn cả đề Trường lẫn Sở của niên khoá' },
+        ],
+        // pkgId = THPT_{year}_{source}
+        makePkgId: (yearKey, sourceKey) => `THPT_${yearKey}_${sourceKey}`,
+    },
+
+    // -----------------------------------------------------------------------
+    // TRỤC 2: ĐỀ KIỂM TRA ĐỊNH KỲ (Theo Niên khoá × Kỳ × Khối lớp)
+    // -----------------------------------------------------------------------
+    kt: {
+        label: 'Đề Kiểm Tra Định Kỳ',
+        icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+        color: '#2383e2',
+        bgColor: 'rgba(35,131,226,0.08)',
+        years: [
+            { key: '2425', label: '2024 – 2025' },
+            { key: '2526', label: '2025 – 2026' },
+            { key: '2426', label: '2024 – 2026 (Combo 2 Năm)' },
+        ],
+        periods: [
+            { key: 'GK1', label: 'Giữa Kì 1' },
+            { key: 'CK1', label: 'Cuối Kì 1' },
+            { key: 'GK2', label: 'Giữa Kì 2' },
+            { key: 'CK2', label: 'Cuối Kì 2' },
+        ],
+        grades: [
+            { key: 'T10',  label: 'Toán 10' },
+            { key: 'T11',  label: 'Toán 11' },
+            { key: 'T12',  label: 'Toán 12' },
+            { key: 'ALL',  label: 'Trọn 3 lớp (10+11+12)' },
+        ],
+        // pkgId = KT_{year}_{period}_{grade}
+        makePkgId: (yearKey, periodKey, gradeKey) => `KT_${yearKey}_${periodKey}_${gradeKey}`,
+    },
+
+    // -----------------------------------------------------------------------
+    // GÓI ĐẶC BIỆT (Super VIP)
+    // -----------------------------------------------------------------------
+    vip: {
+        label: 'Gói Đặc Biệt',
+        icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+        color: '#e67e22',
+        bgColor: 'rgba(230,126,34,0.08)',
+        packages: [
+            { key: 'SUPER_VIP_ALL', label: 'Toàn quyền — Mọi đề mọi năm', desc: 'Truy cập không giới hạn toàn bộ kho đề thi' },
+        ],
+    },
+};
+
 const firebaseConfig = {
   apiKey: "AIzaSyB9SX7FAyVWbbDv0Hq2jyMWBijDqWnGTTQ",
   authDomain: "tkhoa-s-mathstudio.firebaseapp.com",
@@ -22,6 +92,7 @@ window.db = db;
 
 class AuthManager {
     constructor() {
+        window.authManager = this;
         this.currentUser = null;
         this.userRole = 'user'; // 'user' or 'admin'
         this.isLoginMode = true;
@@ -33,6 +104,10 @@ class AuthManager {
         this.authContainer = document.getElementById('auth-container');
         this.appContainer = document.getElementById('app-container');
         this.title = document.getElementById('auth-title');
+        this.subtitle = document.getElementById('auth-subtitle');
+        this.extraRow = document.querySelector('.auth-extra-row');
+        this.divider = document.querySelector('.auth-divider');
+        this.socialRow = document.querySelector('.auth-social-row');
         this.emailInput = document.getElementById('auth-email');
         this.passwordInput = document.getElementById('auth-password');
         this.submitBtn = document.getElementById('btn-auth-submit');
@@ -56,42 +131,69 @@ class AuthManager {
         
         if (!this.authContainer) return;
 
-        this.switchBtn.addEventListener('click', () => {
-            this.isLoginMode = !this.isLoginMode;
-            this.updateUI();
-        });
+        if (this.switchBtn) {
+            this.switchBtn.addEventListener('click', () => {
+                this.isLoginMode = !this.isLoginMode;
+                this.updateUI();
+            });
+        }
 
-        this.submitBtn.addEventListener('click', () => this.handleSubmit());
+        if (this.submitBtn) {
+            this.submitBtn.addEventListener('click', () => this.handleSubmit());
+        }
         if (this.googleBtn) {
             this.googleBtn.addEventListener('click', () => this.handleGoogleSignIn());
         }
         this.updateUI();
     }
 
-    updateUI() {
-        this.errorMsg.style.display = 'none';
-        
-        const subtitle = document.getElementById('auth-subtitle');
+    updateSubmitBtnText() {
+        if (!this.submitBtn) return;
+        delete this.submitBtn.dataset.lbl;
         if (this.isLoginMode) {
-            this.title.innerText = "HaHa";
-            if(subtitle) subtitle.innerText = "Chào mừng bạn đến với TKhoa MathStudio";
-            this.submitBtn.innerText = "Đăng Nhập";
-            this.switchText.innerText = "Chưa có tài khoản?";
-            this.switchBtn.innerText = "Đăng ký ngay";
-            if (this.googleText) this.googleText.innerText = "Google";
-            
-            if(this.registerOnlyElements) this.registerOnlyElements.forEach(el => el.style.display = 'none');
-            if(this.pwdGrid) this.pwdGrid.style.gridTemplateColumns = '1fr';
+            this.submitBtn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                Vào Bàn Làm Việc
+            `;
         } else {
-            this.title.innerText = "Tạo Tài Khoản";
-            if(subtitle) subtitle.innerText = "Tham gia cùng HaHa & Web Toán V2";
-            this.submitBtn.innerText = "Đăng Ký Tài Khoản";
-            this.switchText.innerText = "Đã có tài khoản?";
-            this.switchBtn.innerText = "Đăng nhập ngay";
+            this.submitBtn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                Đăng Ký Tài Khoản
+            `;
+        }
+    }
+
+    updateUI() {
+        if (this.errorMsg) this.errorMsg.style.display = 'none';
+        const card = document.getElementById('auth-card-inner');
+        this.updateSubmitBtnText();
+        
+        if (this.isLoginMode) {
+            if (card) card.classList.remove('is-register');
+            if (this.title) this.title.innerText = "Đăng Nhập";
+            if (this.subtitle) this.subtitle.innerText = "Chào mừng bạn đến với TKhoa MathStudio";
+            if (this.switchText) this.switchText.innerText = "Chưa có tài khoản?";
+            if (this.switchBtn) this.switchBtn.innerText = "Đăng ký ngay";
             if (this.googleText) this.googleText.innerText = "Google";
+            if (this.extraRow) this.extraRow.style.display = 'flex';
+            if (this.divider) this.divider.style.display = 'flex';
+            if (this.socialRow) this.socialRow.style.display = 'grid';
             
-            if(this.registerOnlyElements) this.registerOnlyElements.forEach(el => el.style.display = '');
-            if(this.pwdGrid) this.pwdGrid.style.gridTemplateColumns = window.innerWidth < 600 ? '1fr' : '1fr 1fr';
+            if (this.registerOnlyElements) this.registerOnlyElements.forEach(el => el.style.display = 'none');
+            if (this.pwdGrid) this.pwdGrid.style.gridTemplateColumns = '1fr';
+        } else {
+            if (card) card.classList.add('is-register');
+            if (this.title) this.title.innerText = "Tạo Tài Khoản";
+            if (this.subtitle) this.subtitle.innerText = "Điền thông tin học sinh để tạo tài khoản MathStudio";
+            if (this.switchText) this.switchText.innerText = "Đã có tài khoản?";
+            if (this.switchBtn) this.switchBtn.innerText = "Đăng nhập ngay";
+            if (this.googleText) this.googleText.innerText = "Google";
+            if (this.extraRow) this.extraRow.style.display = 'none';
+            if (this.divider) this.divider.style.display = 'none';
+            if (this.socialRow) this.socialRow.style.display = 'none';
+            
+            if (this.registerOnlyElements) this.registerOnlyElements.forEach(el => el.style.display = '');
+            if (this.pwdGrid) this.pwdGrid.style.gridTemplateColumns = window.innerWidth < 560 ? '1fr' : '1fr 1fr';
         }
     }
 
@@ -179,6 +281,7 @@ class AuthManager {
                 
                 if(window.app) window.app.showToast("Đăng ký thành công! Vui lòng chờ phê duyệt.", "⏳");
                 this.isLoginMode = true;
+                if (this.submitBtn) delete this.submitBtn.dataset.lbl;
                 this.updateUI();
                 this.passwordInput.value = '';
                 this.showError("Đăng ký thành công! Tài khoản đang chờ phê duyệt.");
@@ -204,9 +307,46 @@ class AuthManager {
         } finally {
             this.isRegistering = false;
             if (typeof safetyTimeout !== 'undefined') clearTimeout(safetyTimeout);
-            this.submitBtn.style.opacity = '1';
-            this.submitBtn.disabled = false;
+            if (this.submitBtn) {
+                delete this.submitBtn.dataset.lbl;
+                this.submitBtn.style.opacity = '1';
+                this.submitBtn.disabled = false;
+                this.updateSubmitBtnText();
+            }
         }
+    }
+
+    hasAccessToExam(meta) {
+        // Chỉ duy nhất Boss mới được mở khoá toàn bộ câu hỏi không cần gói
+        if (this.userRole === 'boss') return true;
+        if (!this.currentUser) return false;
+        
+        const pkgs = (this.currentUser && this.currentUser.accessiblePackages) || this.accessiblePackages || [];
+        if (pkgs.includes('SUPER_VIP_ALL')) return true;
+
+        if (!meta) return false;
+
+        if (meta.section === 'thpt') {
+            const yearKey = (meta.year || '2024-2025').replace('2024-2025', '2425').replace('2025-2026', '2526').replace('2026-2027', '2627').replace('2024-2026', '2426');
+            const sourceKey = meta.subcat === 'Trường' ? 'TRUONG' : 'SO';
+            const pkgId = `THPT_${yearKey}_${sourceKey}`;
+            return pkgs.includes(pkgId) || 
+                   pkgs.includes(`THPT_${yearKey}_COMBO`) ||
+                   pkgs.includes(`THPT_2426_${sourceKey}`) ||
+                   pkgs.includes(`THPT_2426_COMBO`);
+        } else if (meta.section === 'kiemtra') {
+            const gradeKey = (meta.grade || 'Toán 12').replace('Toán ', 'T');
+            const perKey = (meta.period || '').includes('Giữa') ? 'GK' : 'CK';
+            const finalPerKey = perKey + ((meta.semester || '').includes('1') ? '1' : '2');
+            const yearKey = (meta.year || '2024-2025').replace('2024-2025', '2425').replace('2025-2026', '2526').replace('2026-2027', '2627').replace('2024-2026', '2426');
+            const pkgId = `KT_${yearKey}_${finalPerKey}_${gradeKey}`;
+            return pkgs.includes(pkgId) || 
+                   pkgs.includes(`KT_${yearKey}_${finalPerKey}_ALL`) ||
+                   pkgs.includes(`KT_${yearKey}_COMBO_${gradeKey}`) ||
+                   pkgs.includes(`KT_2426_${finalPerKey}_${gradeKey}`) ||
+                   pkgs.includes(`KT_2426_${finalPerKey}_ALL`);
+        }
+        return false;
     }
 
     async handleGoogleSignIn() {
@@ -328,6 +468,34 @@ class AuthManager {
                             return;
                         }
                         this.userRole = data.role || 'user';
+                        this.accessiblePackages = data.accessiblePackages || [];
+                        if (this.currentUser) {
+                            this.currentUser.accessiblePackages = this.accessiblePackages;
+                        }
+
+                        // Lắng nghe thay đổi gói quyền truy cập theo thời gian thực (Realtime sync)
+                        if (this.userDocUnsubscribe) {
+                            this.userDocUnsubscribe();
+                            this.userDocUnsubscribe = null;
+                        }
+                        this.userDocUnsubscribe = db.collection('users').doc(user.uid).onSnapshot(snapshot => {
+                            if (snapshot && snapshot.exists) {
+                                const freshData = snapshot.data();
+                                this.userRole = freshData.role || 'user';
+                                this.accessiblePackages = freshData.accessiblePackages || [];
+                                if (this.currentUser) {
+                                    this.currentUser.accessiblePackages = this.accessiblePackages;
+                                }
+                                if (window.libraryManager && typeof window.libraryManager.renderQuestions === 'function') {
+                                    window.libraryManager.renderQuestions();
+                                    if (typeof window.libraryManager.renderTypeTabs === 'function') {
+                                        window.libraryManager.renderTypeTabs();
+                                    }
+                                }
+                            }
+                        }, err => {
+                            console.warn("User doc listener error:", err);
+                        });
                         
                         if (this.authContainer && this.authContainer.style.display !== 'none') {
                             this.authContainer.style.opacity = '0';
@@ -435,7 +603,12 @@ class AuthManager {
                 }
                 
             } else {
+                if (this.userDocUnsubscribe) {
+                    this.userDocUnsubscribe();
+                    this.userDocUnsubscribe = null;
+                }
                 this.currentUser = null;
+                this.accessiblePackages = [];
                 this.userRole = 'user';
                 const loader = document.getElementById('global-loader');
                 if (window.app && window.app.hideLoading) window.app.hideLoading(); else if(loader) loader.style.display = 'none';
@@ -492,8 +665,12 @@ class AuthManager {
             userProfile.style.cursor = 'pointer';
             userProfile.style.transition = 'background 0.2s';
             
+            let avatarBg = 'linear-gradient(135deg, #94a3b8, #64748b)';
+            if (this.userRole === 'boss') avatarBg = 'linear-gradient(135deg, #a855f7, #7c3aed)';
+            else if (this.userRole === 'admin') avatarBg = 'linear-gradient(135deg, #f59e0b, #d97706)';
+
             userProfile.innerHTML = `
-                <div style="width: 24px; height: 24px; border-radius: 4px; background: var(--nt-primary, #eb3655); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px;">
+                <div style="width: 24px; height: 24px; border-radius: 4px; background: ${avatarBg}; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">
                     ${this.currentUser.email.charAt(0).toUpperCase()}
                 </div>
                 <div style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 500;">
@@ -517,10 +694,8 @@ class AuthManager {
         
         // Update Workspace Name at top left
         const workspaceNameEl = document.querySelector('.nt-workspace-name');
-        if (workspaceNameEl && this.currentUser) {
-            // Get part before @ for display
-            const displayName = this.currentUser.email.split('@')[0];
-            workspaceNameEl.innerText = displayName + "'s Workspace";
+        if (workspaceNameEl) {
+            workspaceNameEl.innerText = "TKhoa Mathstudio";
         }
         
         if (userProfile) {
@@ -552,7 +727,7 @@ class AuthManager {
                         setTimeout(() => {
                             auth.signOut().then(() => {
                                 const workspaceNameEl = document.querySelector('.nt-workspace-name');
-                                if (workspaceNameEl) workspaceNameEl.innerText = "MathStudio Workspace";
+                                if (workspaceNameEl) workspaceNameEl.innerText = "TKhoa Mathstudio";
                             });
                         }, 800);
 
@@ -707,7 +882,7 @@ class AuthManager {
             if (data.role === 'boss') {
                 roleBadge = `<span style="padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 500; background: rgba(156, 39, 176, 0.1); color: #9c27b0;">BOSS</span>`;
             } else if (data.role === 'admin') {
-                roleBadge = `<span style="padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 500; background: rgba(235, 87, 87, 0.1); color: #eb5757;">ADMIN</span>`;
+                roleBadge = `<span style="padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #fbf3db; color: #89632a; border: 1px solid #f5e4b7;">ADMIN</span>`;
             } else {
                 roleBadge = `<span style="padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 500; background: #f1f1ef; color: #787774;">USER</span>`;
             }
@@ -753,6 +928,21 @@ class AuthManager {
                 actionBtn = `<span style="color: #999; font-size: 12px; font-style: italic;">Chỉ xem</span>`;
             }
 
+            // Nút quản lý Gói đề (boss-only)
+            let pkgBtn = '';
+            if (this.userRole === 'boss') {
+                const pkgs = data.accessiblePackages || [];
+                const pkgCount = pkgs.length;
+                pkgBtn = `
+                    <button onclick="window.authManager.openPackageEditor('${data.id}')" 
+                        title="Quản lý gói truy cập đề" 
+                        style="display:inline-flex; align-items:center; gap:5px; background: ${pkgCount > 0 ? '#1a1a1a' : '#f5f5f5'}; color: ${pkgCount > 0 ? '#fff' : '#555'}; border: 1px solid ${pkgCount > 0 ? '#1a1a1a' : '#e0e0e0'}; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit; transition: all 0.15s;" 
+                        onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                        ${pkgCount > 0 ? pkgCount + ' gói' : 'Cấp gói'}
+                    </button>`;
+            }
+
             let deviceCount = data.devices ? data.devices.length : 0;
             let ipCount = data.ips ? data.ips.length : 0;
             let accessHtml = `<div style="font-size: 13px; color: #37352f; font-weight: 500;">${deviceCount} máy</div><div style="font-size: 11px; color: #999; margin-top: 2px;">${ipCount} IP</div>`;
@@ -774,8 +964,8 @@ class AuthManager {
             `;
 
             html += `
-                <tr style="border-bottom: 1px solid #f0f0f0; transition: background 0.15s; ${data.disabled ? 'opacity: 0.6;' : ''}" onmouseover="this.style.background='rgba(0,0,0,0.02)'" onmouseout="this.style.background='transparent'">
-                    <td style="padding: 12px 24px; text-decoration: ${data.disabled ? 'line-through' : 'none'};">${accountHtml}</td>
+                <tr id="user-row-${data.id}" data-uid="${data.id}" style="border-bottom: 1px solid #f0f0f0; transition: background 0.15s; ${data.disabled ? 'opacity: 0.6;' : ''}" onmouseover="this.style.background='rgba(0,0,0,0.02)'" onmouseout="this.style.background='transparent'">
+                    <td style="padding: 12px 24px; text-decoration: ${data.disabled ? 'line-through' : 'none'};"><div>${accountHtml}</div></td>
                     <td style="padding: 12px 24px;">${accessHtml}</td>
                     <td style="padding: 12px 24px; font-size: 13px; color: #787774;">${lastLoginStr}</td>
                     <td style="padding: 12px 24px;">${roleBadge}</td>
@@ -788,6 +978,18 @@ class AuthManager {
         listContainer.innerHTML = html;
     }
 
+    _refreshUserViews() {
+        const modal = document.getElementById('modal-admin-dashboard');
+        if (modal && modal.style.display !== 'none') {
+            const searchInput = document.getElementById('admin-user-search');
+            this.renderAdminUserList(searchInput ? searchInput.value.toLowerCase() : '');
+        }
+        if (typeof window.brainRenderList === 'function') {
+            const searchInput = document.getElementById('brain-search-input');
+            window.brainRenderList(searchInput ? searchInput.value.toLowerCase() : '');
+        }
+    }
+
     async approveUser(uid) {
         if (this.userRole !== 'boss') {
             alert("Bạn không có quyền thực hiện thao tác này!");
@@ -796,7 +998,12 @@ class AuthManager {
         if (confirm("Bạn có chắc muốn duyệt tài khoản này?")) {
             try {
                 await db.collection('users').doc(uid).update({ approved: true });
-                this.showAdminDashboard();
+                if (this.adminUserDocs) {
+                    const u = this.adminUserDocs.find(d => d.id === uid);
+                    if (u) u.approved = true;
+                }
+                this._refreshUserViews();
+                if (window.app) window.app.showToast("Đã duyệt tài khoản thành công!", '✓');
             } catch (e) {
                 alert("Lỗi duyệt tài khoản: " + e.message);
             }
@@ -811,7 +1018,12 @@ class AuthManager {
         if (confirm("Bạn có chắc muốn xoá (từ chối) tài khoản này? Hành động này không thể hoàn tác!")) {
             try {
                 await db.collection('users').doc(uid).delete();
-                this.showAdminDashboard();
+                if (this.adminUserDocs) {
+                    const idx = this.adminUserDocs.findIndex(d => d.id === uid);
+                    if (idx !== -1) this.adminUserDocs.splice(idx, 1);
+                }
+                this._refreshUserViews();
+                if (window.app) window.app.showToast("Đã từ chối và xoá tài khoản.", '🗑️');
             } catch (e) {
                 alert("Lỗi xoá tài khoản: " + e.message);
             }
@@ -823,22 +1035,26 @@ class AuthManager {
             alert("Bạn không có quyền thực hiện thao tác này!");
             return;
         }
-        if (uid === this.currentUser.uid) {
+        if (this.currentUser && uid === this.currentUser.uid) {
             alert("Bạn không thể tự thay đổi quyền của chính mình!");
-            // Re-render to revert the select box value visually
-            this.showAdminDashboard();
+            this._refreshUserViews();
             return;
         }
         
         if (confirm(`Bạn có chắc muốn cấp quyền ${newRole.toUpperCase()} cho user này?`)) {
             try {
                 await db.collection('users').doc(uid).update({ role: newRole });
-                this.showAdminDashboard();
+                if (this.adminUserDocs) {
+                    const u = this.adminUserDocs.find(d => d.id === uid);
+                    if (u) u.role = newRole;
+                }
+                this._refreshUserViews();
+                if (window.app) window.app.showToast(`Đã chuyển vai trò thành ${newRole.toUpperCase()}`, '🛡️');
             } catch (e) {
                 alert("Lỗi phân quyền: " + e.message);
             }
         } else {
-            this.showAdminDashboard();
+            this._refreshUserViews();
         }
     }
 
@@ -847,7 +1063,7 @@ class AuthManager {
             alert("Bạn không có quyền thực hiện thao tác này!");
             return;
         }
-        if (uid === this.currentUser.uid) {
+        if (this.currentUser && uid === this.currentUser.uid) {
             alert("Bạn không thể tự vô hiệu hoá chính mình!");
             return;
         }
@@ -856,10 +1072,301 @@ class AuthManager {
         if (confirm(`Bạn có chắc muốn ${actionStr} user này?`)) {
             try {
                 await db.collection('users').doc(uid).update({ disabled: !isCurrentlyDisabled });
-                this.showAdminDashboard();
+                if (this.adminUserDocs) {
+                    const u = this.adminUserDocs.find(d => d.id === uid);
+                    if (u) u.disabled = !isCurrentlyDisabled;
+                }
+                this._refreshUserViews();
+                if (window.app) window.app.showToast(isCurrentlyDisabled ? "Đã mở khoá tài khoản." : "Đã vô hiệu hoá tài khoản.", '🔒');
             } catch (e) {
                 alert("Lỗi cập nhật trạng thái: " + e.message);
             }
+        }
+    }
+
+    // =========================================================================
+    // PACKAGE EDITOR — Quản lý Gói Truy Cập cho từng User (Boss Only)
+    // =========================================================================
+
+    openPackageEditor(uid) {
+        if (this.userRole !== 'boss') return;
+
+        const editorRow = document.getElementById(`pkg-editor-row-${uid}`);
+        if (!editorRow) return;
+
+        // Toggle: nếu đang mở thì đóng lại
+        if (editorRow.style.display !== 'none') {
+            editorRow.style.display = 'none';
+            return;
+        }
+
+        // Đóng tất cả editor đang mở khác
+        document.querySelectorAll('[id^="pkg-editor-row-"]').forEach(r => r.style.display = 'none');
+
+        // Lấy dữ liệu user hiện tại từ cache
+        const userData = this.adminUserDocs ? this.adminUserDocs.find(d => d.id === uid) : null;
+        const currentPkgs = (userData && userData.accessiblePackages) ? userData.accessiblePackages : [];
+
+        editorRow.style.display = '';
+        const td = editorRow.querySelector('td');
+        td.innerHTML = this._buildPackageEditorHTML(uid, currentPkgs);
+    }
+
+    _buildPackageEditorHTML(uid, currentPkgs) {
+        const p = CONTENT_PACKAGES;
+        const chip = (pkgId, label, desc, color, bgColor) => {
+            const active = currentPkgs.includes(pkgId);
+            return `<button 
+                onclick="window.authManager._toggleChip(this, '${pkgId}')" 
+                title="${desc || label}" 
+                data-pkg="${pkgId}"
+                style="display:inline-flex; align-items:center; gap:4px; border:1.5px solid ${active ? color : '#ddd'}; border-radius:6px; padding:4px 9px; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; background:${active ? color : '#fff'}; color:${active ? '#fff' : '#555'}; transition:all 0.15s; white-space:nowrap;">
+                ${active ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                ${label}
+            </button>`;
+        };
+
+        // Hàm build bảng chips theo nhóm
+        const sectionHeader = (icon, label, color, bgColor) => `
+            <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px; margin-top:4px;">
+                <span style="color:${color};">${icon}</span>
+                <span style="font-size:12px; font-weight:600; color:#37352f; letter-spacing:0.03em; text-transform:uppercase;">${label}</span>
+            </div>`;
+
+        // --- Section 1: Gói VIP ---
+        let vipHtml = sectionHeader(p.vip.icon, p.vip.label, p.vip.color, p.vip.bgColor);
+        vipHtml += `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">`;
+        p.vip.packages.forEach(pkg => {
+            vipHtml += chip(pkg.key, pkg.label, pkg.desc, p.vip.color, p.vip.bgColor);
+        });
+        vipHtml += `</div>`;
+
+        // --- Section 2: Gói THPT ---
+        let thptHtml = sectionHeader(p.thpt.icon, p.thpt.label, p.thpt.color, p.thpt.bgColor);
+        thptHtml += `<div style="overflow-x:auto;">`;
+        thptHtml += `<table style="border-collapse:collapse; font-size:12px; width:100%; min-width:500px;">`;
+        // Header row
+        thptHtml += `<tr><th style="padding:5px 10px; text-align:left; color:#787774; font-weight:500; white-space:nowrap; border-bottom:1px solid #f0f0f0;">Niên khoá</th>`;
+        p.thpt.sources.forEach(src => {
+            thptHtml += `<th style="padding:5px 10px; text-align:left; color:#787774; font-weight:500; white-space:nowrap; border-bottom:1px solid #f0f0f0;">${src.label}</th>`;
+        });
+        thptHtml += `</tr>`;
+        // Data rows
+        p.thpt.years.forEach(yr => {
+            thptHtml += `<tr>`;
+            thptHtml += `<td style="padding:6px 10px; font-weight:500; color:#37352f; white-space:nowrap;">${yr.label}</td>`;
+            p.thpt.sources.forEach(src => {
+                const pkgId = p.thpt.makePkgId(yr.key, src.key);
+                thptHtml += `<td style="padding:6px 10px;">${chip(pkgId, pkgId.replace('THPT_','').replace(yr.key+'_',''), src.desc, p.thpt.color, p.thpt.bgColor)}</td>`;
+            });
+            thptHtml += `</tr>`;
+        });
+        thptHtml += `</table></div>`;
+
+        // --- Section 3: Gói Kiểm Tra Định Kỳ ---
+        let ktHtml = sectionHeader(p.kt.icon, p.kt.label, p.kt.color, p.kt.bgColor);
+        p.kt.years.forEach(yr => {
+            ktHtml += `<div style="margin-bottom:12px;">`;
+            ktHtml += `<div style="font-size:11px; font-weight:600; color:#787774; letter-spacing:0.05em; margin-bottom:6px; padding-left:2px;">${yr.label}</div>`;
+            ktHtml += `<div style="overflow-x:auto;">`;
+            ktHtml += `<table style="border-collapse:collapse; font-size:12px; width:100%; min-width:520px;">`;
+            // Header
+            ktHtml += `<tr><th style="padding:4px 8px; color:#aaa; font-weight:500; text-align:left; white-space:nowrap; border-bottom:1px solid #f0f0f0; min-width:90px;">Kỳ / Lớp</th>`;
+            p.kt.grades.forEach(g => {
+                ktHtml += `<th style="padding:4px 8px; color:#aaa; font-weight:500; text-align:left; white-space:nowrap; border-bottom:1px solid #f0f0f0;">${g.label}</th>`;
+            });
+            ktHtml += `</tr>`;
+            // Rows per period
+            p.kt.periods.forEach(per => {
+                ktHtml += `<tr>`;
+                ktHtml += `<td style="padding:5px 8px; font-weight:500; color:#37352f; white-space:nowrap;">${per.label}</td>`;
+                p.kt.grades.forEach(g => {
+                    const pkgId = p.kt.makePkgId(yr.key, per.key, g.key);
+                    const isCombo = g.key === 'ALL';
+                    ktHtml += `<td style="padding:5px 8px; ${isCombo ? 'border-left:2px solid #e8e8e8;' : ''}">${chip(pkgId, isCombo ? 'Trọn 3 lớp' : g.label, `${per.label} · ${g.label} · ${yr.label}`, isCombo ? '#555' : p.kt.color, p.kt.bgColor)}</td>`;
+                });
+                ktHtml += `</tr>`;
+            });
+            ktHtml += `</table></div>`;
+            ktHtml += `</div>`;
+        });
+
+        return `
+        <div id="pkg-editor-${uid}" style="padding:18px 24px 20px; border-top:2px solid #f0f0f0; border-bottom:2px solid #f0f0f0;">
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#37352f" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                    <span style="font-size:13px; font-weight:600; color:#37352f;">Quản lý Gói Truy Cập</span>
+                    <span style="font-size:11px; color:#aaa; font-style:italic;">· Click vào gói để bật/tắt</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button onclick="window.authManager._selectAllPkgs('${uid}')" style="padding:5px 10px; border:1px solid #ddd; border-radius:5px; background:#fff; font-size:12px; cursor:pointer; font-family:inherit; color:#555;" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background='#fff'">Chọn tất cả</button>
+                    <button onclick="window.authManager._clearAllPkgs('${uid}')" style="padding:5px 10px; border:1px solid #ddd; border-radius:5px; background:#fff; font-size:12px; cursor:pointer; font-family:inherit; color:#e55;" onmouseover="this.style.background='#fff5f5'" onmouseout="this.style.background='#fff'">Xoá tất cả</button>
+                    <button onclick="window.authManager.saveUserPackages('${uid}')" style="padding:5px 14px; border:none; border-radius:5px; background:#1a1a1a; color:#fff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:5px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#1a1a1a'">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Lưu thay đổi
+                    </button>
+                    <button onclick="document.getElementById('pkg-editor-row-${uid}').style.display='none'" style="background:none; border:none; cursor:pointer; color:#aaa; padding:4px; border-radius:4px; display:flex;" onmouseover="this.style.background='#f0f0f0'" onmouseout="this.style.background='transparent'" title="Đóng">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIP Section -->
+            <div style="background:#fffbf0; border:1px solid #fce7a0; border-radius:8px; padding:12px 16px; margin-bottom:14px;">
+                ${vipHtml}
+            </div>
+
+            <!-- THPT Section -->
+            <div style="background:#fdf5ff; border:1px solid #e8d5f5; border-radius:8px; padding:12px 16px; margin-bottom:14px;">
+                ${thptHtml}
+            </div>
+
+            <!-- KT Section -->
+            <div style="background:#f0f6ff; border:1px solid #cfe0f5; border-radius:8px; padding:12px 16px;">
+                ${ktHtml}
+            </div>
+
+            <!-- Save bar footer -->
+            <div id="pkg-save-status-${uid}" style="margin-top:12px; font-size:12px; color:#aaa;"></div>
+        </div>`;
+    }
+
+    _toggleChip(btn, pkgId) {
+        const isActive = btn.style.background !== 'rgb(255, 255, 255)' && btn.style.background !== '#fff' && btn.style.background !== '';
+        // Lấy màu gốc của chip qua data-pkg prefix
+        let color = '#1a1a1a';
+        if (pkgId.startsWith('THPT_')) color = CONTENT_PACKAGES.thpt.color;
+        else if (pkgId.startsWith('KT_')) color = CONTENT_PACKAGES.kt.color;
+        else if (pkgId === 'SUPER_VIP_ALL') color = CONTENT_PACKAGES.vip.color;
+
+        const nowActive = !isActive;
+        btn.style.background = nowActive ? color : '#fff';
+        btn.style.borderColor = nowActive ? color : '#ddd';
+        btn.style.color = nowActive ? '#fff' : '#555';
+        // Toggle checkmark
+        const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+        if (nowActive && !btn.innerHTML.includes('polyline')) {
+            btn.innerHTML = checkSvg + btn.innerHTML;
+        } else if (!nowActive) {
+            btn.innerHTML = btn.innerHTML.replace(/<svg[^>]*>.*?<\/svg>/s, '');
+        }
+    }
+
+    _selectAllPkgs(uid) {
+        const editor = document.getElementById(`pkg-editor-${uid}`);
+        if (!editor) return;
+        editor.querySelectorAll('[data-pkg]').forEach(btn => {
+            // Pastikan aktif
+            const pkgId = btn.getAttribute('data-pkg');
+            let color = '#1a1a1a';
+            if (pkgId.startsWith('THPT_')) color = CONTENT_PACKAGES.thpt.color;
+            else if (pkgId.startsWith('KT_')) color = CONTENT_PACKAGES.kt.color;
+            else if (pkgId === 'SUPER_VIP_ALL') color = CONTENT_PACKAGES.vip.color;
+            const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+            if (!btn.innerHTML.includes('polyline')) btn.innerHTML = checkSvg + btn.innerHTML;
+            btn.style.background = color;
+            btn.style.borderColor = color;
+            btn.style.color = '#fff';
+        });
+    }
+
+    _clearAllPkgs(uid) {
+        const editor = document.getElementById(`pkg-editor-${uid}`);
+        if (!editor) return;
+        editor.querySelectorAll('[data-pkg]').forEach(btn => {
+            btn.innerHTML = btn.innerHTML.replace(/<svg[^>]*>.*?<\/svg>/s, '');
+            btn.style.background = '#fff';
+            btn.style.borderColor = '#ddd';
+            btn.style.color = '#555';
+        });
+    }
+
+    async saveUserPackages(uid) {
+        if (this.userRole !== 'boss') return;
+        const editor = document.getElementById(`pkg-editor-${uid}`);
+        if (!editor) return;
+
+        // Thu thập các gói đang được chọn (active)
+        const selectedPkgs = [];
+        editor.querySelectorAll('[data-pkg]').forEach(btn => {
+            // Chip active nếu có checkmark SVG bên trong
+            if (btn.innerHTML.includes('polyline')) {
+                selectedPkgs.push(btn.getAttribute('data-pkg'));
+            }
+        });
+
+        const statusEl = document.getElementById(`pkg-save-status-${uid}`);
+        if (statusEl) statusEl.innerHTML = `<span style="color:#aaa;">⏳ Đang lưu...</span>`;
+
+        try {
+            await db.collection('users').doc(uid).update({
+                accessiblePackages: selectedPkgs
+            });
+
+            // Cập nhật cache local
+            if (this.adminUserDocs) {
+                const idx = this.adminUserDocs.findIndex(d => d.id === uid);
+                if (idx !== -1) this.adminUserDocs[idx].accessiblePackages = selectedPkgs;
+            }
+            if (this.currentUser && this.currentUser.uid === uid) {
+                this.currentUser.accessiblePackages = selectedPkgs;
+                this.accessiblePackages = selectedPkgs;
+            }
+
+            if (statusEl) statusEl.innerHTML = `<span style="color:#27ae60;">✓ Đã lưu thành công — ${selectedPkgs.length} gói được cấp quyền.</span>`;
+            if (window.app) window.app.showToast(`Đã cập nhật ${selectedPkgs.length} gói đề cho tài khoản.`, '📦');
+
+            // 1. Cập nhật giao diện Bộ Não ngay lập tức (Realtime UI Update)
+            if (typeof window.brainUpdateUserRow === 'function') {
+                window.brainUpdateUserRow(uid, selectedPkgs);
+            } else {
+                const brainRow = document.getElementById(`brain-user-row-${uid}`);
+                if (brainRow) {
+                    const tds = brainRow.querySelectorAll('td');
+                    if (tds && tds.length >= 4) {
+                        const pkgCount = selectedPkgs.length;
+                        if (pkgCount === 0) {
+                            tds[2].innerHTML = `<span style="color:#b4b4b2; font-size:12px; font-style:italic;">Chưa có gói</span>`;
+                        } else {
+                            const shown = selectedPkgs.slice(0, 3);
+                            const rest = selectedPkgs.length - 3;
+                            tds[2].innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                                ${shown.map(pkg => `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f1f1ef; color:#37352f; border:1px solid #edece9;">${pkg}</span>`).join('')}
+                                ${rest > 0 ? `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f7f6f3; color:#787774; border:1px solid #edece9;">+${rest}</span>` : ''}
+                            </div>`;
+                        }
+                        const btn = tds[3].querySelector('button');
+                        if (btn) {
+                            const pkgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M22 8a.76.76 0 0 0 0-.21v-.08a.77.77 0 0 0-.07-.16.35.35 0 0 0-.05-.08l-.1-.13-.08-.06-.12-.09-9-5a1 1 0 0 0-1 0l-9 5-.09.07-.11.08a.41.41 0 0 0-.07.11.39.39 0 0 0-.08.1.59.59 0 0 0-.06.14.3.3 0 0 0 0 .1A.76.76 0 0 0 2 8v8a1 1 0 0 0 .52.87l9 5a.75.75 0 0 0 .13.06h.1a1.06 1.06 0 0 0 .5 0h.1l.14-.06 9-5A1 1 0 0 0 22 16V8zm-10 3.87L5.06 8l2.76-1.52 6.83 3.9zm0-7.72L18.94 8 16.7 9.25 9.87 5.34zM4 9.7l7 3.92v5.68l-7-3.89zm9 9.6v-5.68l3-1.68V15l2-1v-3.18l2-1.11v5.7z"/></svg>`;
+                            if (pkgCount > 0) {
+                                btn.style.cssText = 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:none; background:#2f343b; color:#ffffff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;';
+                                btn.innerHTML = `${pkgSvg} ${pkgCount} gói`;
+                            } else {
+                                btn.style.cssText = 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:1px solid #edece9; background:#ffffff; color:#37352f; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;';
+                                btn.innerHTML = `${pkgSvg} Cấp gói`;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Cập nhật lại nút "Gói đề" trên dòng user modal (nếu có)
+            const userRow = document.getElementById(`user-row-${uid}`);
+            if (userRow) {
+                const pkgBtn = userRow.querySelector('[onclick*="openPackageEditor"]');
+                if (pkgBtn) {
+                    pkgBtn.style.background = selectedPkgs.length > 0 ? '#1a1a1a' : '#f5f5f5';
+                    pkgBtn.style.color = selectedPkgs.length > 0 ? '#fff' : '#555';
+                    pkgBtn.style.borderColor = selectedPkgs.length > 0 ? '#1a1a1a' : '#e0e0e0';
+                    pkgBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg> ${selectedPkgs.length > 0 ? selectedPkgs.length + ' gói' : 'Cấp gói'}`;
+                }
+            }
+        } catch (e) {
+            console.error('saveUserPackages error:', e);
+            if (statusEl) statusEl.innerHTML = `<span style="color:#e55;">✗ Lỗi lưu dữ liệu: ${e.message}</span>`;
+            if (window.app) window.app.showToast('Lỗi khi cập nhật gói đề!', '⚠️');
         }
     }
 }

@@ -81,6 +81,41 @@ class StorageManager {
             fromLocal = true;
         }
 
+        // Clean out legacy sample / mock exams (doc_khoa_2026_*)
+        const MOCK_EXAM_IDS = new Set([
+            "doc_khoa_2026_01", "doc_khoa_2026_02", "doc_khoa_2026_03", "doc_khoa_2026_04",
+            "doc_khoa_2026_05", "doc_khoa_2026_06", "doc_khoa_2026_07", "doc_khoa_2026_08",
+            "doc_khoa_2026_09", "doc_khoa_2026_10"
+        ]);
+
+        if (Array.isArray(ex)) {
+            const beforeLen = ex.length;
+            ex = ex.filter(item => {
+                if (!item) return false;
+                if (MOCK_EXAM_IDS.has(item.id)) return false;
+                if (typeof item.id === 'string' && item.id.startsWith("doc_khoa_2026_")) return false;
+                return true;
+            });
+            if (ex.length !== beforeLen || fromLocal) {
+                await this.idbSet(this.EXAMS_KEY, ex);
+                localStorage.removeItem(this.EXAMS_KEY);
+                console.log(`[StorageManager] Đã dọn dẹp ${beforeLen - ex.length} đề mẫu mặc định.`);
+            }
+        }
+
+        // Clean up mock exam PDFs & results
+        MOCK_EXAM_IDS.forEach(id => {
+            this.clearPdf(id, 'exam');
+            this.clearPdf(id, 'solution');
+        });
+        try {
+            const results = this.getAllResults();
+            const filteredResults = results.filter(r => r && !MOCK_EXAM_IDS.has(r.examId) && (!r.examId || !r.examId.startsWith("doc_khoa_2026_")));
+            if (filteredResults.length !== results.length) {
+                localStorage.setItem(this.RESULTS_KEY, JSON.stringify(filteredResults));
+            }
+        } catch(e) {}
+
         if (!ex || ex.length === 0) {
             this.examsCache = [];
             this.examsLoaded = true;
@@ -336,175 +371,17 @@ class StorageManager {
         }
     }
 
-    clearAll() {
+    async clearAll() {
         localStorage.removeItem(this.EXAMS_KEY);
         localStorage.removeItem(this.RESULTS_KEY);
-        this.seedSampleExams();
+        this.examsCache = [];
+        try {
+            await this.idbRemove(this.EXAMS_KEY);
+        } catch(e) {}
     }
 
     seedSampleExams() {
-        const sampleExamsList = [
-            {
-                id: "doc_khoa_2026_01",
-                title: "Đề thi thử tốt nghiệp THPT 2026 môn Toán lần 3 sở GD&ĐT Sơn La",
-                status: "Đã giải",
-                createdAt: "16:40 23/05/2026",
-                tags: ["Sơn La 2026", "THPT Quốc Gia", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [
-                    {
-                        qNum: 1,
-                        type: "MCQ",
-                        content: "Cho hàm số $f(x)$ liên tục trên $\\mathbb{R}$ và $\\int_1^2 f(x) \\mathrm{\\,d}x = 5$. Tính giá trị của tích phân $I = \\int_1^2 \\left[ 2f(x) - 3x^2 \\right] \\mathrm{\\,d}x$.",
-                        options: ["$I = 3$.", "$I = -3$.", "$I = 13$.", "$I = -17$."],
-                        correct: 0,
-                        solution: "Ta có $I = 2 \\int_1^2 f(x) \\mathrm{\\,d}x - \\int_1^2 3x^2 \\mathrm{\\,d}x = 2 \\times 5 - (x^3)\\big|_1^2 = 10 - (8 - 1) = 3$."
-                    },
-                    {
-                        qNum: 2,
-                        type: "MCQ",
-                        content: "Trong không gian với hệ tọa độ Oxyz, cho hai điểm $A(1; -2; 3)$ và $B(3; 0; -1)$. Phương trình mặt cầu đường kính $AB$ là:",
-                        options: ["$(x-2)^2 + (y+1)^2 + (z-1)^2 = 6$.", "$(x-2)^2 + (y+1)^2 + (z-1)^2 = 24$.", "$(x-2)^2 + (y+1)^2 + (z-1)^2 = \\sqrt{6}$.", "$(x+2)^2 + (y-1)^2 + (z+1)^2 = 6$."],
-                        correct: 0,
-                        solution: "Tâm I của mặt cầu là trung điểm $AB \\Rightarrow I(2; -1; 1)$. Bán kính $R = \\frac{AB}{2} = \\sqrt{6}$."
-                    }
-                ],
-                part2: [
-                    {
-                        qNum: 1,
-                        type: "TABULAR",
-                        content: "<b>(Bài toán AI trong Y Khoa)</b> Một trung tâm nghiên cứu y học áp dụng Mô hình Trí Tuệ Nhân Tạo (AI) để tầm soát một loại bệnh tim mạch trên 10.000 người. Tỷ lệ mắc bệnh là $1\\%$. Khi hệ thống AI quét và cho ra chỉ thị màu Đỏ, độ chính xác trên người có bệnh là $95\\%$, tuy nhiên có $2\\%$ trường hợp người không bệnh cũng bị chỉ thị Đỏ.",
-                        statements: [
-                            { label: "a)", text: "Số người mắc bệnh thực tế trong nhóm khảo sát là 100 người.", isTrue: true },
-                            { label: "b)", text: "Số người không mang bệnh nhưng vẫn bị AI báo màu Đỏ là 198 người.", isTrue: true },
-                            { label: "c)", text: "Xác suất để một người được AI báo màu Đỏ thực sự mắc bệnh là lớn hơn $50\\%$.", isTrue: false },
-                            { label: "d)", text: "Nếu lấy ngẫu nhiên một người bị AI báo màu Đỏ, xác suất người này không mắc bệnh xấp xỉ $67{,}6\\%$.", isTrue: true }
-                        ],
-                        solution: "Người mắc bệnh: 100 người $\\Rightarrow$ a) Đúng.\nNgười không mang bệnh bị báo Đỏ: 198 người $\\Rightarrow$ b) Đúng.\nXác suất mắc bệnh khi báo Đỏ: $P \\approx 32{,}4\\% < 50\\% \\Rightarrow$ c) Sai."
-                    }
-                ],
-                part3: [
-                    {
-                        qNum: 1,
-                        type: "SHORT",
-                        content: "Bạn Bình có một khung sắt hình chữ nhật gồm 15 ô vuông như nhau. Bình muốn chọn ra 4 ô vuông để gắn cụm đèn cảm biến màu cam sao cho không có 2 ô vuông nào kề nhau theo cạnh ngang hoặc dọc. Hỏi Bình có bao nhiêu cách chọn thỏa mãn?",
-                        correctValue: "1152",
-                        solution: "Sử dụng kỹ thuật xếp vị trí tổ hợp không liên kề trên ma trận 3x5, tổng số quy mô bộ chập là 1152 cách bố trí."
-                    }
-                ],
-                part4: []
-            },
-            {
-                id: "doc_khoa_2026_02",
-                title: "Đề thi thử TN THPT 2026 môn Toán lần 2 trường chuyên Lê Khiết - Quảng Ngãi",
-                status: "Đã giải",
-                createdAt: "16:33 23/05/2026",
-                tags: ["Chuyên Lê Khiết", "Quảng Ngãi", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [
-                    {
-                        qNum: 1,
-                        type: "MCQ",
-                        content: "Cho hàm số $y = \\frac{2x - 1}{x + 1}$. Đường tiệm cận ngang của đồ thị hàm số có phương trình là:",
-                        options: ["$x = -1$.", "$y = 2$.", "$y = -1$.", "$x = 2$."],
-                        correct: 1,
-                        solution: "Tiệm cận ngang là đường thẳng $y = \\lim_{x \\to \\pm \\infty} \\frac{2x - 1}{x + 1} = 2$."
-                    }
-                ],
-                part2: [],
-                part3: []
-            },
-            {
-                id: "doc_khoa_2026_03",
-                title: "Đề thi thử TN THPT 2026 môn Toán lần 2 cụm chuyên môn số 10 - Đắk Lắk",
-                status: "Đã giải",
-                createdAt: "13:03 23/05/2026",
-                tags: ["Đắk Lắk", "Cụm số 10", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_04",
-                title: "Đề khảo sát TN THPT 2026 môn Toán trường THPT Nguyễn Du - TP HCM",
-                status: "Đã giải",
-                createdAt: "20:57 22/05/2026",
-                tags: ["THPT Nguyễn Du", "TP HCM", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_05",
-                title: "Đề khảo sát Toán 11 năm 2025 - 2026 trường THPT Cầu Giấy - Hà Nội",
-                grade: "Toán 11",
-                status: "Đã giải",
-                createdAt: "20:55 22/05/2026",
-                tags: ["Toán 11", "THPT Cầu Giấy", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_06",
-                title: "Đề thi thử học kỳ II môn Toán 11 trường THPT Văn Lang - Hà Nội",
-                grade: "Toán 11",
-                status: "Đã giải",
-                createdAt: "20:55 22/05/2026",
-                tags: ["Toán 11", "THPT Văn Lang", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_07",
-                title: "Đề khảo sát chất lượng Toán 10 năm 2025 - 2026 cụm 5 - Ninh Bình",
-                grade: "Toán 10",
-                status: "Đã giải",
-                createdAt: "10:26 22/05/2026",
-                tags: ["Toán 10", "Cụm 5 Ninh Bình", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_08",
-                title: "Đề kiểm tra giữa kỳ 1 Toán 10 trường THPT Mai Anh Tuấn - Thanh Hóa",
-                grade: "Toán 10",
-                status: "Đã giải",
-                createdAt: "10:24 22/05/2026",
-                tags: ["Toán 10", "Thanh Hóa", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_09",
-                title: "Đề thi thử vào lớp 10 năm 2026 môn Toán trường THCS Trưng Vương - Hà Nội",
-                grade: "Toán 9",
-                status: "Đã giải",
-                createdAt: "10:19 22/05/2026",
-                tags: ["Toán 9", "Thi vào 10", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            },
-            {
-                id: "doc_khoa_2026_10",
-                title: "Đề khảo sát học kỳ II Toán 9 trường THCS - THPT Newton - Hà Nội",
-                grade: "Toán 9",
-                status: "Đã giải",
-                createdAt: "10:12 22/05/2026",
-                tags: ["Toán 9", "THCS Newton", "Đã giải"],
-                totalQuestions: 22,
-                timeLimitMinutes: 90,
-                part1: [], part2: [], part3: []
-            }
-        ];
-
-        localStorage.setItem(this.EXAMS_KEY, JSON.stringify(sampleExamsList));
+        // No default sample exams - user uploads their own exams
     }
 
     async exportDatabaseToJSON() {

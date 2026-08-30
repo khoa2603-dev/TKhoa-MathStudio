@@ -23,7 +23,7 @@
 
     <!-- Custom Styles — Midnight Math Aurora -->
     <link rel="stylesheet" href="./css/styles.css?v=v29_toc_fix">
-    <link rel="stylesheet" href="./css/library.css?v=v13">
+    <link rel="stylesheet" href="./css/library.css?v=v15">
 
     <!-- MathJax 3 Configuration & SVG Engine -->
     <script>
@@ -172,22 +172,37 @@
         }
 
         .nt-sidebar .nt-nav-icon {
-            width: 20px !important;
-            height: 20px !important;
-            margin-right: 8px !important;
+            width: 22px !important;
+            height: 22px !important;
+            margin-right: 10px !important;
             flex-shrink: 0 !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            color: inherit !important;
+            color: #787774 !important;
+        }
+
+        .nt-sidebar .nt-nav-item:hover .nt-nav-icon,
+        .nt-sidebar .nt-nav-item.active .nt-nav-icon {
+            color: #37352f !important;
         }
 
         .nt-sidebar .nt-nav-icon svg {
-            width: 15px !important;
-            height: 15px !important;
+            width: 18px !important;
+            height: 18px !important;
             fill: currentColor !important;
-            stroke: currentColor !important;
+            stroke: none !important;
             color: inherit !important;
+            display: block !important;
+        }
+
+        .nt-sidebar-footer .nt-icon-btn svg {
+            width: 18px !important;
+            height: 18px !important;
+            fill: currentColor !important;
+            stroke: none !important;
+            color: inherit !important;
+            display: block !important;
         }
 
         .nt-sidebar .nt-nav-text {
@@ -589,7 +604,11 @@
                 overflow-x: hidden;
                 scrollbar-width: thin;
                 scrollbar-color: rgba(16, 185, 129, 0.3) transparent;
-                transition: opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease, box-shadow 0.35s ease;
+                transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease, box-shadow 0.35s ease;
+            }
+            .auth-bamboo-card.is-register {
+                width: 530px;
+                max-width: 94vw;
             }
             .auth-bamboo-card::-webkit-scrollbar { width: 4px; }
             .auth-bamboo-card::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.4); border-radius: 2px; }
@@ -816,14 +835,17 @@
                 display: none;
             }
             .auth-section-title {
-                font-size: 10.5px;
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 11px;
                 font-weight: 700;
-                letter-spacing: 1.5px;
-                color: #10b981;
+                letter-spacing: 1.2px;
+                color: #34d399;
                 margin-bottom: 14px;
-                margin-top: 8px;
+                margin-top: 14px;
                 text-transform: uppercase;
-                border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+                border-bottom: 1px solid rgba(52, 211, 153, 0.2);
                 padding-bottom: 6px;
             }
             #auth-switch-btn {
@@ -1214,8 +1236,11 @@
 
                         <div id="auth-error"></div>
 
-                        <!-- Registration Section Title -->
-                        <div class="auth-section-title register-only">THÔNG TIN ĐĂNG NHẬP</div>
+                        <!-- Registration Section 1: THÔNG TIN ĐĂNG NHẬP -->
+                        <div class="auth-section-title register-only">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span>THÔNG TIN ĐĂNG NHẬP</span>
+                        </div>
 
                         <!-- Email / Username Input -->
                         <div class="auth-input-group">
@@ -1226,8 +1251,8 @@
                             </div>
                         </div>
 
-                        <!-- Password Inputs -->
-                        <div style="display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px;" id="auth-pwd-grid">
+                        <!-- Password Inputs (Grid 2 cột khi đăng ký, 1 cột khi đăng nhập) -->
+                        <div style="display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px;" id="auth-pwd-grid">
                             <div id="auth-pwd-col1">
                                 <label class="auth-label">Mật khẩu</label>
                                 <div class="auth-input-wrap">
@@ -1247,50 +1272,62 @@
                             </div>
                         </div>
 
-                        <!-- Registration Extra Fields -->
+                        <!-- Registration Section 2: THÔNG TIN HỌC SINH -->
                         <div class="register-only">
-                            <div class="auth-section-title">THÔNG TIN HỌC SINH</div>
-                            <div class="auth-input-group">
-                                <label class="auth-label">Họ và tên</label>
-                                <div class="auth-input-wrap">
-                                    <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                                    <input type="text" id="auth-fullname" class="auth-input" placeholder="Nguyễn Văn A">
-                                </div>
+                            <div class="auth-section-title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <span>THÔNG TIN HỌC SINH</span>
                             </div>
-                            <div class="auth-input-group">
-                                <label class="auth-label">Số điện thoại</label>
-                                <div class="auth-input-wrap">
-                                    <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                                    <input type="tel" id="auth-phone" class="auth-input" placeholder="0912 345 678">
-                                </div>
-                            </div>
-                            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:16px;">
+
+                            <!-- Họ Tên & Số Điện Thoại (2 Cột cân đối) -->
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
                                 <div>
-                                    <label class="auth-label">Trường</label>
+                                    <label class="auth-label">Họ và tên</label>
+                                    <div class="auth-input-wrap">
+                                        <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                        <input type="text" id="auth-fullname" class="auth-input" placeholder="Nguyễn Văn A">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="auth-label">Số điện thoại</label>
+                                    <div class="auth-input-wrap">
+                                        <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                                        <input type="tel" id="auth-phone" class="auth-input" placeholder="0912 345 678">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Trường Học & Khối Lớp (2 Cột) -->
+                            <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:14px; margin-bottom:14px;">
+                                <div>
+                                    <label class="auth-label">Trường học</label>
                                     <div class="auth-input-wrap">
                                         <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                                         <input type="text" id="auth-school" class="auth-input" placeholder="THPT Chuyên...">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="auth-label">Lớp</label>
-                                    <div class="auth-input-wrap">
+                                    <label class="auth-label">Khối lớp</label>
+                                    <div class="auth-input-wrap" style="position:relative;">
                                         <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="z-index:2;"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                                        <select id="auth-class" class="auth-input" style="cursor:pointer;appearance:none;-webkit-appearance:none;">
+                                        <select id="auth-class" class="auth-input" style="cursor:pointer; appearance:none; -webkit-appearance:none; padding-right:36px;">
                                             <option value="" style="color:#000;">-- Chọn lớp --</option>
                                             <option value="12" style="color:#000;">Lớp 12</option>
                                             <option value="11" style="color:#000;">Lớp 11</option>
                                             <option value="10" style="color:#000;">Lớp 10</option>
                                         </select>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); pointer-events:none; color:rgba(0,0,0,0.4);"><path d="M6 9l6 6 6-6"/></svg>
                                     </div>
                                 </div>
                             </div>
-                            <div style="margin-bottom:24px;">
-                                <label class="auth-label">Ngày sinh</label>
-                                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-                                    <input type="number" id="auth-dob-d" class="auth-input" placeholder="Ngày" min="1" max="31" style="padding:13px 8px;text-align:center;">
-                                    <input type="number" id="auth-dob-m" class="auth-input" placeholder="Tháng" min="1" max="12" style="padding:13px 8px;text-align:center;">
-                                    <input type="number" id="auth-dob-y" class="auth-input" placeholder="Năm" min="1990" max="2020" style="padding:13px 8px;text-align:center;">
+
+                            <!-- Ngày Sinh -->
+                            <div style="margin-bottom:20px;">
+                                <label class="auth-label">Ngày sinh (Ngày / Tháng / Năm)</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:10px;">
+                                    <input type="number" id="auth-dob-d" class="auth-input" placeholder="Ngày" min="1" max="31" style="padding:13px 8px; text-align:center;">
+                                    <input type="number" id="auth-dob-m" class="auth-input" placeholder="Tháng" min="1" max="12" style="padding:13px 8px; text-align:center;">
+                                    <input type="number" id="auth-dob-y" class="auth-input" placeholder="Năm (VD: 2008)" min="1990" max="2025" style="padding:13px 8px; text-align:center;">
                                 </div>
                             </div>
                         </div>
@@ -1619,12 +1656,17 @@
                 if (!submitBtn) return;
                 if (submitBtn.disabled) {
                     if (!submitBtn.querySelector('.auth-spinner')) {
-                        submitBtn.dataset.lbl = submitBtn.dataset.lbl || submitBtn.textContent.trim();
+                        submitBtn.dataset.lbl = submitBtn.dataset.lbl || submitBtn.innerHTML;
                         submitBtn.innerHTML = '<span class="auth-spinner"></span>Đang xử lý...';
                     }
-                } else if (submitBtn.dataset.lbl) {
-                    submitBtn.innerHTML = submitBtn.dataset.lbl;
-                    delete submitBtn.dataset.lbl;
+                } else {
+                    if (window.authManager && typeof window.authManager.updateSubmitBtnText === 'function') {
+                        delete submitBtn.dataset.lbl;
+                        window.authManager.updateSubmitBtnText();
+                    } else if (submitBtn.dataset.lbl) {
+                        submitBtn.innerHTML = submitBtn.dataset.lbl;
+                        delete submitBtn.dataset.lbl;
+                    }
                 }
             });
             if (submitBtn) obs.observe(submitBtn, { attributes: true, attributeFilter: ['disabled'] });
@@ -1640,9 +1682,11 @@
         <nav class="nt-sidebar" id="main-nav">
             <!-- Workspace switcher -->
             <div class="nt-workspace" style="display: flex; align-items: center; justify-content: space-between; padding-right: 8px;">
-                <div style="display: flex; align-items: center; gap: 4px; overflow: hidden;">
-                    <div class="nt-workspace-avatar" style="flex-shrink: 0; background: transparent; display: flex; align-items: center; justify-content: center;"><img src="data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M12 2C6.579 2 2 6.579 2 12s4.579 10 10 10 10-4.579 10-10S17.421 2 12 2m0 5c1.727 0 3 1.272 3 3s-1.273 3-3 3c-1.726 0-3-1.272-3-3s1.274-3 3-3m-5.106 9.772c.897-1.32 2.393-2.2 4.106-2.2h2c1.714 0 3.209.88 4.106 2.2C15.828 18.14 14.015 19 12 19s-3.828-.86-5.106-2.228'/%3e%3c/svg%3e" style="width: 18px; height: 18px; filter: opacity(0.8);"></div>
-                    <div class="nt-workspace-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">MathStudio Workspace</div>
+                <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                    <div class="nt-workspace-avatar" style="flex-shrink: 0; background: #f1f1ef; border-radius: 4px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; color: #37352f;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9M5 13.18v4L12 21l7-3.82v-4L12 17z"/></svg>
+                    </div>
+                    <div class="nt-workspace-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">TKhoa Mathstudio</div>
                     <svg class="nt-workspace-dropdown" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
                 <!-- Lock Button (Shows only on peek) -->
@@ -1654,20 +1698,24 @@
             <div class="nt-section-title">App Views</div>
             <!-- 7 Visible Views Matching Image 1 -->
             <a href="#" class="nt-nav-item nav-tab boss-only" data-target="vault" id="tab-vault">
-                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></div>
+                <div class="nt-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M20 5h-8.586L9.707 3.293A.997.997 0 0 0 9 3H4c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V7c0-1.103-.897-2-2-2zM4 19V7h16l.002 12H4z"/></svg></div>
                 <div class="nt-nav-text">Thư Mục Đề</div>
             </a>
             <a href="#" class="nt-nav-item nav-tab boss-only" data-target="toc" id="tab-toc">
-                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></div>
+                <div class="nt-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h2v2H4zm0 5h2v2H4zm0 5h2v2H4zm16-8V6H8.023v2H20zm0 5v-2H8.023v2H20zm0 5v-2H8.023v2H20z"/></svg></div>
                 <div class="nt-nav-text">Mục Lục</div>
             </a>
             <a href="#" class="nt-nav-item nav-tab admin-only" data-target="qb" id="tab-qb">
-                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg></div>
+                <div class="nt-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 7l11 5 11-5-11-5zM2 12l10 4.5 10-4.5-1.5-1.5L12 14.5 3.5 10.5 2 12zm0 4.5L12 21l10-4.5-1.5-1.5-8.5 4-8.5-4L2 16.5z"/></svg></div>
                 <div class="nt-nav-text">Ngân Hàng Câu</div>
             </a>
             <a href="#" class="nt-nav-item nav-tab" data-target="library" id="tab-library">
-                <div class="nt-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>
+                <div class="nt-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7a3 3 0 0 1 3 3v13a1 1 0 0 1-.41.82 1 1 0 0 1-.89.15A4 4 0 0 0 10 20H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v13h6a2 2 0 0 1 .59.09V6a1 1 0 0 0-1-1H4zm17-2h-7a3 3 0 0 0-3 3v13a1 1 0 0 0 .41.82 1 1 0 0 0 .89.15A4 4 0 0 1 14 20h7a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 15h-6a2 2 0 0 0-.59.09V6a1 1 0 0 1 1-1h6v13z"/></svg></div>
                 <div class="nt-nav-text">Library</div>
+            </a>
+            <a href="#" class="nt-nav-item nav-tab boss-only" data-target="brain" id="tab-brain">
+                <div class="nt-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.864 8.465a3.505 3.505 0 0 0-3.03-4.449A3.005 3.005 0 0 0 14 2a2.98 2.98 0 0 0-2 .78A2.98 2.98 0 0 0 10 2c-1.301 0-2.41.831-2.825 2.015a3.505 3.505 0 0 0-3.039 4.45A4.028 4.028 0 0 0 2 12c0 1.075.428 2.086 1.172 2.832A4.067 4.067 0 0 0 3 16c0 1.957 1.412 3.59 3.306 3.934A3.515 3.515 0 0 0 9.5 22c.979 0 1.864-.407 2.5-1.059A3.484 3.484 0 0 0 14.5 22a3.51 3.51 0 0 0 3.19-2.06 4.006 4.006 0 0 0 3.138-5.108A4.003 4.003 0 0 0 22 12a4.028 4.028 0 0 0-2.136-3.535zM9.5 20c-.711 0-1.33-.504-1.47-1.198L7.818 18H7c-1.103 0-2-.897-2-2 0-.352.085-.682.253-.981l.456-.816-.784-.51A2.019 2.019 0 0 1 4 12c0-.977.723-1.824 1.682-1.972l1.693-.26-1.059-1.346a1.502 1.502 0 0 1 1.498-2.39L9 6.207V5a1 1 0 0 1 2 0v13.5c0 .827-.673 1.5-1.5 1.5zm9.575-6.308-.784.51.456.816c.168.3.253.63.253.982 0 1.103-.897 2-2.05 2h-.818l-.162.802A1.502 1.502 0 0 1 14.5 20c-.827 0-1.5-.673-1.5-1.5V5c0-.552.448-1 1-1s1 .448 1 1.05v1.207l1.186-.225a1.502 1.502 0 0 1 1.498 2.39l-1.059 1.347 1.693.26A2.002 2.002 0 0 1 20 12c0 .683-.346 1.315-.925 1.692z"/></svg></div>
+                <div class="nt-nav-text">Bộ Não</div>
             </a>
             <!-- Standalone hidden compatibility markers -->
             <div style="display:none !important;" aria-hidden="true">
@@ -1678,19 +1726,19 @@
             <!-- Footer Utilities & Theme Toggle (Icon Toolbar) -->
             <div class="nt-sidebar-footer">
                 <a href="#" class="nt-icon-btn nav-tab boss-only" data-target="studio" id="tab-studio" title="Soạn Thảo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m18.988 2.012 3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287-3-3L8 13z"/><path d="M19 19H5V5h10v-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-10h-2v10z"/></svg>
                     <span class="nt-nav-text" style="display:none;">Soạn Thảo</span>
                 </a>
                 <a href="#" class="nt-icon-btn nav-tab boss-only" data-target="settings" id="tab-settings" title="Cài Đặt">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m19.664 12.3-.39-.14a7.96 7.96 0 0 0 0-1.92l.39-.14a1 1 0 0 0 .58-1.28l-1.04-2.5a1 1 0 0 0-1.22-.54l-.4.14c-.47-.32-.97-.59-1.5-.79V5a1 1 0 0 0-.8-1h-2.7a1 1 0 0 0-.8 1v.27a7.96 7.96 0 0 0-1.5.79l-.4-.14a1 1 0 0 0-1.22.54l-1.04 2.5a1 1 0 0 0 .58 1.28l.39.14a7.96 7.96 0 0 0 0 1.92l-.39.14a1 1 0 0 0-.58 1.28l1.04 2.5a1 1 0 0 0 1.22.54l.4-.14c.47.32.97.59 1.5.79V19a1 1 0 0 0 .8 1h2.7a1 1 0 0 0 .8-1v-.27a7.96 7.96 0 0 0 1.5-.79l.4.14a1 1 0 0 0 1.22-.54l1.04-2.5a1 1 0 0 0-.58-1.28zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>
                     <span class="nt-nav-text" style="display:none;">Cài Đặt</span>
                 </a>
                 <a href="#" class="nt-icon-btn nav-tab boss-only" data-target="tikz-renderer" id="tab-tikz-renderer" title="Render TikZ">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m20.293 8.293-2.586-2.586A.997.997 0 0 0 17 5.414V4c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v16c0 1.103.897 2 2 2h10c1.103 0 2-.897 2-2v-1.414a.997.997 0 0 0 .707-.293l2.586-2.586a1 1 0 0 0 0-1.414zM5 4h10v3H5V4zm10 16H5v-4h10v4zm0-6H5v-4h10v4z"/></svg>
                     <span class="nt-nav-text" style="display:none;">Render TikZ</span>
                 </a>
                 <a href="#" class="nt-icon-btn nav-tab boss-only" data-target="exam" id="tab-exam" title="Phòng Thi">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m20.145 8.21 1.415-1.414-1.414-1.415-1.488 1.488A8.937 8.937 0 0 0 13 4.062V2h-2v2.062a8.94 8.94 0 0 0-5.658 2.807L3.854 5.381 2.44 6.796l1.415 1.414A8.956 8.956 0 0 0 2 13c0 5.514 4.486 10 10 10s10-4.486 10-10a8.956 8.956 0 0 0-1.855-4.79zM12 21c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 8h2v6h-2zm0 7h2v2h-2z"/></svg>
                     <span class="nt-nav-text" style="display:none;">Phòng Thi</span>
                 </a>
                 <button id="btn-theme-toggle" class="nt-icon-btn" title="Chuyển giao diện Sáng / Tối" style="border:none; background:transparent; font-family:inherit; cursor:pointer;">
@@ -1708,10 +1756,17 @@
                     <button class="nt-btn" id="btn-toggle-sidebar" title="Toggle Sidebar" style="background:transparent; color: #787774; padding: 4px; margin-right: 8px;">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
                     </button>
-                    <span>⚗️</span>
-                    <span>MathStudio Workspace</span>
+                    <span style="display: inline-flex; align-items: center; justify-content: center; color: #37352f; margin-right: 5px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9M5 13.18v4L12 21l7-3.82v-4L12 17z"/></svg>
+                    </span>
+                    <span style="font-weight: 500;">TKhoa Mathstudio</span>
                     <span style="margin: 0 6px; color: var(--nt-border);">/</span>
-                    <span id="nt-current-view-title" style="color: var(--nt-text); font-weight: 600;">Thư Mục Đề</span>
+                    <span id="nt-current-view-wrap" style="display: inline-flex; align-items: center; gap: 6px; color: var(--nt-text); font-weight: 600;">
+                        <span id="nt-current-view-icon" style="display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--nt-text); flex-shrink: 0;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M20 5h-8.586L9.707 3.293A.997.997 0 0 0 9 3H4c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V7c0-1.103-.897-2-2-2zM4 19V7h16l.002 12H4z"/></svg>
+                        </span>
+                        <span id="nt-current-view-title">Thư Mục Đề</span>
+                    </span>
                 </div>
                 <div class="nt-topbar-actions" style="position: relative;">
                     <button class="nt-btn nt-share-btn">Share</button>
@@ -3226,7 +3281,697 @@
             </div>
         </section>
 
+        <!-- ===== BỘ NÃO — BRAIN / ACCESS HUB VIEW (Boss Only) ===== -->
+        <section id="view-brain" class="app-view" aria-label="Bộ não điều phối quyền truy cập" style="flex-direction:column; overflow-y:auto; background:var(--nt-bg, #fbfbfa); padding: 16px 36px 64px; box-sizing:border-box;">
+
+        <div style="max-width:1280px; margin:0 auto; width:100%; box-sizing:border-box;">
+
+            <!-- 1. NOTION-STYLE PAGE HEADER CARD -->
+            <div style="background:#ffffff; border:1px solid #edece9; border-radius:12px; padding:22px 24px; box-shadow:0 1px 3px rgba(0,0,0,0.02); margin-bottom:16px;">
+                
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+                    <div style="display:flex; align-items:center; gap:14px;">
+                        <!-- Notion Page Icon Box (Black & White Boxicon) -->
+                        <div style="width:42px; height:42px; border-radius:8px; background:#f7f6f3; border:1px solid #edece9; display:flex; align-items:center; justify-content:center; color:#37352f; flex-shrink:0;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.864 8.465a3.505 3.505 0 0 0-3.03-4.449A3.005 3.005 0 0 0 14 2a2.98 2.98 0 0 0-2 .78A2.98 2.98 0 0 0 10 2c-1.301 0-2.41.831-2.825 2.015a3.505 3.505 0 0 0-3.039 4.45A4.028 4.028 0 0 0 2 12c0 1.075.428 2.086 1.172 2.832A4.067 4.067 0 0 0 3 16c0 1.957 1.412 3.59 3.306 3.934A3.515 3.515 0 0 0 9.5 22c.979 0 1.864-.407 2.5-1.059A3.484 3.484 0 0 0 14.5 22a3.51 3.51 0 0 0 3.19-2.06 4.006 4.006 0 0 0 3.138-5.108A4.003 4.003 0 0 0 22 12a4.028 4.028 0 0 0-2.136-3.535zM9.5 20c-.711 0-1.33-.504-1.47-1.198L7.818 18H7c-1.103 0-2-.897-2-2 0-.352.085-.682.253-.981l.456-.816-.784-.51A2.019 2.019 0 0 1 4 12c0-.977.723-1.824 1.682-1.972l1.693-.26-1.059-1.346a1.502 1.502 0 0 1 1.498-2.39L9 6.207V5a1 1 0 0 1 2 0v13.5c0 .827-.673 1.5-1.5 1.5zm9.575-6.308-.784.51.456.816c.168.3.253.63.253.982 0 1.103-.897 2-2.05 2h-.818l-.162.802A1.502 1.502 0 0 1 14.5 20c-.827 0-1.5-.673-1.5-1.5V5c0-.552.448-1 1-1s1 .448 1 1.05v1.207l1.186-.225a1.502 1.502 0 0 1 1.498 2.39l-1.059 1.347 1.693.26A2.002 2.002 0 0 1 20 12c0 .683-.346 1.315-.925 1.692z"/></svg>
+                        </div>
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <h1 style="margin:0; font-size:20px; font-weight:700; color:#37352f; letter-spacing:-0.3px;">Bộ Não</h1>
+                                <span style="font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px; background:#f1f1ef; color:#787774; border:1px solid #edece9;">Quản Trị Hệ Thống & Người Dùng</span>
+                            </div>
+                            <p style="margin:3px 0 0; font-size:13px; color:#787774; line-height:1.4;">Trung tâm điều phối toàn quyền — Phân quyền vai trò, khoá/mở tài khoản và cấp phát Gói Đề.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Notion Callout Stat Cards (Black & White Boxicons) -->
+                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:18px;">
+                    <!-- Stat 1: Tổng tài khoản (bx-user) -->
+                    <div style="background:#f7f6f3; border:1px solid #edece9; border-radius:8px; padding:14px 16px; transition:background 0.15s;"
+                        onmouseover="this.style.background='#f1f1ef';"
+                        onmouseout="this.style.background='#f7f6f3';">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <span style="font-size:11px; font-weight:600; color:#787774; letter-spacing:0.04em; text-transform:uppercase;">Tổng tài khoản</span>
+                            <span style="color:#37352f; display:flex; align-items:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm9 11v-1a7 7 0 0 0-7-7h-4a7 7 0 0 0-7 7v1h2v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1z"/></svg>
+                            </span>
+                        </div>
+                        <div id="brain-stat-users" style="font-size:24px; font-weight:700; color:#37352f; line-height:1.1;">—</div>
+                        <div style="font-size:11.5px; color:#9b9a97; margin-top:4px;">Người dùng hệ thống</div>
+                    </div>
+
+                    <!-- Stat 2: Đã có gói (bx-check-circle) -->
+                    <div style="background:#f7f6f3; border:1px solid #edece9; border-radius:8px; padding:14px 16px; transition:background 0.15s;"
+                        onmouseover="this.style.background='#f1f1ef';"
+                        onmouseout="this.style.background='#f7f6f3';">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <span style="font-size:11px; font-weight:600; color:#787774; letter-spacing:0.04em; text-transform:uppercase;">Đã có gói</span>
+                            <span style="color:#37352f; display:flex; align-items:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M9.999 13.587 7.7 11.292l-1.412 1.416 3.713 3.705 6.706-6.706-1.414-1.414z"/></svg>
+                            </span>
+                        </div>
+                        <div id="brain-stat-with-pkgs" style="font-size:24px; font-weight:700; color:#37352f; line-height:1.1;">—</div>
+                        <div style="font-size:11.5px; color:#9b9a97; margin-top:4px;">Được mở khoá đề</div>
+                    </div>
+
+                    <!-- Stat 3: Chưa có gói (bx-time-five) -->
+                    <div style="background:#f7f6f3; border:1px solid #edece9; border-radius:8px; padding:14px 16px; transition:background 0.15s;"
+                        onmouseover="this.style.background='#f1f1ef';"
+                        onmouseout="this.style.background='#f7f6f3';">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <span style="font-size:11px; font-weight:600; color:#787774; letter-spacing:0.04em; text-transform:uppercase;">Chưa có gói</span>
+                            <span style="color:#37352f; display:flex; align-items:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M13 7h-2v5.414l3.293 3.293 1.414-1.414L13 11.586z"/></svg>
+                            </span>
+                        </div>
+                        <div id="brain-stat-no-pkgs" style="font-size:24px; font-weight:700; color:#37352f; line-height:1.1;">—</div>
+                        <div style="font-size:11.5px; color:#9b9a97; margin-top:4px;">Cần cấp quyền</div>
+                    </div>
+
+                    <!-- Stat 4: Tổng gói đã cấp (bx-book-open) -->
+                    <div style="background:#f7f6f3; border:1px solid #edece9; border-radius:8px; padding:14px 16px; transition:background 0.15s;"
+                        onmouseover="this.style.background='#f1f1ef';"
+                        onmouseout="this.style.background='#f7f6f3';">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <span style="font-size:11px; font-weight:600; color:#787774; letter-spacing:0.04em; text-transform:uppercase;">Tổng gói đã cấp</span>
+                            <span style="color:#37352f; display:flex; align-items:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3h-7a2.98 2.98 0 0 0-2 .78A2.98 2.98 0 0 0 10 3H3a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h5.758c.526 0 1.042.214 1.414.586l1.121 1.121c.009.009.021.012.03.021.086.079.182.149.294.196h.002a.996.996 0 0 0 .762 0h.002c.112-.047.208-.117.294-.196.009-.009.021-.012.03-.021l1.121-1.121A2.015 2.015 0 0 1 15.242 20H21a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM8.758 18H4V5h6c.552 0 1 .449 1 1v12.689A4.032 4.032 0 0 0 8.758 18zM20 18h-4.758c-.799 0-1.584.246-2.242.689V6c0-.551.448-1 1-1h6v13z"/></svg>
+                            </span>
+                        </div>
+                        <div id="brain-stat-total-pkgs" style="font-size:24px; font-weight:700; color:#37352f; line-height:1.1;">—</div>
+                        <div style="font-size:11.5px; color:#9b9a97; margin-top:4px;">Lượt kích hoạt gói</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. NOTION DATABASE USER TABLE CARD -->
+            <div style="background:#ffffff; border:1px solid #edece9; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,0.02); overflow:visible;">
+                <!-- Notion Database Views Top Toolbar -->
+                <div style="padding:10px 18px; border-bottom:1px solid #edece9; background:#ffffff; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-top-left-radius:12px; border-top-right-radius:12px;">
+                    <!-- Left: Notion Database View Tabs -->
+                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                        <!-- Tab 1: Phân Quyền & Gói Đề -->
+                        <button id="brain-tab-btn-permissions" onclick="window.brainSwitchView('permissions')"
+                            title="Chế độ xem phân quyền vai trò và cấp gói đề"
+                            style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; border:none; transition:all 0.15s; background:#f1f1ef; color:#37352f;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm9 11v-1a7 7 0 0 0-7-7h-4a7 7 0 0 0-7 7v1h2v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1z"/></svg>
+                            <span>Tài khoản & Phân quyền</span>
+                            <span id="brain-tab-badge-all" style="font-size:11px; font-weight:600; padding:1px 6px; border-radius:10px; background:#e3e2e0; color:#37352f;">0</span>
+                        </button>
+
+                        <!-- Tab 2: Thiết Bị & Đăng Nhập -->
+                        <button id="brain-tab-btn-devices" onclick="window.brainSwitchView('devices')"
+                            title="Chế độ xem thiết bị đã đăng nhập, địa chỉ IP và hoạt động"
+                            style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; border:none; transition:all 0.15s; background:transparent; color:#787774;"
+                            onmouseover="if(window.brainCurrentView!=='devices') this.style.background='#f7f6f3';"
+                            onmouseout="if(window.brainCurrentView!=='devices') this.style.background='transparent';">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
+                            <span>Thiết bị & Đăng nhập</span>
+                        </button>
+
+                        <!-- Tab 3: Chờ Phê Duyệt -->
+                        <button id="brain-tab-btn-pending" onclick="window.brainSwitchView('pending')"
+                            title="Chế độ xem riêng các tài khoản học sinh mới đang chờ phê duyệt"
+                            style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; border:none; transition:all 0.15s; background:transparent; color:#787774;"
+                            onmouseover="if(window.brainCurrentView!=='pending') this.style.background='#f7f6f3';"
+                            onmouseout="if(window.brainCurrentView!=='pending') this.style.background='transparent';">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6h6v-2h-4z"/></svg>
+                            <span>Chờ phê duyệt</span>
+                            <span id="brain-tab-badge-pending" style="display:none; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:10px; background:#fef3c7; color:#d97706; border:1px solid #fde68a;">0</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Right: Search + Refresh -->
+                    <div style="display:flex; align-items:center; gap:10px; flex:1; max-width:400px; justify-content:flex-end;">
+                        <!-- Search Input with Boxicons bx-search -->
+                        <div style="position:relative; width:100%; max-width:280px;">
+                            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#787774; display:flex; align-items:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
+                            </span>
+                            <input type="text" id="brain-search-input"
+                                placeholder="Tìm kiếm tài khoản..."
+                                style="width:100%; padding:6px 12px 6px 30px; border:1px solid #edece9; border-radius:6px; font-family:inherit; font-size:12.5px; outline:none; transition:all 0.15s; background:#f7f6f3; box-sizing:border-box; color:#37352f;"
+                                onfocus="this.style.borderColor='#37352f'; this.style.background='#fff';"
+                                onblur="this.style.borderColor='#edece9'; this.style.background='#f7f6f3';"
+                                oninput="window.brainFilterUsers(this.value)">
+                        </div>
+
+                        <!-- Refresh Button with Boxicons bx-refresh -->
+                        <button onclick="window.brainRefresh()"
+                            title="Tải lại danh sách"
+                            style="display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border:1px solid #edece9; border-radius:6px; background:#ffffff; font-size:12px; cursor:pointer; font-family:inherit; color:#37352f; white-space:nowrap; font-weight:500; transition:all 0.15s;"
+                            onmouseover="this.style.background='#f1f1ef';"
+                            onmouseout="this.style.background='#ffffff';">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M10 11H7.101l.001-.009a4.956 4.956 0 0 1 .752-1.787 5.054 5.054 0 0 1 2.2-1.811c.302-.128.617-.226.938-.291a5.078 5.078 0 0 1 2.018 0 4.978 4.978 0 0 1 2.525 1.361l1.416-1.412a7.036 7.036 0 0 0-2.224-1.501 6.921 6.921 0 0 0-1.315-.408 7.079 7.079 0 0 0-2.819 0 6.94 6.94 0 0 0-1.316.409 7.04 7.04 0 0 0-3.08 2.534 6.978 6.978 0 0 0-1.054 2.505c-.028.135-.043.273-.063.41H2l4 4 4-4zm4 2h2.899l-.001.008a4.976 4.976 0 0 1-2.103 3.138 4.943 4.943 0 0 1-1.787.752 5.073 5.073 0 0 1-2.017 0 4.956 4.956 0 0 1-1.787-.752 5.072 5.072 0 0 1-.74-.61L7.05 16.95a7.032 7.032 0 0 0 2.225 1.5c.424.18.867.317 1.315.408a7.07 7.07 0 0 0 2.818 0 7.031 7.031 0 0 0 4.395-2.945 6.974 6.974 0 0 0 1.053-2.503c.027-.135.043-.273.063-.41H22l-4-4-4 4z"/></svg>
+                            Làm mới
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table Container -->
+                <div id="brain-user-list">
+                    <div style="padding:40px; text-align:center; color:#9b9a97; font-size:13.5px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 10px; display:block; opacity:0.4;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        Đang tải danh sách người dùng...
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+            <script>
+                // Brain View — Logic quản lý gói & người dùng (Full User Management Notion Style)
+                (function() {
+                    let _brainUsers = [];
+                    window.brainCurrentView = 'permissions'; // 'permissions' | 'devices' | 'pending'
+
+                    // Unified SVG Icons (100% vector SVG, zero emoji)
+                    const starSvg = `<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+                    const shieldSvg = `<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+                    const userRoleSvg = `<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm9 11v-1a7 7 0 0 0-7-7h-4a7 7 0 0 0-7 7v1h2v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1z"/></svg>`;
+                    const lockSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.243 2 7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2h-1V7c0-2.757-2.243-5-5-5zm6 10 .002 8H6v-8h12zm-9-2V7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9z"/></svg>`;
+                    const lockOpenSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 8V7c0-2.757-2.243-5-5-5S7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2H9V7c0-1.654 1.346-3 3-3s3 1.346 3 3v1h2zm1 4 .002 8H6v-8h12z"/></svg>`;
+                    const pkgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M22 8a.76.76 0 0 0 0-.21v-.08a.77.77 0 0 0-.07-.16.35.35 0 0 0-.05-.08l-.1-.13-.08-.06-.12-.09-9-5a1 1 0 0 0-1 0l-9 5-.09.07-.11.08a.41.41 0 0 0-.07.11.39.39 0 0 0-.08.1.59.59 0 0 0-.06.14.3.3 0 0 0 0 .1A.76.76 0 0 0 2 8v8a1 1 0 0 0 .52.87l9 5a.75.75 0 0 0 .13.06h.1a1.06 1.06 0 0 0 .5 0h.1l.14-.06 9-5A1 1 0 0 0 22 16V8zm-10 3.87L5.06 8l2.76-1.52 6.83 3.9zm0-7.72L18.94 8 16.7 9.25 9.87 5.34zM4 9.7l7 3.92v5.68l-7-3.89zm9 9.6v-5.68l3-1.68V15l2-1v-3.18l2-1.11v5.7z"/></svg>`;
+                    const desktopSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>`;
+                    const phoneSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; opacity:0.7;"><path d="m20.487 17.14-4.065-3.696a1.001 1.001 0 0 0-1.391.043l-2.393 2.461c-.576-.11-1.734-.471-2.926-1.66-1.192-1.193-1.553-2.354-1.66-2.926l2.459-2.394a1 1 0 0 0 .043-1.391L6.859 3.513a1 1 0 0 0-1.391-.087l-2.17 1.861a1 1 0 0 0-.29.809c.176 3.195 1.583 6.945 4.887 10.248 3.303 3.304 7.053 4.711 10.248 4.887a.99.99 0 0 0 .809-.29l1.861-2.17a1 1 0 0 0-.087-1.391z"/></svg>`;
+                    const schoolSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; opacity:0.7;"><path d="M21.99 8c0-.72-.37-1.35-.94-1.7L12 1 2.95 6.3c-.57.35-.95.98-.95 1.7 0 .34.09.66.24.94L3 9v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9l.75-.06c.15-.28.24-.6.24-.94zM12 3.25 18.8 7H5.2L12 3.25zM11 19H5v-4h6v4zm0-6H5v-2h6v2zm8 6h-6v-4h6v4zm0-6h-6v-2h6v2z"/></svg>`;
+                    const globeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm7.931 9h-2.764a14.656 14.656 0 0 0-.717-3.796 8.016 8.016 0 0 1 3.481 3.796zm-6.8-7.854c1.079 1.059 1.974 2.748 2.37 4.854H8.5c.396-2.106 1.291-3.795 2.37-4.854a6.002 6.002 0 0 1 .761 0zm-1.869.216C9.283 5.482 8.358 7.563 8.082 10H5.213a8.04 8.04 0 0 1 6.049-6.638zM4.069 13h2.974c.136 1.337.405 2.576.788 3.672A8.03 8.03 0 0 1 4.069 13zm2.974-2H4.069a8.03 8.03 0 0 1 3.762-3.672A14.67 14.67 0 0 0 7.043 11zm1.444 2h6.026c-.392 2.108-1.285 3.8-2.364 4.856a5.956 5.956 0 0 1-1.298 0c-1.079-1.056-1.972-2.748-2.364-4.856zm6.31 3.672c.383-1.096.652-2.335.788-3.672h2.974a8.03 8.03 0 0 1-3.762 3.672zm3.172-5.672h-2.974a14.67 14.67 0 0 0-.258-2h2.764c.311.638.56 1.309.468 2zm-4.708-3h-4.52c.276-2.437 1.201-4.518 3.179-6.638A8.04 8.04 0 0 1 15.235 9z"/></svg>`;
+                    const checkSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg>`;
+                    const xSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"/></svg>`;
+
+                    // Switch View Handler
+                    window.brainSwitchView = function(viewName) {
+                        window.brainCurrentView = viewName;
+                        ['permissions', 'devices', 'pending'].forEach(v => {
+                            const btn = document.getElementById('brain-tab-btn-' + v);
+                            if (btn) {
+                                const isActive = (v === viewName);
+                                btn.style.background = isActive ? '#f1f1ef' : 'transparent';
+                                btn.style.color = isActive ? '#37352f' : '#787774';
+                                btn.style.fontWeight = isActive ? '600' : '500';
+                            }
+                        });
+                        const searchInput = document.getElementById('brain-search-input');
+                        window.brainRenderList(searchInput ? searchInput.value.toLowerCase().trim() : '');
+                    };
+
+                    // Role Menu Toggle
+                    window.brainToggleRoleMenu = function(e, uid) {
+                        e.stopPropagation();
+                        const menu = document.getElementById('brain-role-menu-' + uid);
+                        const isOpen = menu && menu.style.display === 'block';
+                        document.querySelectorAll('.brain-role-dropdown-menu').forEach(m => m.style.display = 'none');
+                        if (menu && !isOpen) {
+                            menu.style.display = 'block';
+                        }
+                    };
+
+                    window.brainChangeRole = function(uid, newRole) {
+                        document.querySelectorAll('.brain-role-dropdown-menu').forEach(m => m.style.display = 'none');
+                        if (window.authManager) {
+                            window.authManager.updateRole(uid, newRole);
+                        }
+                    };
+
+                    // Global click listener to close role menus when clicking outside
+                    document.addEventListener('click', function(e) {
+                        if (!e.target.closest('.brain-role-container')) {
+                            document.querySelectorAll('.brain-role-dropdown-menu').forEach(m => m.style.display = 'none');
+                        }
+                    });
+
+                    window.brainRefresh = function() {
+                        const listEl = document.getElementById('brain-user-list');
+                        if (listEl) listEl.innerHTML = '<div style="padding:40px; text-align:center; color:#9b9a97; font-size:13.5px;"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 10px; display:block; opacity:0.4;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Đang tải...</div>';
+                        if (window.authManager) {
+                            if (window.authManager.adminUserDocs && window.authManager.adminUserDocs.length > 0) {
+                                _brainUsers = window.authManager.adminUserDocs;
+                                window.brainRenderList('');
+                            } else {
+                                window.authManager.showAdminDashboard().then(() => {
+                                    _brainUsers = window.authManager.adminUserDocs || [];
+                                    window.brainRenderList('');
+                                    const m = document.getElementById('modal-admin-dashboard');
+                                    if (m) m.style.display = 'none';
+                                });
+                            }
+                        }
+                    };
+
+                    window.brainFilterUsers = function(query) {
+                        window.brainRenderList(query.toLowerCase());
+                    };
+
+                    window.brainRenderList = function(filterText) {
+                        if (!window.authManager) return;
+                        _brainUsers = window.authManager.adminUserDocs || [];
+                        const listEl = document.getElementById('brain-user-list');
+                        if (!listEl) return;
+
+                        const currentUid = window.authManager.currentUser ? window.authManager.currentUser.uid : null;
+
+                        // Update stats
+                        const statUsers = document.getElementById('brain-stat-users');
+                        const statWith = document.getElementById('brain-stat-with-pkgs');
+                        const statNo = document.getElementById('brain-stat-no-pkgs');
+                        const statTotal = document.getElementById('brain-stat-total-pkgs');
+                        if (statUsers) statUsers.textContent = _brainUsers.length;
+                        const withPkgs = _brainUsers.filter(u => u.accessiblePackages && u.accessiblePackages.length > 0);
+                        if (statWith) statWith.textContent = withPkgs.length;
+                        if (statNo) statNo.textContent = _brainUsers.length - withPkgs.length;
+                        const totalPkgs = _brainUsers.reduce((s, u) => s + (u.accessiblePackages ? u.accessiblePackages.length : 0), 0);
+                        if (statTotal) statTotal.textContent = totalPkgs;
+
+                        // Tab badges
+                        const pendingUsers = _brainUsers.filter(u => u.approved === false);
+                        const badgeAll = document.getElementById('brain-tab-badge-all');
+                        const badgePending = document.getElementById('brain-tab-badge-pending');
+                        if (badgeAll) badgeAll.textContent = _brainUsers.length;
+                        if (badgePending) {
+                            badgePending.textContent = pendingUsers.length;
+                            badgePending.style.display = pendingUsers.length > 0 ? 'inline-block' : 'none';
+                        }
+
+                        // Apply filter
+                        let filtered = _brainUsers;
+                        if (window.brainCurrentView === 'pending') {
+                            filtered = filtered.filter(u => u.approved === false);
+                        }
+
+                        if (filterText) {
+                            filtered = filtered.filter(u =>
+                                (u.email || '').toLowerCase().includes(filterText) ||
+                                (u.fullName || '').toLowerCase().includes(filterText) ||
+                                (u.phone || '').includes(filterText) ||
+                                (u.school || '').toLowerCase().includes(filterText)
+                            );
+                        }
+
+                        if (filtered.length === 0) {
+                            let emptyMsg = 'Không tìm thấy người dùng nào.';
+                            if (window.brainCurrentView === 'pending') emptyMsg = 'Tuyệt vời! Hiện không có tài khoản nào đang chờ phê duyệt.';
+                            listEl.innerHTML = `<div style="padding:48px; text-align:center; color:#9b9a97; font-size:13.5px;"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px; display:block; opacity:0.35;"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>${emptyMsg}</div>`;
+                            return;
+                        }
+
+                        let html = '';
+
+                        // ───────────────────────────────────────────
+                        // VIEW 1: TÀI KHOẢN & PHÂN QUYỀN (GỌN GÀNG, SẠCH SẼ)
+                        // ───────────────────────────────────────────
+                        if (window.brainCurrentView === 'permissions') {
+                            html = `
+                                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#f7f6f3; border-bottom:1px solid #edece9;">
+                                            <th style="padding:10px 20px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Tài khoản</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:130px;">Vai trò</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Gói đã cấp</th>
+                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:220px;">Quản lý & Tác vụ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                            filtered.forEach((data, idx) => {
+                                const pkgs = data.accessiblePackages || [];
+                                const pkgCount = pkgs.length;
+
+                                let avatarBg = 'linear-gradient(135deg, #94a3b8, #64748b)';
+                                if (data.role === 'boss') avatarBg = 'linear-gradient(135deg, #a855f7, #7c3aed)';
+                                else if (data.role === 'admin') avatarBg = 'linear-gradient(135deg, #f59e0b, #d97706)';
+
+                                let roleCellHtml = '';
+                                if (data.id === currentUid) {
+                                    roleCellHtml = `<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; background:rgba(168,85,247,0.12); color:#9333ea; border:1px solid rgba(147,51,234,0.25);">
+                                        ${starSvg}<span>Boss (Bạn)</span></span>`;
+                                } else {
+                                    let curIcon = userRoleSvg;
+                                    let curBg = '#f1f1ef';
+                                    let curColor = '#787774';
+                                    let curBorder = '#edece9';
+                                    let curLabel = 'User';
+
+                                    if (data.role === 'admin') {
+                                        curIcon = shieldSvg;
+                                        curBg = '#fbf3db';
+                                        curColor = '#89632a';
+                                        curBorder = '#f5e4b7';
+                                        curLabel = 'Admin';
+                                    } else if (data.role === 'boss') {
+                                        curIcon = starSvg;
+                                        curBg = 'rgba(168,85,247,0.12)';
+                                        curColor = '#9333ea';
+                                        curBorder = 'rgba(147,51,234,0.25)';
+                                        curLabel = 'Boss';
+                                    }
+
+                                    roleCellHtml = `
+                                        <div class="brain-role-container" style="position:relative; display:inline-block;">
+                                            <button onclick="window.brainToggleRoleMenu(event, '${data.id}')"
+                                                title="Bấm để đổi vai trò"
+                                                style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; background:${curBg}; color:${curColor}; border:1px solid ${curBorder}; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                                                onmouseover="this.style.opacity='0.85';"
+                                                onmouseout="this.style.opacity='1';">
+                                                ${curIcon}
+                                                <span>${curLabel}</span>
+                                                <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left:1px; opacity:0.65;"><path d="M6 9l6 6 6-6"/></svg>
+                                            </button>
+                                            <div id="brain-role-menu-${data.id}" class="brain-role-dropdown-menu" style="display:none; position:absolute; top:calc(100% + 4px); left:0; z-index:100; background:#ffffff; border:1px solid #edece9; border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,0.12); padding:4px; min-width:110px;">
+                                                <div onclick="window.brainChangeRole('${data.id}', 'user')" style="display:flex; align-items:center; gap:6px; padding:5px 8px; border-radius:4px; font-size:11.5px; font-weight:500; cursor:pointer; color:#787774;" onmouseover="this.style.background='#f1f1ef';" onmouseout="this.style.background='transparent';">
+                                                    ${userRoleSvg}
+                                                    <span>User</span>
+                                                </div>
+                                                <div onclick="window.brainChangeRole('${data.id}', 'admin')" style="display:flex; align-items:center; gap:6px; padding:5px 8px; border-radius:4px; font-size:11.5px; font-weight:600; cursor:pointer; color:#89632a;" onmouseover="this.style.background='#fbf3db';" onmouseout="this.style.background='transparent';">
+                                                    ${shieldSvg}
+                                                    <span>Admin</span>
+                                                </div>
+                                                <div onclick="window.brainChangeRole('${data.id}', 'boss')" style="display:flex; align-items:center; gap:6px; padding:5px 8px; border-radius:4px; font-size:11.5px; font-weight:600; cursor:pointer; color:#9333ea;" onmouseover="this.style.background='rgba(168,85,247,0.12)';" onmouseout="this.style.background='transparent';">
+                                                    ${starSvg}
+                                                    <span>Boss</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+
+                                let statusBadge = '';
+                                if (data.disabled) {
+                                    statusBadge += `<span style="padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; background:#fee2e2; color:#dc2626; border:1px solid #fecaca; margin-left:6px;">BANNED</span>`;
+                                }
+                                if (data.approved === false) {
+                                    statusBadge += `<span style="padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; background:#fef3c7; color:#d97706; border:1px solid #fde68a; margin-left:6px;">CHỜ DUYỆT</span>`;
+                                }
+
+                                let pkgTagsHtml = '';
+                                if (pkgCount === 0) {
+                                    pkgTagsHtml = `<span style="color:#b4b4b2; font-size:12px; font-style:italic;">Chưa có gói</span>`;
+                                } else {
+                                    const shown = pkgs.slice(0, 3);
+                                    const rest = pkgs.length - 3;
+                                    pkgTagsHtml = `<div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                                        ${shown.map(pkg => `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f1f1ef; color:#37352f; border:1px solid #edece9;">${pkg}</span>`).join('')}
+                                        ${rest > 0 ? `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f7f6f3; color:#787774; border:1px solid #edece9;">+${rest}</span>` : ''}
+                                    </div>`;
+                                }
+
+                                const hasPackages = pkgCount > 0;
+                                const btnStyle = hasPackages
+                                    ? 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:none; background:#2f343b; color:#ffffff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;'
+                                    : 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:1px solid #edece9; background:#ffffff; color:#37352f; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;'
+
+                                const rowBg = idx % 2 === 0 ? 'transparent' : 'rgba(247,246,243,0.5)';
+
+                                html += `
+                                    <tr id="brain-user-row-${data.id}"
+                                        style="border-bottom:1px solid #edece9; background:${rowBg}; transition:background 0.12s; ${data.disabled ? 'opacity:0.6;' : ''}"
+                                        onmouseover="this.style.background='#f7f6f3'"
+                                        onmouseout="this.style.background='${rowBg}'">
+                                        <td style="padding:12px 20px;">
+                                            <div style="display:flex; align-items:center; gap:12px;">
+                                                <div style="width:34px; height:34px; border-radius:50%; background:${avatarBg}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase;">
+                                                    ${(data.fullName || data.email)[0].toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div style="display:flex; align-items:center; flex-wrap:wrap;">
+                                                        <span style="font-weight:600; color:#37352f; font-size:13.5px; line-height:1.3; ${data.disabled ? 'text-decoration:line-through;' : ''}">${data.fullName || data.email.split('@')[0]}</span>
+                                                        ${statusBadge}
+                                                    </div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">${data.email}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style="padding:12px 16px;">${roleCellHtml}</td>
+                                        <td style="padding:12px 16px; max-width:320px;">${pkgTagsHtml}</td>
+                                        <td style="padding:12px 20px; text-align:right;">
+                                            <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                                                ${(data.approved === false) ? `
+                                                    <button onclick="window.authManager.approveUser('${data.id}')" title="Duyệt tài khoản" style="display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:6px; border:1px solid #bbf7d0; background:#f0fdf4; color:#16a34a; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit; white-space:nowrap; flex-shrink:0;">
+                                                        ${checkSvg} <span style="white-space:nowrap;">Duyệt</span>
+                                                    </button>
+                                                    <button onclick="window.authManager.rejectUser('${data.id}')" title="Từ chối và xoá tài khoản" style="display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit;">
+                                                        ${xSvg} Xoá
+                                                    </button>
+                                                ` : ''}
+
+                                                <button onclick="window.authManager.openPackageEditor('${data.id}'); window.brainScrollToEditor('${data.id}');"
+                                                    style="${btnStyle}"
+                                                    onmouseover="this.style.opacity='0.85';"
+                                                    onmouseout="this.style.opacity='1';">
+                                                    ${pkgSvg}
+                                                    ${hasPackages ? pkgCount + ' gói' : 'Cấp gói'}
+                                                </button>
+
+                                                ${(data.id !== currentUid) ? `
+                                                    <button onclick="window.authManager.toggleDisableUser('${data.id}', ${data.disabled ? 'true' : 'false'})"
+                                                        title="${data.disabled ? 'Mở khoá tài khoản' : 'Vô hiệu hoá tài khoản'}"
+                                                        style="display:inline-flex; align-items:center; gap:4px; padding:5px 8px; border-radius:6px; border:1px solid ${data.disabled ? '#bbf7d0' : '#edece9'}; background:${data.disabled ? '#f0fdf4' : '#ffffff'}; color:${data.disabled ? '#16a34a' : '#787774'}; font-size:11.5px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                                                        onmouseover="this.style.borderColor='${data.disabled ? '#16a34a' : '#dc2626'}'; this.style.color='${data.disabled ? '#16a34a' : '#dc2626'}'; this.style.background='${data.disabled ? '#dcfce7' : '#fef2f2'}';"
+                                                        onmouseout="this.style.borderColor='${data.disabled ? '#bbf7d0' : '#edece9'}'; this.style.color='${data.disabled ? '#16a34a' : '#787774'}'; this.style.background='${data.disabled ? '#f0fdf4' : '#ffffff'}';">
+                                                        ${data.disabled ? lockOpenSvg : lockSvg}
+                                                        <span>${data.disabled ? 'Mở khoá' : 'Khoá'}</span>
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="pkg-editor-row-${data.id}" style="display:none; background:#fafafa;">
+                                        <td colspan="4" style="padding:0;"></td>
+                                    </tr>`;
+                            });
+
+                            html += `</tbody></table>`;
+                        }
+
+                        // ───────────────────────────────────────────
+                        // VIEW 2: THIẾT BỊ & HOẠT ĐỘNG ĐĂNG NHẬP
+                        // ───────────────────────────────────────────
+                        else if (window.brainCurrentView === 'devices') {
+                            html = `
+                                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#f7f6f3; border-bottom:1px solid #edece9;">
+                                            <th style="padding:10px 20px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Tài khoản</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Hồ sơ học sinh</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Thiết bị đã dùng</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Địa chỉ IP</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Online lần cuối</th>
+                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:120px;">Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                            filtered.forEach((data, idx) => {
+                                let avatarBg = 'linear-gradient(135deg, #94a3b8, #64748b)';
+                                if (data.role === 'boss') avatarBg = 'linear-gradient(135deg, #a855f7, #7c3aed)';
+                                else if (data.role === 'admin') avatarBg = 'linear-gradient(135deg, #f59e0b, #d97706)';
+
+                                let deviceCount = data.devices ? data.devices.length : 0;
+                                let ipCount = data.ips ? data.ips.length : 0;
+                                let lastLoginStr = '--';
+                                if (data.lastLogin && data.lastLogin.toDate) {
+                                    let d = data.lastLogin.toDate();
+                                    lastLoginStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                                } else if (data.createdAt && data.createdAt.toDate) {
+                                    let d = data.createdAt.toDate();
+                                    lastLoginStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                                }
+
+                                const rowBg = idx % 2 === 0 ? 'transparent' : 'rgba(247,246,243,0.5)';
+
+                                html += `
+                                    <tr style="border-bottom:1px solid #edece9; background:${rowBg}; transition:background 0.12s; ${data.disabled ? 'opacity:0.6;' : ''}"
+                                        onmouseover="this.style.background='#f7f6f3'"
+                                        onmouseout="this.style.background='${rowBg}'">
+                                        <td style="padding:12px 20px;">
+                                            <div style="display:flex; align-items:center; gap:10px;">
+                                                <div style="width:32px; height:32px; border-radius:50%; background:${avatarBg}; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase;">
+                                                    ${(data.fullName || data.email)[0].toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight:600; color:#37352f; font-size:13px;">${data.fullName || data.email.split('@')[0]}</div>
+                                                    <div style="font-size:11.5px; color:#787774;">${data.email}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style="padding:12px 16px;">
+                                            <div style="font-size:12px; color:#37352f; font-weight:500;">
+                                                ${data.phone ? `<div style="display:flex; align-items:center; gap:5px;">${phoneSvg}<span>${data.phone}</span></div>` : ''}
+                                                ${data.school ? `<div style="color:#787774; margin-top:2px; display:flex; align-items:center; gap:5px;">${schoolSvg}<span>${data.school} ${data.studentClass ? ' (Lớp ' + data.studentClass + ')' : ''}</span></div>` : ''}
+                                                ${(!data.phone && !data.school) ? '<span style="color:#b4b4b2; font-style:italic;">Chưa cập nhật</span>' : ''}
+                                            </div>
+                                        </td>
+                                        <td style="padding:12px 16px;">
+                                            <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:6px; font-size:11.5px; font-weight:600; background:#f1f1ef; color:#37352f; border:1px solid #edece9;">
+                                                ${desktopSvg} ${deviceCount} máy
+                                            </span>
+                                        </td>
+                                        <td style="padding:12px 16px;">
+                                            <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:6px; font-size:11.5px; font-weight:600; background:#f1f1ef; color:#37352f; border:1px solid #edece9;">
+                                                ${globeSvg} ${ipCount} địa chỉ IP
+                                            </span>
+                                        </td>
+                                        <td style="padding:12px 16px; font-size:12px; color:#37352f; font-weight:500;">
+                                            ${lastLoginStr}
+                                        </td>
+                                        <td style="padding:12px 20px; text-align:right;">
+                                            ${(data.id !== currentUid) ? `
+                                                <button onclick="window.authManager.toggleDisableUser('${data.id}', ${data.disabled ? 'true' : 'false'})"
+                                                    title="${data.disabled ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}"
+                                                    style="display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:6px; border:1px solid ${data.disabled ? '#bbf7d0' : '#edece9'}; background:${data.disabled ? '#f0fdf4' : '#ffffff'}; color:${data.disabled ? '#16a34a' : '#787774'}; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit;">
+                                                    ${data.disabled ? lockOpenSvg : lockSvg}
+                                                    <span>${data.disabled ? 'Mở khoá' : 'Khoá'}</span>
+                                                </button>
+                                            ` : '<span style="font-size:11px; color:#16a34a; font-weight:600;">Đang dùng</span>'}
+                                        </td>
+                                    </tr>`;
+                            });
+
+                            html += `</tbody></table>`;
+                        }
+
+                        // ───────────────────────────────────────────
+                        // VIEW 3: CHỜ PHÊ DUYỆT
+                        // ───────────────────────────────────────────
+                        else if (window.brainCurrentView === 'pending') {
+                            html = `
+                                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#fefce8; border-bottom:1px solid #fef08a;">
+                                            <th style="padding:10px 20px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#854d0e;">Học sinh mới</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#854d0e;">Số điện thoại</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#854d0e;">Trường & Lớp</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#854d0e;">Ngày sinh</th>
+                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#854d0e; width:220px; white-space:nowrap;">Xét duyệt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                            filtered.forEach((data, idx) => {
+                                let avatarBg = 'linear-gradient(135deg, #f59e0b, #d97706)';
+                                const rowBg = idx % 2 === 0 ? 'transparent' : 'rgba(254, 249, 195, 0.2)';
+
+                                html += `
+                                    <tr style="border-bottom:1px solid #edece9; background:${rowBg}; transition:background 0.12s;"
+                                        onmouseover="this.style.background='#fef9c3'"
+                                        onmouseout="this.style.background='${rowBg}'">
+                                        <td style="padding:12px 20px;">
+                                            <div style="display:flex; align-items:center; gap:12px;">
+                                                <div style="width:34px; height:34px; border-radius:50%; background:${avatarBg}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase;">
+                                                    ${(data.fullName || data.email)[0].toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight:600; color:#37352f; font-size:13.5px;">${data.fullName || 'Chưa đặt tên'}</div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">${data.email}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style="padding:12px 16px; font-weight:600; color:#37352f;">
+                                            ${data.phone || '<span style="color:#b4b4b2; font-style:italic;">--</span>'}
+                                        </td>
+                                        <td style="padding:12px 16px;">
+                                            <div style="font-weight:500; color:#37352f;">${data.school || 'Chưa có trường'}</div>
+                                            ${data.studentClass ? `<div style="font-size:11.5px; color:#787774;">Lớp: ${data.studentClass}</div>` : ''}
+                                        </td>
+                                        <td style="padding:12px 16px; color:#37352f; font-size:12px;">
+                                            ${data.dob || '<span style="color:#b4b4b2; font-style:italic;">--</span>'}
+                                        </td>
+                                        <td style="padding:12px 20px; text-align:right; white-space:nowrap; width:220px;">
+                                            <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:nowrap;">
+                                                <button onclick="window.authManager.approveUser('${data.id}')" title="Phê duyệt tài khoản này" style="display:inline-flex; align-items:center; gap:5px; padding:6px 14px; border-radius:6px; border:1px solid #86efac; background:#dcfce7; color:#15803d; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; white-space:nowrap; flex-shrink:0;">
+                                                    ${checkSvg} <span style="white-space:nowrap;">Phê duyệt</span>
+                                                </button>
+                                                <button onclick="window.authManager.rejectUser('${data.id}')" title="Từ chối và xoá" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:6px; border:1px solid #fecaca; background:#fee2e2; color:#b91c1c; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;">
+                                                    ${xSvg} Xoá
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>`;
+                            });
+
+                            html += `</tbody></table>`;
+                        }
+
+                        listEl.innerHTML = html;
+                    };
+
+                    window.brainScrollToEditor = function(uid) {
+                        setTimeout(() => {
+                            const editorRow = document.getElementById('pkg-editor-row-' + uid);
+                            if (editorRow && editorRow.style.display !== 'none') {
+                                editorRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            }
+                        }, 100);
+                    };
+
+                    window.brainUpdateUserRow = function(uid, pkgs) {
+                        pkgs = pkgs || [];
+                        const pkgCount = pkgs.length;
+
+                        // 1. Cập nhật cache local trong authManager nếu có
+                        if (window.authManager && window.authManager.adminUserDocs) {
+                            const idx = window.authManager.adminUserDocs.findIndex(d => d.id === uid);
+                            if (idx !== -1) {
+                                window.authManager.adminUserDocs[idx].accessiblePackages = pkgs;
+                            }
+                        }
+                        
+                        // Re-render current active view reactively
+                        const searchInput = document.getElementById('brain-search-input');
+                        window.brainRenderList(searchInput ? searchInput.value.toLowerCase().trim() : '');
+
+                        // 2. Cập nhật dòng người dùng trong bảng Bộ Não (Notion style)
+                        const brainRow = document.getElementById('brain-user-row-' + uid);
+                        if (brainRow) {
+                            const tds = brainRow.querySelectorAll('td');
+                            if (tds && tds.length >= 4) {
+                                // Cột 3: Thẻ gói
+                                if (pkgCount === 0) {
+                                    tds[2].innerHTML = `<span style="color:#b4b4b2; font-size:12px; font-style:italic;">Chưa có gói</span>`;
+                                } else {
+                                    const shown = pkgs.slice(0, 3);
+                                    const rest = pkgs.length - 3;
+                                    tds[2].innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                                        ${shown.map(pkg => `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f1f1ef; color:#37352f; border:1px solid #edece9;">${pkg}</span>`).join('')}
+                                        ${rest > 0 ? `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:500; background:#f7f6f3; color:#787774; border:1px solid #edece9;">+${rest}</span>` : ''}
+                                    </div>`;
+                                }
+
+                                // Cột 4: Nút quản lý
+                                const pkgBtn = tds[3].querySelector('button[onclick*="openPackageEditor"]');
+                                if (pkgBtn) {
+                                    if (pkgCount > 0) {
+                                        pkgBtn.style.cssText = 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:none; background:#2f343b; color:#ffffff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;';
+                                        pkgBtn.innerHTML = `${pkgSvg} ${pkgCount} gói`;
+                                    } else {
+                                        pkgBtn.style.cssText = 'display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; border:1px solid #edece9; background:#ffffff; color:#37352f; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;';
+                                        pkgBtn.innerHTML = `${pkgSvg} Cấp gói`;
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Cập nhật các thẻ số liệu thống kê ở đầu trang Bộ Não
+                        if (window.authManager && window.authManager.adminUserDocs) {
+                            const users = window.authManager.adminUserDocs;
+                            const statUsers = document.getElementById('brain-stat-users');
+                            const statWith = document.getElementById('brain-stat-with-pkgs');
+                            const statNo = document.getElementById('brain-stat-no-pkgs');
+                            const statTotal = document.getElementById('brain-stat-total-pkgs');
+                            if (statUsers) statUsers.textContent = users.length;
+                            const withPkgs = users.filter(u => u.accessiblePackages && u.accessiblePackages.length > 0);
+                            if (statWith) statWith.textContent = withPkgs.length;
+                            if (statNo) statNo.textContent = users.length - withPkgs.length;
+                            const totalPkgs = users.reduce((s, u) => s + (u.accessiblePackages ? u.accessiblePackages.length : 0), 0);
+                            if (statTotal) statTotal.textContent = totalPkgs;
+                        }
+                    };
+                })();
+            </script>
+        </section>
+
     </main>
+
 
     
                     
@@ -4810,24 +5555,94 @@
     <script src="./js/math-engine.js?v=v44"></script>
     <script src="./js/editor.js?v=v43"></script>
     <script src="./js/exam-runner.js?v=v43"></script>
-    <script src="./js/question-bank.js?v=v48"></script>
-    <script src="./js/auth.js?v=22"></script>
-    <script src="./js/library.js?v=v102"></script>
+    <script src="./js/question-bank.js?v=v49"></script>
+    <script src="./js/auth.js?v=32"></script>
+    <script src="./js/library.js?v=v106"></script>
     <script src="./js/feedback.js?v=v1"></script>
     <script src="./js/tikz-renderer.js"></script>
-    <script src="./js/app.js?v=v45"></script>
+    <script src="./js/app.js?v=v52"></script>
 
 
     
-    <!-- Update Breadcrumb Title on Tab Click & Notion Dropdown Logic -->
+    <!-- Update Breadcrumb Title & Icon on Tab Click & Notion Dropdown Logic -->
     <script>
+        window.ntUpdateBreadcrumb = function(targetViewId, customText) {
+            const titleEl = document.getElementById('nt-current-view-title');
+            const iconEl = document.getElementById('nt-current-view-icon');
+            if (!titleEl) return;
+
+            const viewInfoMap = {
+                'vault': {
+                    title: 'Thư Mục Đề',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M20 5h-8.586L9.707 3.293A.997.997 0 0 0 9 3H4c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V7c0-1.103-.897-2-2-2zM4 19V7h16l.002 12H4z"/></svg>'
+                },
+                'toc': {
+                    title: 'Mục Lục',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M4 6h2v2H4zm0 5h2v2H4zm0 5h2v2H4zm16-8V6H8.023v2H20zm0 5v-2H8.023v2H20zm0 5v-2H8.023v2H20z"/></svg>'
+                },
+                'qb': {
+                    title: 'Ngân Hàng Câu',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M12 2 1 7l11 5 11-5-11-5zM2 12l10 4.5 10-4.5-1.5-1.5L12 14.5 3.5 10.5 2 12zm0 4.5L12 21l10-4.5-1.5-1.5-8.5 4-8.5-4L2 16.5z"/></svg>'
+                },
+                'library': {
+                    title: 'Library',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M3 3h7a3 3 0 0 1 3 3v13a1 1 0 0 1-.41.82 1 1 0 0 1-.89.15A4 4 0 0 0 10 20H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v13h6a2 2 0 0 1 .59.09V6a1 1 0 0 0-1-1H4zm17-2h-7a3 3 0 0 0-3 3v13a1 1 0 0 0 .41.82 1 1 0 0 0 .89.15A4 4 0 0 1 14 20h7a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 15h-6a2 2 0 0 0-.59.09V6a1 1 0 0 1 1-1h6v13z"/></svg>'
+                },
+                'brain': {
+                    title: 'Bộ Não',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M19.864 8.465a3.505 3.505 0 0 0-3.03-4.449A3.005 3.005 0 0 0 14 2a2.98 2.98 0 0 0-2 .78A2.98 2.98 0 0 0 10 2c-1.301 0-2.41.831-2.825 2.015a3.505 3.505 0 0 0-3.039 4.45A4.028 4.028 0 0 0 2 12c0 1.075.428 2.086 1.172 2.832A4.067 4.067 0 0 0 3 16c0 1.957 1.412 3.59 3.306 3.934A3.515 3.515 0 0 0 9.5 22c.979 0 1.864-.407 2.5-1.059A3.484 3.484 0 0 0 14.5 22a3.51 3.51 0 0 0 3.19-2.06 4.006 4.006 0 0 0 3.138-5.108A4.003 4.003 0 0 0 22 12a4.028 4.028 0 0 0-2.136-3.535zM9.5 20c-.711 0-1.33-.504-1.47-1.198L7.818 18H7c-1.103 0-2-.897-2-2 0-.352.085-.682.253-.981l.456-.816-.784-.51A2.019 2.019 0 0 1 4 12c0-.977.723-1.824 1.682-1.972l1.693-.26-1.059-1.346a1.502 1.502 0 0 1 1.498-2.39L9 6.207V5a1 1 0 0 1 2 0v13.5c0 .827-.673 1.5-1.5 1.5zm9.575-6.308-.784.51.456.816c.168.3.253.63.253.982 0 1.103-.897 2-2.05 2h-.818l-.162.802A1.502 1.502 0 0 1 14.5 20c-.827 0-1.5-.673-1.5-1.5V5c0-.552.448-1 1-1s1 .448 1 1.05v1.207l1.186-.225a1.502 1.502 0 0 1 1.498 2.39l-1.059 1.347 1.693.26A2.002 2.002 0 0 1 20 12c0 .683-.346 1.315-.925 1.692z"/></svg>'
+                },
+                'studio': {
+                    title: 'Soạn Thảo',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="m18.988 2.012 3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287-3-3L8 13z"/><path d="M19 19H5V5h10v-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-10h-2v10z"/></svg>'
+                },
+                'settings': {
+                    title: 'Cài Đặt',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="m19.664 12.3-.39-.14a7.96 7.96 0 0 0 0-1.92l.39-.14a1 1 0 0 0 .58-1.28l-1.04-2.5a1 1 0 0 0-1.22-.54l-.4.14c-.47-.32-.97-.59-1.5-.79V5a1 1 0 0 0-.8-1h-2.7a1 1 0 0 0-.8 1v.27a7.96 7.96 0 0 0-1.5.79l-.4-.14a1 1 0 0 0-1.22.54l-1.04 2.5a1 1 0 0 0 .58 1.28l.39.14a7.96 7.96 0 0 0 0 1.92l-.39.14a1 1 0 0 0-.58 1.28l1.04 2.5a1 1 0 0 0 1.22.54l.4-.14c.47.32.97.59 1.5.79V19a1 1 0 0 0 .8 1h2.7a1 1 0 0 0 .8-1v-.27a7.96 7.96 0 0 0 1.5-.79l.4.14a1 1 0 0 0 1.22-.54l1.04-2.5a1 1 0 0 0-.58-1.28zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>'
+                },
+                'tikz-renderer': {
+                    title: 'Render TikZ',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="m20.293 8.293-2.586-2.586A.997.997 0 0 0 17 5.414V4c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v16c0 1.103.897 2 2 2h10c1.103 0 2-.897 2-2v-1.414a.997.997 0 0 0 .707-.293l2.586-2.586a1 1 0 0 0 0-1.414zM5 4h10v3H5V4zm10 16H5v-4h10v4zm0-6H5v-4h10v4z"/></svg>'
+                },
+                'exam': {
+                    title: 'Phòng Thi',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="m20.145 8.21 1.415-1.414-1.414-1.415-1.488 1.488A8.937 8.937 0 0 0 13 4.062V2h-2v2.062a8.94 8.94 0 0 0-5.658 2.807L3.854 5.381 2.44 6.796l1.415 1.414A8.956 8.956 0 0 0 2 13c0 5.514 4.486 10 10 10s10-4.486 10-10a8.956 8.956 0 0 0-1.855-4.79zM12 21c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 8h2v6h-2zm0 7h2v2h-2z"/></svg>'
+                }
+            };
+
+            const info = viewInfoMap[targetViewId];
+            if (info) {
+                titleEl.innerText = customText || info.title;
+                if (iconEl) iconEl.innerHTML = info.icon;
+            } else {
+                const tab = document.querySelector(`.nt-sidebar .nav-tab[data-target="${targetViewId}"]`) || 
+                            document.getElementById(`tab-${targetViewId}`);
+                if (tab) {
+                    const text = tab.querySelector('.nt-nav-text')?.innerText || tab.getAttribute('title') || 'App';
+                    titleEl.innerText = customText || text;
+                    const svg = tab.querySelector('.nt-nav-icon svg, svg');
+                    if (iconEl && svg) {
+                        const cloned = svg.cloneNode(true);
+                        cloned.style.width = '15px';
+                        cloned.style.height = '15px';
+                        cloned.style.display = 'inline-block';
+                        iconEl.innerHTML = '';
+                        iconEl.appendChild(cloned);
+                    }
+                } else if (customText) {
+                    titleEl.innerText = customText;
+                }
+            }
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             const tabs = document.querySelectorAll('.nt-sidebar .nav-tab');
-            const titleEl = document.getElementById('nt-current-view-title');
             tabs.forEach(tab => {
                 tab.addEventListener('click', (e) => {
-                    const text = e.currentTarget.querySelector('.nt-nav-text')?.innerText || e.currentTarget.getAttribute('title') || 'App';
-                    titleEl.innerText = text;
+                    const target = tab.getAttribute('data-target') || tab.id?.replace('tab-', '');
+                    if (window.ntUpdateBreadcrumb) {
+                        window.ntUpdateBreadcrumb(target);
+                    }
                 });
             });
 

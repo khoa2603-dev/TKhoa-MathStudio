@@ -119,6 +119,9 @@ class AppCoordinator {
                 targetViewId = 'library';
             }
         }
+        // boss-only views
+        // brain, vault, toc, studio, settings, tikz-renderer, exam are boss-only
+        // (already handled above for non-boss roles)
 
         document.querySelectorAll('.app-view').forEach(view => {
             view.classList.remove('active');
@@ -144,6 +147,7 @@ class AppCoordinator {
         if (targetEl) {
             targetEl.classList.add('active');
             this.currentView = targetViewId;
+            if (window.ntUpdateBreadcrumb) window.ntUpdateBreadcrumb(targetViewId);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -197,6 +201,21 @@ class AppCoordinator {
             }
         } else if (targetViewId === 'dashboard') {
             this.updateDashboard();
+        } else if (targetViewId === 'brain') {
+            // Bộ Não — load danh sách user và các gói đã cấp
+            if (window.authManager) {
+                // Nếu đã có dữ liệu user từ admin dashboard, render luôn
+                if (window.authManager.adminUserDocs && window.authManager.adminUserDocs.length > 0) {
+                    if (typeof window.brainRenderList === 'function') {
+                        window.brainRenderList('');
+                    }
+                } else {
+                    // Chưa có dữ liệu, gọi brainRefresh để tải từ Firestore
+                    if (typeof window.brainRefresh === 'function') {
+                        window.brainRefresh();
+                    }
+                }
+            }
         }
     }
 
@@ -271,6 +290,347 @@ class AppCoordinator {
         }
 
         this.showToast(isLight ? "☀️ Đã chuyển sang Giao diện Sáng (Notion Light)" : "🌙 Đã bật Giao diện Đêm (Notion Dark)!", "🎨");
+    }
+
+    getExamCategoryLabel(exam) {
+        if (exam.manualCategory) {
+            const mc = exam.manualCategory;
+            if (mc.section === 'thpt') {
+                return `THPT ➔ ${mc.year.slice(-2)} ➔ ${mc.subcat}`;
+            } else {
+                return `${mc.grade.replace('Toán', 'T.')} ➔ ${mc.period.replace(' kì ', 'K')}`;
+            }
+        }
+        if (window.libraryManager && typeof window.libraryManager.classifyExam === 'function') {
+            const parsed = window.libraryManager.classifyExam(exam.title, []);
+            if (parsed) {
+                if (parsed.section === 'thpt') return `THPT ➔ ${parsed.year.slice(-2)} ➔ ${parsed.subcat}`;
+                return `${parsed.grade.replace('Toán', 'T.')} ➔ ${parsed.period.replace(' kì ', 'K')}`;
+            }
+        }
+        return (exam.grade || 'Toán 12').replace('Toán', 'T.');
+    }
+
+    buildCategoryModalHTML() {
+        if (document.getElementById('modal-exam-category')) return;
+        const html = `
+        <style>
+        #modal-exam-category .cat-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: #fff;
+            text-align: center;
+            user-select: none;
+        }
+        #modal-exam-category .cat-card:hover {
+            border-color: #c4b5fd;
+            background: #faf5ff;
+        }
+        #modal-exam-category .cat-card.active {
+            border-color: #7c3aed;
+            background: #f5f3ff;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+        }
+        #modal-exam-category .cat-card .cat-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            transition: transform 0.15s;
+        }
+        #modal-exam-category .cat-card:hover .cat-icon {
+            transform: scale(1.1);
+        }
+        #modal-exam-category .cat-card .cat-label {
+            font-size: 13px; font-weight: 600; color: #374151; line-height: 1.3;
+        }
+        #modal-exam-category .cat-card.active .cat-label { color: #5b21b6; }
+        #modal-exam-category .nt-select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #374151;
+            background: #fff;
+            outline: none;
+            transition: border-color 0.15s;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 30px;
+        }
+        #modal-exam-category .nt-select:focus { border-color: #7c3aed; }
+        #modal-exam-category .field-label {
+            display: block; font-size: 11.5px; font-weight: 600;
+            color: #9ca3af; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        #modal-exam-category .sub-area {
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 14px;
+            background: #fafafa;
+            border: 1px solid #f0f0f0;
+            border-radius: 10px;
+            animation: catFadeIn 0.18s ease;
+        }
+        @keyframes catFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+        #modal-exam-category .row-2 { display: flex; gap: 12px; }
+        #modal-exam-category .row-2 > div { flex: 1; }
+        </style>
+
+        <div id="modal-exam-category" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.35); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(4px); animation: none;">
+            <div style="background:#fff; width:460px; max-width:94vw; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.06); display:flex; flex-direction:column; overflow:hidden; border:1px solid #e5e7eb;">
+                
+                <!-- Header -->
+                <div style="padding:18px 20px 14px; border-bottom:1px solid #f3f4f6; display:flex; justify-content:space-between; align-items:center; background:#fafafa;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="width:32px;height:32px;background:#f3f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                            <!-- Boxicons: bx-folder-open -->
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="#374151"><path d="M20 6h-8l-2-2H4c-1.103 0-2 .897-2 2v12c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V8c0-1.103-.897-2-2-2zm0 12H4V8h16v10z"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-size:15px;font-weight:700;color:#111827;line-height:1.2;">Phân loại nhánh</div>
+                            <div style="font-size:12px;color:#9ca3af;margin-top:1px;">Chọn vị trí lưu đề trong Thư Viện</div>
+                        </div>
+                    </div>
+                    <button onclick="window.app.closeCategoryModal()" style="background:none;border:none;cursor:pointer;color:#9ca3af;padding:6px;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='none'">
+                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+
+                <!-- Body -->
+                <div style="padding:20px; display:flex; flex-direction:column; gap:18px;">
+                    <input type="hidden" id="modal-cat-exam-id" value="">
+
+                    <!-- Section selector cards -->
+                    <div>
+                        <span class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;">Loại đề thi</span>
+                        <div style="display:flex; gap:10px;">
+                            <div class="cat-card" id="cat-card-thpt" onclick="window.app.selectCatCard('thpt')">
+                                <div class="cat-icon" style="background:#f3f4f6;">
+                                    <svg viewBox="0 0 24 24" width="24" height="24"><path fill="black" d="M21 10h-2V4h1V2H4v2h1v6H3a1 1 0 0 0-1 1v9h20v-9a1 1 0 0 0-1-1m-7 8v-4h-4v4H7V4h10v14z"/><path fill="black" d="M9 6h2v2H9zm4 0h2v2h-2zm-4 4h2v2H9zm4 0h2v2h-2z"/></svg>
+                                </div>
+                                <div class="cat-label">Đề thi thử<br>TN THPT</div>
+                            </div>
+                            <div class="cat-card" id="cat-card-kiemtra" onclick="window.app.selectCatCard('kiemtra')">
+                                <div class="cat-icon" style="background:#f3f4f6;">
+                                    <!-- Boxicons: bx-notepad -->
+                                    <svg viewBox="0 0 24 24" width="26" height="26" fill="#111827"><path d="M19 3h-2v1h-2V3H9v1H7V3H5C3.9 3 3 3.9 3 5v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H5V5h2v1h10V5h2v16z"/><path d="M7 9h10v2H7zm0 4h7v2H7z"/></svg>
+                                </div>
+                                <div class="cat-label">Đề Kiểm<br>Tra Định Kỳ</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="modal-cat-section-val" value="">
+                    </div>
+
+                    <!-- THPT area -->
+                    <div id="modal-cat-thpt-area" class="sub-area" style="display:none;">
+                        <div class="row-2">
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/><path d="M6 10h12v2H6zm0 4h8v2H6z"/></svg>
+                                    Năm học
+                                </label>
+                                <select id="modal-cat-thpt-year" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                    <option value="2024-2025">2024 – 2025</option>
+                                    <option value="2025-2026" selected>2025 – 2026</option>
+                                    <option value="2026-2027">2026 – 2027</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M4 5v14h16V5H4zm2 2h12v10H6V7z"/><path d="M8 9h8v2H8zm0 4h4v2H8z"/></svg>
+                                    Nguồn
+                                </label>
+                                <select id="modal-cat-thpt-subcat" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                    <option value="Trường">Trường (THPT)</option>
+                                    <option value="Sở">Sở Giáo Dục</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kiểm tra area -->
+                    <div id="modal-cat-kiemtra-area" class="sub-area" style="display:none;">
+                        <div>
+                            <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 7h2v7h-2zm0 8h2v2h-2z"/></svg>
+                                Khối lớp
+                            </label>
+                            <select id="modal-cat-kt-grade" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                <option value="Toán 12">Toán 12 (Lớp 12)</option>
+                                <option value="Toán 11">Toán 11 (Lớp 11)</option>
+                                <option value="Toán 10">Toán 10 (Lớp 10)</option>
+                                <option value="Toán 9">Toán 9 (Lớp 9)</option>
+                                <option value="Toán 8">Toán 8 (Lớp 8)</option>
+                            </select>
+                        </div>
+                        <div class="row-2">
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M7 11h2v2H7zm0 4h2v2H7zm4-4h2v2h-2zm0 4h2v2h-2zm4-4h2v2h-2zm0 4h2v2h-2z"/><path d="M5 22h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-2V2h-2v2H9V2H7v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2zm0-16h14v2H5V6z"/></svg>
+                                    Học kì
+                                </label>
+                                <select id="modal-cat-kt-semester" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;" onchange="window.app.updateKtPeriodOpts(this.value)">
+                                    <option value="Học kì 1">Học kì I</option>
+                                    <option value="Học kì 2">Học kì II</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><path d="M7 7h10v2H7zm0 4h10v2H7zm0 4h5v2H7z"/></svg>
+                                    Kỳ thi
+                                </label>
+                                <select id="modal-cat-kt-period" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                    <option value="Giữa kì 1">Giữa kì I</option>
+                                    <option value="Cuối kì 1">Cuối kì I</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div style="padding:14px 20px 16px; border-top:1px solid #f3f4f6; display:flex; justify-content:flex-end; gap:8px; background:#fafafa;">
+                    <button onclick="window.app.closeCategoryModal()" style="padding:8px 16px;font-size:13px;font-weight:500;background:#fff;color:#374151;border:1.5px solid #e5e7eb;border-radius:8px;cursor:pointer;transition:all 0.15s;" onmouseover="this.style.borderColor='#d1d5db';this.style.background='#f9fafb'" onmouseout="this.style.borderColor='#e5e7eb';this.style.background='#fff'">Hủy bỏ</button>
+                    <button onclick="window.app.saveCategoryModal()" style="padding:8px 18px;font-size:13px;font-weight:600;background:linear-gradient(135deg,#1a1a1a,#374151);color:#fff;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(0,0,0,0.2);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.25)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 1px 4px rgba(0,0,0,0.2)'">
+                        <!-- Boxicons: bx-save -->
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M5 21h14c1.1 0 2-.9 2-2V8l-5-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2zm0-16h10.17L19 8.83V19h-2v-5H7v5H5V5zm5 14v-4h4v4h-4z"/></svg>
+                        Lưu phân loại
+                    </button>
+                </div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+    }
+
+    selectCatCard(section) {
+        document.getElementById('cat-card-thpt').classList.toggle('active', section === 'thpt');
+        document.getElementById('cat-card-kiemtra').classList.toggle('active', section === 'kiemtra');
+        document.getElementById('modal-cat-section-val').value = section;
+        document.getElementById('modal-cat-thpt-area').style.display = (section === 'thpt') ? 'flex' : 'none';
+        document.getElementById('modal-cat-kiemtra-area').style.display = (section === 'kiemtra') ? 'flex' : 'none';
+    }
+
+    selectCreateCatCard(section) {
+        const cardThpt = document.getElementById('create-cat-card-thpt');
+        const cardKt = document.getElementById('create-cat-card-kiemtra');
+        if (cardThpt) cardThpt.classList.toggle('active', section === 'thpt');
+        if (cardKt) cardKt.classList.toggle('active', section === 'kiemtra');
+        const secVal = document.getElementById('create-cat-section-val');
+        if (secVal) secVal.value = section;
+        const thptArea = document.getElementById('create-cat-thpt-area');
+        const ktArea = document.getElementById('create-cat-kiemtra-area');
+        if (thptArea) thptArea.style.display = (section === 'thpt') ? 'flex' : 'none';
+        if (ktArea) ktArea.style.display = (section === 'kiemtra') ? 'flex' : 'none';
+    }
+
+    toggleCatSection(section) {
+        document.getElementById('modal-cat-thpt-area').style.display = (section === 'thpt') ? 'flex' : 'none';
+        document.getElementById('modal-cat-kiemtra-area').style.display = (section === 'kiemtra') ? 'flex' : 'none';
+    }
+
+    updateKtPeriodOpts(semester) {
+        const sel = document.getElementById('modal-cat-kt-period');
+        sel.innerHTML = '';
+        if (semester === 'Học kì 1') {
+            sel.innerHTML = '<option value="Giữa kì 1">Giữa kì 1</option><option value="Cuối kì 1">Cuối kì 1</option>';
+        } else {
+            sel.innerHTML = '<option value="Giữa kì 2">Giữa kì 2</option><option value="Cuối kì 2">Cuối kì 2</option>';
+        }
+    }
+
+    openCategoryModal(examId) {
+        this.buildCategoryModalHTML();
+        const exam = window.storageManager.getExamById(examId);
+        if (!exam) return;
+
+        document.getElementById('modal-cat-exam-id').value = examId;
+
+        // Determine current category
+        let currentCat = exam.manualCategory;
+        if (!currentCat && window.libraryManager && typeof window.libraryManager.classifyExam === 'function') {
+            currentCat = window.libraryManager.classifyExam(exam.title, []);
+        }
+
+        if (currentCat && currentCat.section === 'thpt') {
+            this.selectCatCard('thpt');
+            document.getElementById('modal-cat-thpt-year').value = currentCat.year || '2025-2026';
+            document.getElementById('modal-cat-thpt-subcat').value = currentCat.subcat || 'Trường';
+        } else if (currentCat && currentCat.section === 'kiemtra') {
+            this.selectCatCard('kiemtra');
+            document.getElementById('modal-cat-kt-grade').value = currentCat.grade || 'Toán 12';
+            document.getElementById('modal-cat-kt-semester').value = currentCat.semester || 'Học kì 1';
+            this.updateKtPeriodOpts(currentCat.semester || 'Học kì 1');
+            document.getElementById('modal-cat-kt-period').value = currentCat.period || 'Giữa kì 1';
+        } else {
+            // Default: kiểm tra
+            this.selectCatCard('kiemtra');
+        }
+
+        const modal = document.getElementById('modal-exam-category');
+        modal.style.display = 'flex';
+    }
+
+    closeCategoryModal() {
+        const modal = document.getElementById('modal-exam-category');
+        if (modal) modal.style.display = 'none';
+    }
+
+    saveCategoryModal() {
+        const examId = document.getElementById('modal-cat-exam-id').value;
+        const exam = window.storageManager.getExamById(examId);
+        if (!exam) return;
+
+        const section = document.getElementById('modal-cat-section-val').value || 'kiemtra';
+        const manualCat = { section };
+
+        if (section === 'thpt') {
+            manualCat.year = document.getElementById('modal-cat-thpt-year').value;
+            manualCat.subcat = document.getElementById('modal-cat-thpt-subcat').value;
+        } else {
+            manualCat.grade = document.getElementById('modal-cat-kt-grade').value;
+            manualCat.semester = document.getElementById('modal-cat-kt-semester').value;
+            manualCat.period = document.getElementById('modal-cat-kt-period').value;
+        }
+
+        exam.manualCategory = manualCat;
+        
+        // Also update exam.grade so old legacy components still show right color
+        if (section === 'kiemtra') exam.grade = manualCat.grade;
+        else exam.grade = 'Toán 12'; // Default for THPT
+        
+        window.storageManager.saveExam(exam, false);
+        
+        // Force re-sync this exam so the manualCategory is propagated to questionBank
+        if (window.questionBank && typeof window.questionBank.syncExamToBank === 'function') {
+            // First delete old questions of this exam from question bank to prevent duplicates/orphans
+            let qbExams = window.questionBank.getAllQuestions();
+            qbExams = qbExams.filter(q => q.sourceExamId !== examId);
+            window.questionBank.saveAllQuestions(qbExams);
+            
+            // Re-sync
+            window.questionBank.syncExamToBank(exam, true, false);
+        }
+        
+        this.closeCategoryModal();
+        this.renderVaultGrid();
+        this.showToast("Đã cập nhật phân loại nhánh Thư viện!", "📁");
+        
+        // Render library tree if it's currently on library tab
+        if (window.libraryManager && typeof window.libraryManager.renderExamTree === 'function') {
+            window.libraryManager.renderExamTree();
+        }
     }
 
     /**
@@ -378,13 +738,10 @@ class AppCoordinator {
                         </button>
                         
                         <div style="position: relative; flex-shrink: 0;">
-                            <select class="exam-grade-select" data-id="${exam.id}" title="Chuyển đổi Khối lớp cho Đề thi này" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 13px; font-weight: 600; padding: 4px 24px 4px 8px; border-radius: 6px; cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; transition: all 0.2s;">
-                                <option value="Toán 9" ${gradeVal === 'Toán 9' ? 'selected' : ''}>Khối 9</option>
-                                <option value="Toán 10" ${gradeVal === 'Toán 10' ? 'selected' : ''}>Khối 10</option>
-                                <option value="Toán 11" ${gradeVal === 'Toán 11' ? 'selected' : ''}>Khối 11</option>
-                                <option value="Toán 12" ${gradeVal === 'Toán 12' ? 'selected' : ''}>Khối 12</option>
-                            </select>
-                            <span style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.65rem; color: ${badgeColor}; pointer-events: none;">▼</span>
+                            <button class="exam-category-btn" data-id="${exam.id}" title="Phân loại chính xác nhánh Thư viện cho Đề thi này" onclick="window.app.openCategoryModal('${exam.id}'); event.stopPropagation();" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 6px; cursor: pointer; outline: none; transition: all 0.2s; display: flex; align-items: center; gap: 6px;">
+                                <span class="exam-category-text" style="pointer-events: none; white-space: nowrap;">${this.getExamCategoryLabel(exam)}</span>
+                                <span style="font-size: 0.65rem; pointer-events: none;">▼</span>
+                            </button>
                         </div>
 
                         <div class="doc-title-wrapper" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;">
@@ -1065,48 +1422,218 @@ class AppCoordinator {
             const defaultGrade = (this.currentGradeFilter && this.currentGradeFilter !== 'ALL') ? this.currentGradeFilter : 'Toán 12';
 
             const modalHtml = `
-                <div id="modal-create-exam" style="position:fixed; top:0; left:0; right:0; bottom:0; z-index:999999; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,0.65); backdrop-filter:blur(6px); animation:fadeIn 0.2s ease;">
-                    <div style="background:#ffffff; width:90%; max-width:400px; border-radius:12px; overflow:hidden; box-shadow:0 10px 25px rgba(0,0,0,0.2); display:flex; flex-direction:column;">
-                        <div style="background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:16px 20px; display:flex; align-items:center; justify-content:space-between;">
-                            <h3 style="margin:0; font-size:1.15rem; font-weight:700; color:#0f172a;">Tạo Đề Mới</h3>
-                            <button onclick="document.getElementById('modal-create-exam').remove();" style="background:transparent; border:none; color:#64748b; font-size:1.25rem; cursor:pointer;">&times;</button>
+                <style>
+                #modal-create-exam .cat-card {
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 14px 10px;
+                    border: 2px solid #e5e7eb;
+                    border-radius: 10px;
+                    cursor: pointer;
+                    transition: all 0.15s ease;
+                    background: #fff;
+                    text-align: center;
+                    user-select: none;
+                }
+                #modal-create-exam .cat-card:hover {
+                    border-color: #c4b5fd;
+                    background: #faf5ff;
+                }
+                #modal-create-exam .cat-card.active {
+                    border-color: #7c3aed;
+                    background: #f5f3ff;
+                    box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+                }
+                #modal-create-exam .cat-card .cat-icon {
+                    width: 40px; height: 40px;
+                    border-radius: 10px;
+                    display: flex; align-items: center; justify-content: center;
+                    font-size: 22px;
+                    transition: transform 0.15s;
+                }
+                #modal-create-exam .cat-card:hover .cat-icon {
+                    transform: scale(1.1);
+                }
+                #modal-create-exam .cat-card .cat-label {
+                    font-size: 13px; font-weight: 600; color: #374151; line-height: 1.3;
+                }
+                #modal-create-exam .cat-card.active .cat-label { color: #5b21b6; }
+                #modal-create-exam .nt-select {
+                    width: 100%;
+                    padding: 8px 30px 8px 10px;
+                    border: 1.5px solid #e5e7eb;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    color: #374151;
+                    background-color: #fff;
+                    outline: none;
+                    cursor: pointer;
+                    appearance: none;
+                    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+                    background-repeat: no-repeat;
+                    background-position: right 10px center;
+                    transition: border-color 0.15s;
+                }
+                #modal-create-exam .nt-select:focus { border-color: #7c3aed; }
+                #modal-create-exam .field-label {
+                    display: block; font-size: 11.5px; font-weight: 600;
+                    color: #9ca3af; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;
+                }
+                #modal-create-exam .sub-area {
+                    display: flex; flex-direction: column; gap: 12px;
+                    padding: 14px;
+                    background: #fafafa;
+                    border: 1px solid #f0f0f0;
+                    border-radius: 10px;
+                    animation: catFadeIn 0.18s ease;
+                }
+                #modal-create-exam .row-2 { display: flex; gap: 12px; }
+                #modal-create-exam .row-2 > div { flex: 1; }
+                </style>
+
+                <div id="modal-create-exam" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.35); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(4px); display:flex;">
+                    <div style="background:#fff; width:460px; max-width:94vw; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.06); display:flex; flex-direction:column; overflow:hidden; border:1px solid #e5e7eb;">
+                        
+                        <!-- Header -->
+                        <div style="padding:18px 20px 14px; border-bottom:1px solid #f3f4f6; display:flex; justify-content:space-between; align-items:center; background:#fafafa;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:32px;height:32px;background:#f3f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="#374151"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg>
+                                </div>
+                                <div>
+                                    <div style="font-size:15px;font-weight:700;color:#111827;line-height:1.2;">Tạo Đề Mới</div>
+                                    <div style="font-size:12px;color:#9ca3af;margin-top:1px;">Khởi tạo đề thi và chọn vị trí trong Thư Viện</div>
+                                </div>
+                            </div>
+                            <button onclick="document.getElementById('modal-create-exam').remove();" style="background:none;border:none;cursor:pointer;color:#9ca3af;padding:6px;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='none'">
+                                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
                         </div>
-                        <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
-                            <div style="display: flex; gap: 12px; align-items: flex-end;">
-                                <div style="width: 80px; position:relative;">
-                                    <label style="display:block; font-weight:600; font-size:0.9rem; color:#475569; margin-bottom:6px;">Icon</label>
-                                    <div id="btn-pick-icon" style="width:100%; height:42px; border:1px solid #cbd5e1; border-radius:6px; display:flex; align-items:center; justify-content:center; background:#fff; cursor:pointer; font-size:1.4rem;">📄</div>
+
+                        <!-- Body -->
+                        <div style="padding:20px; display:flex; flex-direction:column; gap:16px; max-height:80vh; overflow-y:auto;">
+                            
+                            <!-- Icon & Title -->
+                            <div style="display:flex; gap:12px; align-items:flex-end;">
+                                <div style="width:70px; position:relative;">
+                                    <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;">Icon</label>
+                                    <div id="btn-pick-icon" style="width:100%; height:38px; border:1.5px solid #e5e7eb; border-radius:8px; display:flex; align-items:center; justify-content:center; background:#fff; cursor:pointer; font-size:1.3rem; transition:border-color 0.15s;">📄</div>
                                     <input type="hidden" id="create-exam-icon" value="📄">
-                                    <div id="icon-picker-popover" style="display:none; position:absolute; top:100%; left:0; width:260px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 15px -3px rgba(0,0,0,0.1); padding:10px; z-index:100; margin-top:4px;">
+                                    <div id="icon-picker-popover" style="display:none; position:absolute; top:100%; left:0; width:260px; background:#fff; border:1.5px solid #e5e7eb; border-radius:10px; box-shadow:0 10px 25px -3px rgba(0,0,0,0.12); padding:12px; z-index:100; margin-top:6px;">
                                         <div style="font-size:0.8rem; color:#64748b; font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                                             <span>Chọn Icon</span>
-                                            <button id="btn-close-icon-picker" style="border:none; background:transparent; cursor:pointer; color:#94a3b8;">&times;</button>
+                                            <button id="btn-close-icon-picker" style="border:none; background:transparent; cursor:pointer; color:#94a3b8; font-size:1.1rem;">&times;</button>
                                         </div>
                                         <div style="margin-bottom:8px;">
-                                            <input type="text" id="custom-icon-url" placeholder="Dán link icon/ảnh vào đây..." style="width:100%; padding:6px 8px; border:1px solid #e2e8f0; border-radius:4px; font-size:0.85rem;">
+                                            <input type="text" id="custom-icon-url" placeholder="Dán link icon/ảnh vào đây..." style="width:100%; padding:6px 8px; border:1.5px solid #e5e7eb; border-radius:6px; font-size:0.85rem; outline:none;">
                                         </div>
                                         <div id="icon-grid" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; max-height:160px; overflow-y:auto; padding-right:4px;">
                                         </div>
                                     </div>
                                 </div>
-                                <div style="flex: 1;">
-                                    <label style="display:block; font-weight:600; font-size:0.9rem; color:#475569; margin-bottom:6px;">Tên Đề Thi</label>
-                                    <input type="text" id="create-exam-name" value="Đề Thi Mới - ${defaultGrade}" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.95rem;">
+                                <div style="flex:1;">
+                                    <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;">Tên Đề Thi</label>
+                                    <input type="text" id="create-exam-name" value="Đề Thi Mới - ${defaultGrade}" style="width:100%; height:38px; padding:8px 12px; border:1.5px solid #e5e7eb; border-radius:8px; font-size:13px; color:#374151; outline:none; transition:border-color 0.15s; background:#fff;">
                                 </div>
                             </div>
+
+                            <!-- Section Cards -->
                             <div>
-                                <label style="display:block; font-weight:600; font-size:0.9rem; color:#475569; margin-bottom:6px;">Khối</label>
-                                <select id="create-exam-grade" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.95rem;">
-                                    <option value="Toán 12" ${defaultGrade === 'Toán 12' ? 'selected' : ''}>Toán 12</option>
-                                    <option value="Toán 11" ${defaultGrade === 'Toán 11' ? 'selected' : ''}>Toán 11</option>
-                                    <option value="Toán 10" ${defaultGrade === 'Toán 10' ? 'selected' : ''}>Toán 10</option>
-                                    <option value="Toán 9" ${defaultGrade === 'Toán 9' ? 'selected' : ''}>Toán 9</option>
-                                </select>
+                                <span class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;">Loại đề thi</span>
+                                <div style="display:flex; gap:10px;">
+                                    <div class="cat-card" id="create-cat-card-thpt" onclick="window.app.selectCreateCatCard('thpt')">
+                                        <div class="cat-icon" style="background:#f3f4f6;">
+                                            <svg viewBox="0 0 24 24" width="24" height="24"><path fill="black" d="M21 10h-2V4h1V2H4v2h1v6H3a1 1 0 0 0-1 1v9h20v-9a1 1 0 0 0-1-1m-7 8v-4h-4v4H7V4h10v14z"/><path fill="black" d="M9 6h2v2H9zm4 0h2v2h-2zm-4 4h2v2H9zm4 0h2v2h-2z"/></svg>
+                                        </div>
+                                        <div class="cat-label">Đề thi thử<br>TN THPT</div>
+                                    </div>
+                                    <div class="cat-card active" id="create-cat-card-kiemtra" onclick="window.app.selectCreateCatCard('kiemtra')">
+                                        <div class="cat-icon" style="background:#f3f4f6;">
+                                            <svg viewBox="0 0 24 24" width="26" height="26" fill="#111827"><path d="M19 3h-2v1h-2V3H9v1H7V3H5C3.9 3 3 3.9 3 5v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H5V5h2v1h10V5h2v16z"/><path d="M7 9h10v2H7zm0 4h7v2H7z"/></svg>
+                                        </div>
+                                        <div class="cat-label">Đề Kiểm<br>Tra Định Kỳ</div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="create-cat-section-val" value="kiemtra">
+                            </div>
+
+                            <!-- THPT area -->
+                            <div id="create-cat-thpt-area" class="sub-area" style="display:none;">
+                                <div class="row-2">
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/><path d="M6 10h12v2H6zm0 4h8v2H6z"/></svg>
+                                            Năm học
+                                        </label>
+                                        <select id="create-cat-thpt-year" class="nt-select">
+                                            <option value="2024-2025">2024 – 2025</option>
+                                            <option value="2025-2026" selected>2025 – 2026</option>
+                                            <option value="2026-2027">2026 – 2027</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M4 5v14h16V5H4zm2 2h12v10H6V7z"/><path d="M8 9h8v2H8zm0 4h4v2H8z"/></svg>
+                                            Nguồn
+                                        </label>
+                                        <select id="create-cat-thpt-subcat" class="nt-select">
+                                            <option value="Trường">Trường (THPT)</option>
+                                            <option value="Sở">Sở Giáo Dục</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Kiểm tra area -->
+                            <div id="create-cat-kiemtra-area" class="sub-area" style="display:flex;">
+                                <div>
+                                    <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 7h2v7h-2zm0 8h2v2h-2z"/></svg>
+                                        Khối lớp
+                                    </label>
+                                    <select id="create-cat-kt-grade" class="nt-select">
+                                        <option value="Toán 12" ${defaultGrade === 'Toán 12' ? 'selected' : ''}>Toán 12 (Lớp 12)</option>
+                                        <option value="Toán 11" ${defaultGrade === 'Toán 11' ? 'selected' : ''}>Toán 11 (Lớp 11)</option>
+                                        <option value="Toán 10" ${defaultGrade === 'Toán 10' ? 'selected' : ''}>Toán 10 (Lớp 10)</option>
+                                        <option value="Toán 9" ${defaultGrade === 'Toán 9' ? 'selected' : ''}>Toán 9 (Lớp 9)</option>
+                                        <option value="Toán 8" ${defaultGrade === 'Toán 8' ? 'selected' : ''}>Toán 8 (Lớp 8)</option>
+                                    </select>
+                                </div>
+                                <div class="row-2">
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M7 11h2v2H7zm0 4h2v2H7zm4-4h2v2h-2zm0 4h2v2h-2zm4-4h2v2h-2zm0 4h2v2h-2z"/><path d="M5 22h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-2V2h-2v2H9V2H7v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2zm0-16h14v2H5V6z"/></svg>
+                                            Học kì
+                                        </label>
+                                        <select id="create-cat-kt-semester" class="nt-select" onchange="const p=document.getElementById('create-cat-kt-period'); p.innerHTML=''; if(this.value==='Học kì 1'){p.innerHTML='<option value=\\'Giữa kì 1\\'>Giữa kì I</option><option value=\\'Cuối kì 1\\'>Cuối kì I</option>';}else{p.innerHTML='<option value=\\'Giữa kì 2\\'>Giữa kì II</option><option value=\\'Cuối kì 2\\'>Cuối kì II</option>';}">
+                                            <option value="Học kì 1">Học kì I</option>
+                                            <option value="Học kì 2">Học kì II</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><path d="M7 7h10v2H7zm0 4h10v2H7zm0 4h5v2H7z"/></svg>
+                                            Kỳ thi
+                                        </label>
+                                        <select id="create-cat-kt-period" class="nt-select">
+                                            <option value="Giữa kì 1">Giữa kì I</option>
+                                            <option value="Cuối kì 1">Cuối kì I</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div style="padding:16px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
-                            <button onclick="document.getElementById('modal-create-exam').remove();" style="padding:6px 14px; background:#fff; color:#475569; font-weight:600; font-size:0.9rem; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer;">Hủy</button>
-                            <button id="btn-confirm-create-exam" style="padding:6px 16px; background:#6D28D9; color:#fff; font-weight:600; font-size:0.9rem; border:none; border-radius:6px; cursor:pointer;">Tạo Đề</button>
+
+                        <!-- Footer -->
+                        <div style="padding:14px 20px 16px; border-top:1px solid #f3f4f6; display:flex; justify-content:flex-end; gap:8px; background:#fafafa;">
+                            <button onclick="document.getElementById('modal-create-exam').remove();" style="padding:8px 16px;font-size:13px;font-weight:500;background:#fff;color:#374151;border:1.5px solid #e5e7eb;border-radius:8px;cursor:pointer;transition:all 0.15s;" onmouseover="this.style.borderColor='#d1d5db';this.style.background='#f9fafb'" onmouseout="this.style.borderColor='#e5e7eb';this.style.background='#fff'">Hủy bỏ</button>
+                            <button id="btn-confirm-create-exam" style="padding:8px 18px;font-size:13px;font-weight:600;background:linear-gradient(135deg,#1a1a1a,#374151);color:#fff;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(0,0,0,0.2);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.25)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 1px 4px rgba(0,0,0,0.2)'">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg>
+                                Tạo Đề
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1197,7 +1724,22 @@ class AppCoordinator {
             document.getElementById('btn-confirm-create-exam').addEventListener('click', () => {
                 const icon = document.getElementById('create-exam-icon').value.trim() || '📄';
                 const name = document.getElementById('create-exam-name').value.trim() || 'Đề Thi Mới';
-                const grade = document.getElementById('create-exam-grade').value;
+                
+                const section = (document.getElementById('create-cat-section-val') ? document.getElementById('create-cat-section-val').value : null) || 'kiemtra';
+                const manualCat = { section };
+                
+                let grade = 'Toán 12';
+                
+                if (section === 'thpt') {
+                    manualCat.year = document.getElementById('create-cat-thpt-year').value;
+                    manualCat.subcat = document.getElementById('create-cat-thpt-subcat').value;
+                    grade = 'Toán 12';
+                } else {
+                    manualCat.grade = document.getElementById('create-cat-kt-grade').value;
+                    manualCat.semester = document.getElementById('create-cat-kt-semester').value;
+                    manualCat.period = document.getElementById('create-cat-kt-period').value;
+                    grade = manualCat.grade;
+                }
 
                 // Save custom icon to localStorage if it's a new URL
                 if (icon.startsWith('http') || icon.startsWith('data:')) {
@@ -1218,7 +1760,8 @@ class AppCoordinator {
                     totalQuestions: 0,
                     questions: [],
                     part1: [], part2: [], part3: [],
-                    status: 'Chưa có file'
+                    status: 'Chưa có file',
+                    manualCategory: manualCat
                 };
                 window.storageManager.saveExam(newExam);
 

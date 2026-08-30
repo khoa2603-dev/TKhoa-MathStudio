@@ -18,6 +18,7 @@ class LibraryManager {
         this.pageSize = 8;
         this.searchQuery = '';
         this.hideDownloaded = localStorage.getItem('lib-hide-downloaded') === 'true';
+        this.expandedSubcats = new Set();
     }
 
     /* ─── Download History Tracking (Per-User Account) ── */
@@ -446,49 +447,231 @@ class LibraryManager {
         return data;
     }
 
-    /* ─── Sidebar Tree ─────────────────────────────────── */
+    /* ─── Exam Classification & Sidebar Tree ──────────── */
 
-    getExamsData() {
-        if (!window.questionBank) return {};
-        const questions = window.questionBank.getAllQuestions().filter(q => q.status === 'approved');
-        const map = {};
-        questions.forEach(q => {
-            let srcName = q.citation || "";
-            srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
-            let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
-            if (parts.length === 0) {
-                if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
-                    parts = [q.sourceExamId];
-                } else {
-                    parts = ["Khác (Không rõ nguồn)"];
+    escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    getQuestionExamName(q) {
+        let srcName = q.citation || "";
+        srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
+        let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
+        if (parts.length === 0) {
+            if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
+                parts = [q.sourceExamId];
+            } else {
+                parts = ["Khác (Không rõ nguồn)"];
+            }
+        }
+        let part = parts[0];
+        part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
+        return part;
+    }
+
+    classifyExam(examName, questions = []) {
+        if (questions && questions.length > 0) {
+            const rep = questions[0];
+            if (rep.manualCategory) {
+                return rep.manualCategory;
+            }
+        }
+        
+        const lowerName = (examName || "").toLowerCase();
+
+        // 1. Detect Grade
+        let grade = "Toán 12";
+        if (/\b(toán\s*12|lớp\s*12|khối\s*12)\b/i.test(lowerName)) grade = "Toán 12";
+        else if (/\b(toán\s*11|lớp\s*11|khối\s*11)\b/i.test(lowerName)) grade = "Toán 11";
+        else if (/\b(toán\s*10|lớp\s*10|khối\s*10)\b/i.test(lowerName)) grade = "Toán 10";
+        else if (/\b(toán\s*9|lớp\s*9|khối\s*9)\b/i.test(lowerName)) grade = "Toán 9";
+        else if (/\b(toán\s*8|lớp\s*8|khối\s*8)\b/i.test(lowerName)) grade = "Toán 8";
+        else if (questions.length > 0) {
+            const gradeCounts = {};
+            questions.forEach(q => {
+                const g = (q.grade || "").trim().toUpperCase();
+                if (g.includes("12")) gradeCounts["Toán 12"] = (gradeCounts["Toán 12"] || 0) + 1;
+                else if (g.includes("11")) gradeCounts["Toán 11"] = (gradeCounts["Toán 11"] || 0) + 1;
+                else if (g.includes("10")) gradeCounts["Toán 10"] = (gradeCounts["Toán 10"] || 0) + 1;
+                else if (g.includes("9")) gradeCounts["Toán 9"] = (gradeCounts["Toán 9"] || 0) + 1;
+                else if (g.includes("8")) gradeCounts["Toán 8"] = (gradeCounts["Toán 8"] || 0) + 1;
+            });
+            let maxG = "Toán 12", maxC = 0;
+            Object.keys(gradeCounts).forEach(g => {
+                if (gradeCounts[g] > maxC) { maxC = gradeCounts[g]; maxG = g; }
+            });
+            grade = maxG;
+        }
+
+        // 2. Section: "thpt" vs "kiemtra"
+        const isTHCS = (grade === "Toán 8" || grade === "Toán 9");
+        const isMockGraduation = /\b(thi\s*thử|tốt\s*nghiệp|thptqg|tn\s*thpt|chuẩn\s*cấu\s*trúc|đề\s*minh\s*họa)\b/i.test(lowerName);
+        const isExamPeriod = /\b(kiểm\s*tra|giữa\s*kì|giữa\s*kỳ|cuối\s*kì|cuối\s*kỳ|học\s*kì|học\s*kỳ|\bgk[12]\b|\bck[12]\b|\bhk[12]\b|\bgki\b|\bcki\b|\bgkii\b|\bckii\b)\b/i.test(lowerName);
+
+        let section = "thpt";
+        if (isTHCS || (isExamPeriod && !isMockGraduation)) {
+            section = "kiemtra";
+        } else {
+            section = "thpt";
+        }
+
+        // 3. If section is "thpt"
+        if (section === "thpt") {
+            let year = "2025-2026";
+            if (/2026[\s\-_/]*2027|2027/i.test(lowerName)) year = "2026-2027";
+            else if (/2025[\s\-_/]*2026|2026/i.test(lowerName)) year = "2025-2026";
+            else if (/2024[\s\-_/]*2025|2025/i.test(lowerName)) year = "2024-2025";
+            else {
+                const ym = lowerName.match(/\b(202[0-9])\b/);
+                if (ym) {
+                    const y = parseInt(ym[1]);
+                    year = `${y - 1}-${y}`;
                 }
             }
-            parts.forEach(part => {
-                part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
-                if (!map[part]) {
-                    let yearMatch = part.match(/\b(202[0-9])\b/);
-                    let group = "Năm khác";
-                    if (yearMatch) {
-                        let y = parseInt(yearMatch[1]);
-                        group = `${y - 1}-${y}`;
-                    }
-                    map[part] = { name: part, group: group, count: 0, id: q.sourceExamId || part };
+
+            const hasSchool = /\b(thpt|trường|chuyên|ptnk|liên\s*trường|cụm\s*trường|thcs|đhqg|đại\s*học)\b/i.test(lowerName) ||
+                              /lương\s*văn\s*chánh|lê\s*thánh\s*tông|lê\s*hồng\s*phong|mỹ\s*đình|phan\s*huy\s*chú|nguyễn\s*thị\s*minh\s*khai|nguyễn\s*trãi|chu\s*văn\s*an|tinh\s*tú/i.test(lowerName);
+            const hasDept = /\b(sở\s*gd|sở\s*giáo\s*dục|sgd|gd&đt|gd-đt|gdđt|bộ\s*gd|bộ\s*giáo\s*dục|bộ\s*gd&đt)\b/i.test(lowerName);
+
+            let subcat = "Trường";
+            if (hasSchool) {
+                subcat = "Trường";
+            } else if (hasDept || /de_(angiang|bacninh|camau|cantho|danang|daklak|dienbien|dongnai|dongthap|gialai|hatinh|haiphong|hungyen|lamdong|nghean|ninhbinh|phutho|quangtri|sonla|thainguyen|thanhhoa|tuyenquang|vinhlong)/i.test(lowerName)) {
+                subcat = "Sở";
+            } else {
+                subcat = "Trường";
+            }
+
+            return { section: "thpt", year, subcat, grade };
+        }
+
+        // 4. If section is "kiemtra"
+        let semester = "Học kì 1";
+        if (/\b(học\s*kì\s*2|học\s*kỳ\s*2|hk2|giữa\s*kì\s*2|giữa\s*kỳ\s*2|cuối\s*kì\s*2|cuối\s*kỳ\s*2|gk2|ck2|gkii|ckii)\b/i.test(lowerName)) {
+            semester = "Học kì 2";
+        }
+
+        let period = (semester === "Học kì 1") ? "Giữa kì 1" : "Giữa kì 2";
+        if (semester === "Học kì 1") {
+            if (/\b(cuối\s*kì\s*1|cuối\s*kỳ\s*1|cuối\s*hk1|cuối\s*kì|cuối\s*kỳ|ck1|cki)\b/i.test(lowerName)) {
+                period = "Cuối kì 1";
+            } else {
+                period = "Giữa kì 1";
+            }
+        } else {
+            if (/\b(cuối\s*kì\s*2|cuối\s*kỳ\s*2|cuối\s*hk2|cuối\s*kì|cuối\s*kỳ|ck2|ckii)\b/i.test(lowerName)) {
+                period = "Cuối kì 2";
+            } else {
+                period = "Giữa kì 2";
+            }
+        }
+
+        return { section: "kiemtra", grade, semester, period };
+    }
+
+    getExamsData() {
+        if (!window.questionBank) return { thpt: {}, kiemtra: {}, allExams: {} };
+        const questions = (typeof window.questionBank.getAllQuestions === 'function' ? window.questionBank.getAllQuestions() : []).filter(q => q.status === 'approved');
+        
+        const examsMap = {};
+        questions.forEach(q => {
+            const part = this.getQuestionExamName(q);
+            const meta = this.classifyExam(part, [q]);
+            
+            // SECURITY CHECK: If user doesn't have access to this exam, skip entirely!
+            if (window.authManager && !window.authManager.hasAccessToExam(meta)) {
+                return;
+            }
+
+            if (!examsMap[part]) {
+                examsMap[part] = {
+                    name: part,
+                    id: q.sourceExamId || part,
+                    questions: [],
+                    count: 0,
+                    representativeQ: q
+                };
+            }
+            examsMap[part].questions.push(q);
+            examsMap[part].count++;
+        });
+
+        // Initialize structured tree requested by user
+        const thpt = {
+            "2025-2026": { "Trường": [], "Sở": [] },
+            "2024-2025": { "Trường": [], "Sở": [] },
+            "2026-2027": { "Trường": [], "Sở": [] }
+        };
+
+        const kiemtra = {
+            "Toán 12": {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            },
+            "Toán 11": {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            },
+            "Toán 10": {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            },
+            "Toán 9": {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            },
+            "Toán 8": {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            }
+        };
+
+        Object.values(examsMap).forEach(exam => {
+            const meta = this.classifyExam(exam.name, exam.questions);
+            exam.meta = meta;
+
+            if (meta.section === "thpt") {
+                if (!thpt[meta.year]) thpt[meta.year] = { "Trường": [], "Sở": [] };
+                if (!thpt[meta.year][meta.subcat]) thpt[meta.year][meta.subcat] = [];
+                thpt[meta.year][meta.subcat].push(exam);
+            } else {
+                if (!kiemtra[meta.grade]) {
+                    kiemtra[meta.grade] = {
+                        "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                        "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+                    };
                 }
-                map[part].count++;
+                if (!kiemtra[meta.grade][meta.semester]) {
+                    kiemtra[meta.grade][meta.semester] = { "Giữa kì 1": [], "Cuối kì 1": [] };
+                }
+                if (!kiemtra[meta.grade][meta.semester][meta.period]) {
+                    kiemtra[meta.grade][meta.semester][meta.period] = [];
+                }
+                kiemtra[meta.grade][meta.semester][meta.period].push(exam);
+            }
+        });
+
+        // Sort exams alphabetically
+        Object.keys(thpt).forEach(yr => {
+            Object.keys(thpt[yr]).forEach(sc => {
+                thpt[yr][sc].sort((a, b) => a.name.localeCompare(b.name));
             });
         });
-        
-        const grouped = {};
-        Object.values(map).forEach(exam => {
-            if (!grouped[exam.group]) grouped[exam.group] = [];
-            grouped[exam.group].push(exam);
+        Object.keys(kiemtra).forEach(g => {
+            Object.keys(kiemtra[g]).forEach(sem => {
+                Object.keys(kiemtra[g][sem]).forEach(per => {
+                    kiemtra[g][sem][per].sort((a, b) => a.name.localeCompare(b.name));
+                });
+            });
         });
-        
-        Object.keys(grouped).forEach(k => {
-            grouped[k].sort((a,b) => a.name.localeCompare(b.name));
-        });
-        
-        return grouped;
+
+        return { thpt, kiemtra, allExams: examsMap };
     }
 
     renderExamTree() {
@@ -497,43 +680,324 @@ class LibraryManager {
 
         const data = this.getExamsData();
         const sq = this.searchQuery.toLowerCase();
-        let html = '';
+        let html = '<div class="exam-tree-container">';
 
-        const groups = Object.keys(data).sort().reverse();
-        
-        groups.forEach((groupName, index) => {
-            let examsHtml = '';
-            let groupHasMatch = false;
+        // ─────────────────────────────────────────────────────────────
+        // SECTION 1: ĐỀ THI THỬ THPT
+        // ─────────────────────────────────────────────────────────────
+        let thptHtml = '';
+        const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+        const thptYears = Object.keys(data.thpt);
+        const preferredThptYears = ['2025-2026', '2024-2025', '2026-2027'];
+        const sortedThptYears = [
+            ...preferredThptYears.filter(y => thptYears.includes(y)),
+            ...thptYears.filter(y => !preferredThptYears.includes(y)).sort().reverse()
+        ];
+
+        let thptSectionHasMatch = false;
+
+        sortedThptYears.forEach((year, yIdx) => {
+            const roman = romanNumerals[yIdx] || `${yIdx + 1}`;
+            const subcats = data.thpt[year] || { "Trường": [], "Sở": [] };
             
-            data[groupName].forEach(exam => {
-                if (sq && !exam.name.toLowerCase().includes(sq) && !groupName.toLowerCase().includes(sq)) return;
-                groupHasMatch = true;
+            let yearHtml = '';
+            let yearHasMatch = false;
+
+            ['Trường', 'Sở'].forEach(subcat => {
+                const examsList = subcats[subcat] || [];
+                const matchingExams = sq ? examsList.filter(e => e.name.toLowerCase().includes(sq)) : examsList;
                 
-                examsHtml += `
-                <li class="nut-dang" style="margin-top: 6px;">
-                    <button type="button" class="hang-cay hang-dang w-full" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff;"
-                            onclick="event.stopPropagation(); window.libraryManager.selectExam('${exam.name.replace(/'/g, "\\'")}', this)">
-                        <span class="text-[0.88rem] leading-snug flex-1" style="font-size: 0.88rem; font-weight: 500;">${exam.name}</span>
-                        <span class="tabular-nums shrink-0" style="color: var(--vai-do); opacity: 0.8; font-size: 0.82rem; font-weight: 700; background: #fef2f2; padding: 2px 6px; border-radius: 4px;">${exam.count}</span>
-                    </button>
-                </li>`;
-            });
-            
-            if (!groupHasMatch) return;
-            
-            html += `
-            <details class="nut-chuong" style="margin-top: ${index === 0 ? '0.75rem' : '1.5rem'};" ${sq || index === 0 ? 'open' : ''}>
-                <summary class="cursor-pointer list-none" style="list-style:none;">
-                    <div class="hang-cay hang-chuong flex w-full items-baseline gap-3 px-2 py-2" style="border-radius: 4px; border-bottom: 2px solid var(--nhu-vang);">
-                        <span class="min-w-0 flex-1 leading-snug" style="font-size: 1rem; font-weight: 700; color: var(--vai-do);">${groupName}</span>
-                        <span style="font-size: 0.75rem; color: #64748b;">▾</span>
+                const subcatMatches = !sq || year.toLowerCase().includes(sq) || subcat.toLowerCase().includes(sq) || matchingExams.length > 0;
+                if (!subcatMatches && sq) return;
+
+                yearHasMatch = true;
+                thptSectionHasMatch = true;
+
+                const isCatActive = this.currentExamFilter &&
+                    this.currentExamFilter.type === 'category' &&
+                    this.currentExamFilter.section === 'thpt' &&
+                    this.currentExamFilter.year === year &&
+                    this.currentExamFilter.subcat === subcat;
+
+                const examCount = examsList.length;
+
+                let examsChildHtml = '';
+                const subcatKey = `thpt_${year}_${subcat}`;
+                const shouldExpandExams = (matchingExams.length > 0) && (isCatActive || sq || (this.expandedSubcats && this.expandedSubcats.has(subcatKey)));
+
+                if (examsList.length > 0) {
+                    const displayExams = sq ? matchingExams : examsList;
+                    const itemsHtml = displayExams.map(exam => {
+                        const isExamActive = this.currentExamFilter &&
+                            this.currentExamFilter.type === 'exam' &&
+                            this.currentExamFilter.examName === exam.name;
+                        const safeExamName = exam.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        return `
+                            <li class="exam-leaf-item ${isExamActive ? 'active' : ''}"
+                                onclick="event.stopPropagation(); window.libraryManager.selectSingleExam('${safeExamName}', this);"
+                                title="${this.escapeHtml(exam.name)}">
+                                <span class="exam-leaf-title">${this.escapeHtml(exam.name)}</span>
+                                <span class="exam-leaf-count">${exam.count} câu</span>
+                            </li>
+                        `;
+                    }).join('');
+
+                    examsChildHtml = `<ul class="exam-leaf-list" id="leaf_${subcatKey}" style="${shouldExpandExams ? '' : 'display:none;'}">${itemsHtml}</ul>`;
+                }
+
+                const safeYear = year.replace(/'/g, "\\'");
+                yearHtml += `
+                    <div class="exam-subcat-row ${isCatActive ? 'active' : ''}">
+                        <button type="button" class="exam-subcat-btn ${isCatActive ? 'active' : ''}"
+                                onclick="window.libraryManager.handleSubcatClick('thpt', '${safeYear}', '${subcat}', this)">
+                            <span class="exam-subcat-name">${subcat}</span>
+                            <div class="exam-subcat-right">
+                                <span class="exam-subcat-count">${examCount} đề</span>
+                                <span class="exam-subcat-arrow">&gt;</span>
+                            </div>
+                        </button>
+                        ${examsChildHtml}
                     </div>
-                </summary>
-                <ul style="list-style: none; padding: 0 0.5rem; margin: 0;">${examsHtml}</ul>
-            </details>`;
+                `;
+            });
+
+            if (!yearHasMatch && sq) return;
+
+            const isYearOpen = sq || yIdx === 0 || (this.currentExamFilter && this.currentExamFilter.year === year);
+            thptHtml += `
+                <details class="exam-group-details" ${isYearOpen ? 'open' : ''}>
+                    <summary class="exam-group-summary">
+                        <div class="exam-group-left">
+                            <span class="exam-roman">${roman}</span>
+                            <span class="exam-group-label">${year}</span>
+                        </div>
+                        <span class="exam-chevron">▾</span>
+                    </summary>
+                    <div class="exam-group-content" style="padding-top: 2px;">
+                        ${yearHtml}
+                    </div>
+                </details>
+            `;
         });
-        
-        treeContainer.innerHTML = html || '<div style="padding: 1rem; color: #aaa; font-size: 0.9rem;">Không tìm thấy đề thi phù hợp</div>';
+
+        if (!sq || thptSectionHasMatch) {
+            html += `
+                <div class="exam-section-block">
+                    <div class="exam-section-title">Đề thi thử TN THPT</div>
+                    ${thptHtml}
+                </div>
+            `;
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // SECTION 2: ĐỀ KIỂM TRA
+        // ─────────────────────────────────────────────────────────────
+        let kiemtraHtml = '';
+        let kiemtraSectionHasMatch = false;
+        const gradesList = ['Toán 12', 'Toán 11', 'Toán 10', 'Toán 9', 'Toán 8'];
+
+        gradesList.forEach((grade, gIdx) => {
+            const gradeData = data.kiemtra[grade] || {
+                "Học kì 1": { "Giữa kì 1": [], "Cuối kì 1": [] },
+                "Học kì 2": { "Giữa kì 2": [], "Cuối kì 2": [] }
+            };
+
+            let gradeHtml = '';
+            let gradeHasMatch = false;
+
+            ['Học kì 1', 'Học kì 2'].forEach(sem => {
+                const semData = gradeData[sem] || {};
+                const periods = (sem === 'Học kì 1') ? ['Giữa kì 1', 'Cuối kì 1'] : ['Giữa kì 2', 'Cuối kì 2'];
+
+                let semHtml = '';
+                let semHasMatch = false;
+
+                periods.forEach(per => {
+                    const examsList = semData[per] || [];
+                    const matchingExams = sq ? examsList.filter(e => e.name.toLowerCase().includes(sq)) : examsList;
+
+                    const perMatches = !sq || grade.toLowerCase().includes(sq) || sem.toLowerCase().includes(sq) || per.toLowerCase().includes(sq) || matchingExams.length > 0;
+                    if (!perMatches && sq) return;
+
+                    semHasMatch = true;
+                    gradeHasMatch = true;
+                    kiemtraSectionHasMatch = true;
+
+                    const isPerActive = this.currentExamFilter &&
+                        this.currentExamFilter.type === 'category' &&
+                        this.currentExamFilter.section === 'kiemtra' &&
+                        this.currentExamFilter.grade === grade &&
+                        this.currentExamFilter.semester === sem &&
+                        this.currentExamFilter.period === per;
+
+                    const examCount = examsList.length;
+
+                    let examsChildHtml = '';
+                    const leafKey = `kt_${grade}_${sem}_${per}`.replace(/\s+/g, '_');
+                    const shouldExpandExams = (matchingExams.length > 0) && (isPerActive || sq || (this.expandedSubcats && this.expandedSubcats.has(leafKey)));
+
+                    if (examsList.length > 0) {
+                        const displayExams = sq ? matchingExams : examsList;
+                        const itemsHtml = displayExams.map(exam => {
+                            const isExamActive = this.currentExamFilter &&
+                                this.currentExamFilter.type === 'exam' &&
+                                this.currentExamFilter.examName === exam.name;
+                            const safeExamName = exam.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                            return `
+                                <li class="exam-leaf-item ${isExamActive ? 'active' : ''}"
+                                    onclick="event.stopPropagation(); window.libraryManager.selectSingleExam('${safeExamName}', this);"
+                                    title="${this.escapeHtml(exam.name)}">
+                                    <span class="exam-leaf-title">${this.escapeHtml(exam.name)}</span>
+                                    <span class="exam-leaf-count">${exam.count} câu</span>
+                                </li>
+                            `;
+                        }).join('');
+
+                        examsChildHtml = `<ul class="exam-leaf-list" id="leaf_${leafKey}" style="${shouldExpandExams ? '' : 'display:none;'}">${itemsHtml}</ul>`;
+                    }
+
+                    const safeGrade = grade.replace(/'/g, "\\'");
+                    const safeSem = sem.replace(/'/g, "\\'");
+                    const safePer = per.replace(/'/g, "\\'");
+
+                    semHtml += `
+                        <div class="exam-subcat-row ${isPerActive ? 'active' : ''}" style="padding-left: 12px;">
+                            <button type="button" class="exam-subcat-btn ${isPerActive ? 'active' : ''}"
+                                    onclick="window.libraryManager.handleKiemTraClick('${safeGrade}', '${safeSem}', '${safePer}', this)">
+                                <span class="exam-subcat-name">${per}</span>
+                                <div class="exam-subcat-right">
+                                    <span class="exam-subcat-count">${examCount} đề</span>
+                                    <span class="exam-subcat-arrow">&gt;</span>
+                                </div>
+                            </button>
+                            ${examsChildHtml}
+                        </div>
+                    `;
+                });
+
+                if (!semHasMatch && sq) return;
+
+                const isSemOpen = sq || sem === 'Học kì 1' || (this.currentExamFilter && this.currentExamFilter.semester === sem);
+                gradeHtml += `
+                    <details class="exam-semester-details" ${isSemOpen ? 'open' : ''}>
+                        <summary class="exam-semester-summary" style="list-style: none; cursor: pointer; padding: 6px 8px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s ease;">
+                            <div style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--nt-text, #37352f);">
+                                <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0; color: #a1a1aa;">
+                                    <path fill="currentColor" d="M2.165 19.551c.186.28.499.449.835.449h15c.4 0 .762-.238.919-.606l3-7A.998.998 0 0 0 21 11h-1V8c0-1.103-.897-2-2-2h-6.655L8.789 4H4c-1.103 0-2 .897-2 2v13h.007a1 1 0 0 0 .158.551M18 8v3H6c-.4 0-.762.238-.919.606L4 14.129V8z"/>
+                                </svg>
+                                <span>${sem}</span>
+                            </div>
+                            <span class="exam-chevron">▾</span>
+                        </summary>
+                        <div style="padding-top: 2px;">${semHtml}</div>
+                    </details>
+                `;
+            });
+
+            if (!gradeHasMatch && sq) return;
+
+            const isGradeOpen = sq || grade === 'Toán 12' || (this.currentExamFilter && this.currentExamFilter.grade === grade);
+            kiemtraHtml += `
+                <details class="exam-group-details" ${isGradeOpen ? 'open' : ''}>
+                    <summary class="exam-group-summary" style="border-bottom: 1px solid var(--nt-border, rgba(55,53,47,0.12)); margin-bottom: 4px; padding: 6px 8px 4px; display: flex; align-items: center; justify-content: space-between;">
+                        <h2 style="margin: 0; padding: 0; font-size: inherit; font-weight: inherit; border: none; flex: 1; display: flex; align-items: center; line-height: 1;">
+                            <div class="hang-cay flex w-full items-center text-left font-bold"
+                                 style="font-size: 0.88rem; color: #2383e2; padding: 0; background: transparent; border: none; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; font-family: 'Lexend', 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif; font-weight: 700;">
+                                <span class="flex-1">${grade.replace('TOÁN', 'Toán')}</span>
+                            </div>
+                        </h2>
+                        <span class="exam-chevron">▾</span>
+                    </summary>
+                    <div class="exam-group-content" style="padding-top: 2px;">
+                        ${gradeHtml}
+                    </div>
+                </details>
+            `;
+        });
+
+        if (!sq || kiemtraSectionHasMatch) {
+            html += `
+                <div class="exam-section-block">
+                    <div class="exam-section-title">Đề kiểm tra</div>
+                    ${kiemtraHtml}
+                </div>
+            `;
+        }
+
+        html += '</div>';
+
+        if (sq && !thptSectionHasMatch && !kiemtraSectionHasMatch) {
+            html = '<div style="padding: 1.5rem 1rem; color: #94a3b8; font-size: 0.88rem; text-align: center;">Không tìm thấy đề thi phù hợp</div>';
+        }
+
+        treeContainer.innerHTML = html;
+    }
+
+    handleSubcatClick(section, year, subcat, btnEl) {
+        if (!this.expandedSubcats) this.expandedSubcats = new Set();
+        const key = `${section}_${year}_${subcat}`;
+
+        if (this.currentExamFilter && this.currentExamFilter.type === 'category' &&
+            this.currentExamFilter.year === year && this.currentExamFilter.subcat === subcat) {
+            if (this.expandedSubcats.has(key)) {
+                this.expandedSubcats.delete(key);
+            } else {
+                this.expandedSubcats.add(key);
+            }
+        } else {
+            this.expandedSubcats.add(key);
+            this.currentExamFilter = {
+                type: 'category',
+                section: 'thpt',
+                year: year,
+                subcat: subcat
+            };
+            this.currentFilter = null;
+            this.currentPage = 1;
+        }
+
+        this.renderExamTree();
+        this.renderAll();
+    }
+
+    handleKiemTraClick(grade, sem, per, btnEl) {
+        if (!this.expandedSubcats) this.expandedSubcats = new Set();
+        const key = `kt_${grade}_${sem}_${per}`.replace(/\s+/g, '_');
+
+        if (this.currentExamFilter && this.currentExamFilter.type === 'category' &&
+            this.currentExamFilter.grade === grade && this.currentExamFilter.semester === sem &&
+            this.currentExamFilter.period === per) {
+            if (this.expandedSubcats.has(key)) {
+                this.expandedSubcats.delete(key);
+            } else {
+                this.expandedSubcats.add(key);
+            }
+        } else {
+            this.expandedSubcats.add(key);
+            this.currentExamFilter = {
+                type: 'category',
+                section: 'kiemtra',
+                grade: grade,
+                semester: sem,
+                period: per
+            };
+            this.currentFilter = null;
+            this.currentPage = 1;
+        }
+
+        this.renderExamTree();
+        this.renderAll();
+    }
+
+    selectSingleExam(examName, btnEl) {
+        this.currentFilter = null;
+        this.currentExamFilter = {
+            type: 'exam',
+            examName: examName
+        };
+        this.currentPage = 1;
+        this.renderExamTree();
+        this.renderAll();
     }
 
     renderTree() {
@@ -668,17 +1132,16 @@ class LibraryManager {
         this.renderAll();
     }
 
-    selectExam(examName, btnEl) {
-        this.currentExamFilter = examName;
-        this.currentFilter = null;
-        this.currentPage = 1;
-
-        document.querySelectorAll('#lib-tree-container .dang-mo').forEach(el => el.classList.remove('dang-mo'));
-        if (btnEl) {
-            btnEl.parentElement.classList.add('dang-mo');
+    selectExam(examFilter, btnEl) {
+        if (typeof examFilter === 'string') {
+            this.selectSingleExam(examFilter, btnEl);
+        } else if (examFilter && typeof examFilter === 'object') {
+            this.currentFilter = null;
+            this.currentExamFilter = examFilter;
+            this.currentPage = 1;
+            this.renderExamTree();
+            this.renderAll();
         }
-
-        this.renderAll();
     }
 
     /* ─── Type Filter Tabs ────────────────────────────── */
@@ -715,6 +1178,40 @@ class LibraryManager {
         if (this.sidebarTab === 'de') {
             if (!this.currentExamFilter) {
                 el.innerHTML = '<span>Tất cả đề thi</span>';
+                return;
+            }
+            if (this.currentExamFilter.type === 'category') {
+                const f = this.currentExamFilter;
+                const parts = ['<span>Tất cả đề thi</span>'];
+                if (f.section === 'thpt') {
+                    parts.push('<span>Đề thi thử TN THPT</span>');
+                    if (f.year) parts.push(`<span>${f.year}</span>`);
+                    if (f.subcat) parts.push(`<span>${f.subcat}</span>`);
+                } else if (f.section === 'kiemtra') {
+                    parts.push('<span>Đề kiểm tra</span>');
+                    if (f.grade) parts.push(`<span>${f.grade}</span>`);
+                    if (f.semester) parts.push(`<span>${f.semester}</span>`);
+                    if (f.period) parts.push(`<span>${f.period}</span>`);
+                }
+                el.innerHTML = parts.join('<span class="lib-breadcrumb-sep">›</span>');
+                return;
+            }
+            if (this.currentExamFilter.type === 'exam') {
+                const targetExam = this.currentExamFilter.examName;
+                const meta = this.classifyExam(targetExam);
+                const parts = ['<span>Tất cả đề thi</span>'];
+                if (meta.section === 'thpt') {
+                    parts.push('<span>Đề thi thử TN THPT</span>');
+                    parts.push(`<span>${meta.year}</span>`);
+                    parts.push(`<span>${meta.subcat}</span>`);
+                } else {
+                    parts.push('<span>Đề kiểm tra</span>');
+                    parts.push(`<span>${meta.grade}</span>`);
+                    parts.push(`<span>${meta.semester}</span>`);
+                    parts.push(`<span>${meta.period}</span>`);
+                }
+                parts.push(`<span style="font-weight:700; color:var(--vai-do-tham);">${targetExam}</span>`);
+                el.innerHTML = parts.join('<span class="lib-breadcrumb-sep">›</span>');
                 return;
             }
             el.innerHTML = `<span>${this.currentExamFilter}</span>`;
@@ -767,30 +1264,53 @@ class LibraryManager {
     getFilteredQuestionsIgnoreType() {
         if (!window.questionBank) return [];
         let filtered = (typeof window.questionBank.getAllQuestions === 'function' ? window.questionBank.getAllQuestions() : []).filter(q => q.status === 'approved');
+        
+        // SECURITY CHECK: Filter out questions the user has no access to
+        if (window.authManager) {
+            filtered = filtered.filter(q => {
+                const part = this.getQuestionExamName(q);
+                const meta = this.classifyExam(part, [q]);
+                return window.authManager.hasAccessToExam(meta);
+            });
+        }
+
         if (this.sidebarTab === 'dang' && this.currentFilter) {
             if (this.currentFilter.grade) filtered = filtered.filter(q => q.grade === this.currentFilter.grade);
             if (this.currentFilter.chapter) filtered = filtered.filter(q => q.chapter === this.currentFilter.chapter);
             if (this.currentFilter.lesson) filtered = filtered.filter(q => q.lesson === this.currentFilter.lesson);
             if (this.currentFilter.form) filtered = filtered.filter(q => q.form === this.currentFilter.form);
-        } else if (this.sidebarTab === 'de' && this.currentExamFilter) {
-            filtered = filtered.filter(q => {
-                let srcName = q.citation || "";
-                srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
-                let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
-                if (parts.length === 0) {
-                    if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
-                        parts = [q.sourceExamId];
-                    } else {
-                        parts = ["Khác (Không rõ nguồn)"];
-                    }
+        } else if (this.sidebarTab === 'de') {
+            if (this.currentExamFilter) {
+                if (this.currentExamFilter.type === 'exam') {
+                    const targetExam = this.currentExamFilter.examName;
+                    filtered = filtered.filter(q => {
+                        const qExam = this.getQuestionExamName(q);
+                        return qExam === targetExam || (q.sourceExamId && q.sourceExamId === targetExam);
+                    });
+                } else if (this.currentExamFilter.type === 'category') {
+                    const f = this.currentExamFilter;
+                    filtered = filtered.filter(q => {
+                        const qExam = this.getQuestionExamName(q);
+                        const meta = this.classifyExam(qExam, [q]);
+                        if (f.section !== meta.section) return false;
+                        if (f.section === 'thpt') {
+                            if (f.year && f.year !== meta.year) return false;
+                            if (f.subcat && f.subcat !== meta.subcat) return false;
+                        } else if (f.section === 'kiemtra') {
+                            if (f.grade && f.grade !== meta.grade) return false;
+                            if (f.semester && f.semester !== meta.semester) return false;
+                            if (f.period && f.period !== meta.period) return false;
+                        }
+                        return true;
+                    });
+                } else if (typeof this.currentExamFilter === 'string') {
+                    const targetExam = this.currentExamFilter;
+                    filtered = filtered.filter(q => {
+                        const qExam = this.getQuestionExamName(q);
+                        return qExam === targetExam || (q.sourceExamId && q.sourceExamId === targetExam);
+                    });
                 }
-                let match = false;
-                parts.forEach(part => {
-                    part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
-                    if (part === this.currentExamFilter) match = true;
-                });
-                return match;
-            });
+            }
         }
         if (this.hideDownloaded) {
             const dlMap = this.getDownloadedMap();

@@ -24,7 +24,7 @@
     --muc-tren-giay: #2f3437;
     --vai-do: #2383e2;
     --vai-do-sau: #1a73e8;
-    --vai-do-tham: #ffffff;
+    --vai-do-tham: #48071B;
     --chu-tren-vai: #37352f;
     --nhu-vang: #f5a623;
     --giay: #f7f6f3;
@@ -299,6 +299,261 @@
     border-radius: 5px !important;
     color: #2383e2 !important;
     font-weight: 700 !important;
+}
+
+/* ════════════════════════════════════════════
+   2.1. EXAM HIERARCHY TREE (THEO ĐỀ - NOTION STYLE)
+   ════════════════════════════════════════════ */
+
+.exam-tree-container {
+    padding: 6px 2px 20px 2px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Section Header (Đề thi thử THPT / Đề kiểm tra) */
+.exam-section-block {
+    margin-bottom: 22px;
+}
+
+.exam-section-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #5c0f1c !important;
+    padding: 6px 4px 6px 4px;
+    border-bottom: 2.5px solid #d97706;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+    user-select: none;
+}
+
+/* Year / Grade Details Group */
+.exam-group-details {
+    margin-bottom: 6px;
+    border-radius: 6px;
+}
+
+.exam-group-summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s ease;
+}
+
+.exam-group-summary::-webkit-details-marker {
+    display: none;
+}
+
+.exam-group-summary:hover {
+    background: rgba(55, 53, 47, 0.05);
+}
+
+.exam-group-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.exam-roman {
+    font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--nt-text-muted, #787774);
+    width: 28px;
+    min-width: 28px;
+    text-align: left;
+    line-height: 1.45;
+    margin-top: 1px;
+}
+
+.exam-group-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: -0.01em;
+}
+
+.exam-grade-label {
+    font-size: 0.88rem;
+    color: #2383e2;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
+.exam-chevron {
+    color: #64748b;
+    font-size: 0.78rem;
+    transition: transform 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+}
+
+.exam-group-details:not([open]) > .exam-group-summary .exam-chevron,
+.exam-semester-details:not([open]) > .exam-semester-summary .exam-chevron {
+    transform: rotate(-90deg);
+}
+
+.exam-group-details[open] > .exam-group-summary .exam-chevron,
+.exam-semester-details[open] > .exam-semester-summary .exam-chevron {
+    transform: rotate(0deg);
+}
+
+/* Subcategory row (Trường / Sở / Giữa kì / Cuối kì) */
+.exam-subcat-row {
+    margin-top: 3px;
+    padding-left: 18px;
+}
+
+.exam-subcat-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.12s ease;
+    user-select: none;
+}
+
+.exam-subcat-btn:hover {
+    background: rgba(55, 53, 47, 0.05);
+}
+
+.exam-subcat-name {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.exam-subcat-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.exam-subcat-count {
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+.exam-subcat-arrow {
+    font-size: 0.86rem;
+    color: #94a3b8;
+    display: inline-block;
+}
+
+/* Active Highlight (Exact style as Image 2 on "Trường") */
+.exam-subcat-btn.active,
+.exam-subcat-row.active > .exam-subcat-btn {
+    background: #fbf0f2 !important;
+}
+
+.exam-subcat-btn.active .exam-subcat-name,
+.exam-subcat-row.active > .exam-subcat-btn .exam-subcat-name {
+    color: #601a24 !important;
+    font-weight: 800 !important;
+}
+
+.exam-subcat-btn.active .exam-subcat-count,
+.exam-subcat-row.active > .exam-subcat-btn .exam-subcat-count {
+    color: #7f1d1d !important;
+    font-weight: 600 !important;
+}
+
+.exam-subcat-btn.active .exam-subcat-arrow,
+.exam-subcat-row.active > .exam-subcat-btn .exam-subcat-arrow {
+    color: #7f1d1d !important;
+    font-weight: 800 !important;
+}
+
+/* Expanded list of exams under a subcategory */
+.exam-leaf-list {
+    list-style: none;
+    padding: 3px 0 6px 12px;
+    margin: 2px 0 4px 8px;
+    border-left: 1.5px solid #e2e8f0;
+}
+
+.exam-leaf-item {
+    padding: 5px 8px;
+    border-radius: 5px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    color: #334155;
+    transition: all 0.12s ease;
+    margin-top: 2px;
+}
+
+.exam-leaf-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.exam-leaf-item.active {
+    background: rgba(72, 7, 27, 0.08) !important;
+    color: #48071B !important;
+    font-weight: 700 !important;
+}
+
+.exam-leaf-title {
+    flex: 1;
+    white-space: normal;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.exam-leaf-count {
+    font-size: 0.72rem;
+    background: rgba(0, 0, 0, 0.05);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #64748b;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Nested Semester inside Grade */
+.exam-semester-details {
+    margin-top: 3px;
+    padding-left: 10px;
+}
+
+.exam-semester-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #334155;
+    transition: background 0.12s ease;
+}
+
+.exam-semester-summary::-webkit-details-marker {
+    display: none;
+}
+
+.exam-semester-summary:hover {
+    background: rgba(55, 53, 47, 0.04);
 }
 
 /* ════════════════════════════════════════════
