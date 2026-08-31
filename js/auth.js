@@ -630,12 +630,16 @@ class AuthManager {
 
     applyRoleToBody() {
         document.body.classList.remove('role-admin', 'role-user', 'role-boss');
+        const pageTitleEl = document.getElementById('nt-page-title-edit');
         if (this.userRole === 'boss') {
             document.body.classList.add('role-boss');
+            if (pageTitleEl) pageTitleEl.setAttribute('contenteditable', 'true');
         } else if (this.userRole === 'admin') {
             document.body.classList.add('role-admin');
+            if (pageTitleEl) pageTitleEl.setAttribute('contenteditable', 'false');
         } else {
             document.body.classList.add('role-user');
+            if (pageTitleEl) pageTitleEl.setAttribute('contenteditable', 'false');
             // If user is restricted, force tab to library (as vault is boss-only)
             if (window.app && typeof window.app.switchView === 'function') {
                 window.app.switchView('library');
@@ -692,10 +696,20 @@ class AuthManager {
             });
         }
         
-        // Update Workspace Name at top left
+        // Update Workspace Name at top left and bind account settings trigger
         const workspaceNameEl = document.querySelector('.nt-workspace-name');
         if (workspaceNameEl) {
             workspaceNameEl.innerText = "TKhoa Mathstudio";
+        }
+
+        const workspaceSettingsBtn = document.getElementById('btn-workspace-settings');
+        if (workspaceSettingsBtn && !workspaceSettingsBtn.hasAttribute('data-settings-bound')) {
+            workspaceSettingsBtn.setAttribute('data-settings-bound', 'true');
+            workspaceSettingsBtn.addEventListener('click', (e) => {
+                // If the click is on sidebar lock button, ignore
+                if (e.target.closest('#btn-lock-sidebar')) return;
+                this.openAccountSettings();
+            });
         }
         
         if (userProfile) {
@@ -1105,7 +1119,8 @@ class AuthManager {
 
         // Lấy dữ liệu user hiện tại từ cache
         const userData = this.adminUserDocs ? this.adminUserDocs.find(d => d.id === uid) : null;
-        const currentPkgs = (userData && userData.accessiblePackages) ? userData.accessiblePackages : [];
+        const rawPkgs = (userData && userData.accessiblePackages) ? userData.accessiblePackages : [];
+        const currentPkgs = this._cleanRedundantPackages(rawPkgs);
 
         editorRow.style.display = '';
         const td = editorRow.querySelector('td');
@@ -1233,42 +1248,382 @@ class AuthManager {
         </div>`;
     }
 
+    /**
+     * Dọn dẹp và tối ưu hoá danh sách gói:
+     * - Nếu có SUPER_VIP_ALL -> Chỉ giữ lại SUPER_VIP_ALL
+     * - Nếu có KT_{yr}_{per}_ALL -> Loại bỏ KT_{yr}_{per}_T10/T11/T12
+     * - Nếu có đủ 3 lớp lẻ T10 + T11 + T12 -> Tự động gộp thành KT_{yr}_{per}_ALL
+     * - Nếu có THPT_{yr}_COMBO -> Loại bỏ THPT_{yr}_TRUONG và THPT_{yr}_SO
+     * - Nếu có cả TRUONG + SO -> Tự động gộp thành THPT_{yr}_COMBO
+     */
+    _cleanRedundantPackages(pkgs) {
+        if (!Array.isArray(pkgs)) return [];
+        const set = new Set(pkgs);
+
+        // 1. SUPER_VIP_ALL bao trọn tất cả
+        if (set.has('SUPER_VIP_ALL')) {
+            return ['SUPER_VIP_ALL'];
+        }
+
+        // 2. Gói Kiểm Tra Định Kỳ: KT_${yr}_${per}_${grade}
+        // a. Gộp nội bộ từng niên khoá (T10 + T11 + T12 -> ALL)
+        ['2425', '2526', '2426'].forEach(yr => {
+            ['GK1', 'CK1', 'GK2', 'CK2'].forEach(per => {
+                const hasAll = set.has(`KT_${yr}_${per}_ALL`);
+                const has10 = set.has(`KT_${yr}_${per}_T10`);
+                const has11 = set.has(`KT_${yr}_${per}_T11`);
+                const has12 = set.has(`KT_${yr}_${per}_T12`);
+
+                if (hasAll) {
+                    set.delete(`KT_${yr}_${per}_T10`);
+                    set.delete(`KT_${yr}_${per}_T11`);
+                    set.delete(`KT_${yr}_${per}_T12`);
+                } else if (has10 && has11 && has12) {
+                    set.add(`KT_${yr}_${per}_ALL`);
+                    set.delete(`KT_${yr}_${per}_T10`);
+                    set.delete(`KT_${yr}_${per}_T11`);
+                    set.delete(`KT_${yr}_${per}_T12`);
+                }
+            });
+        });
+
+        // b. Gộp từ 2 năm lẻ (2425 + 2526) sang gói 2 năm (2426) & dọn sạch trùng lặp
+        ['GK1', 'CK1', 'GK2', 'CK2'].forEach(per => {
+            ['ALL', 'T10', 'T11', 'T12'].forEach(grade => {
+                if (set.has(`KT_2425_${per}_${grade}`) && set.has(`KT_2526_${per}_${grade}`)) {
+                    set.add(`KT_2426_${per}_${grade}`);
+                    set.delete(`KT_2425_${per}_${grade}`);
+                    set.delete(`KT_2526_${per}_${grade}`);
+                }
+            });
+
+            // Sau khi gộp 2426, nếu có đủ T10, T11, T12 ở 2426 -> gộp thành ALL
+            if (set.has(`KT_2426_${per}_T10`) && set.has(`KT_2426_${per}_T11`) && set.has(`KT_2426_${per}_T12`)) {
+                set.add(`KT_2426_${per}_ALL`);
+                set.delete(`KT_2426_${per}_T10`);
+                set.delete(`KT_2426_${per}_T11`);
+                set.delete(`KT_2426_${per}_T12`);
+            }
+
+            // Nếu đã có gói 2 năm 2426 -> Bỏ sạch gói 1 năm tương ứng ở 2425 và 2526
+            if (set.has(`KT_2426_${per}_ALL`)) {
+                ['2425', '2526'].forEach(y1 => {
+                    ['ALL', 'T10', 'T11', 'T12'].forEach(g => {
+                        set.delete(`KT_${y1}_${per}_${g}`);
+                    });
+                });
+                set.delete(`KT_2426_${per}_T10`);
+                set.delete(`KT_2426_${per}_T11`);
+                set.delete(`KT_2426_${per}_T12`);
+            } else {
+                ['T10', 'T11', 'T12'].forEach(g => {
+                    if (set.has(`KT_2426_${per}_${g}`)) {
+                        set.delete(`KT_2425_${per}_${g}`);
+                        set.delete(`KT_2526_${per}_${g}`);
+                    }
+                });
+            }
+        });
+
+        // 3. Gói THPT: THPT_${yr}_${src}
+        // a. Gộp nội bộ từng niên khoá (TRUONG + SO -> COMBO)
+        ['2425', '2526', '2426'].forEach(yr => {
+            const hasCombo = set.has(`THPT_${yr}_COMBO`);
+            const hasTruong = set.has(`THPT_${yr}_TRUONG`);
+            const hasSo = set.has(`THPT_${yr}_SO`);
+
+            if (hasCombo) {
+                set.delete(`THPT_${yr}_TRUONG`);
+                set.delete(`THPT_${yr}_SO`);
+            } else if (hasTruong && hasSo) {
+                set.add(`THPT_${yr}_COMBO`);
+                set.delete(`THPT_${yr}_TRUONG`);
+                set.delete(`THPT_${yr}_SO`);
+            }
+        });
+
+        // b. Gộp từ 2 năm lẻ (2425 + 2526) sang gói 2 năm (2426) & dọn sạch trùng lặp
+        ['COMBO', 'TRUONG', 'SO'].forEach(src => {
+            if (set.has(`THPT_2425_${src}`) && set.has(`THPT_2526_${src}`)) {
+                set.add(`THPT_2426_${src}`);
+                set.delete(`THPT_2425_${src}`);
+                set.delete(`THPT_2526_${src}`);
+            }
+        });
+
+        if (set.has('THPT_2426_TRUONG') && set.has('THPT_2426_SO')) {
+            set.add('THPT_2426_COMBO');
+            set.delete('THPT_2426_TRUONG');
+            set.delete('THPT_2426_SO');
+        }
+
+        if (set.has('THPT_2426_COMBO')) {
+            ['2425', '2526'].forEach(y1 => {
+                ['COMBO', 'TRUONG', 'SO'].forEach(src => {
+                    set.delete(`THPT_${y1}_${src}`);
+                });
+            });
+            set.delete('THPT_2426_TRUONG');
+            set.delete('THPT_2426_SO');
+        } else {
+            ['TRUONG', 'SO'].forEach(src => {
+                if (set.has(`THPT_2426_${src}`)) {
+                    set.delete(`THPT_2425_${src}`);
+                    set.delete(`THPT_2526_${src}`);
+                }
+            });
+        }
+
+        return Array.from(set);
+    }
+
+    _setChipVisual(btn, active, color) {
+        if (!btn) return;
+        const pkgId = btn.getAttribute('data-pkg') || '';
+        let chipColor = color;
+        if (!chipColor) {
+            if (pkgId.startsWith('THPT_')) chipColor = CONTENT_PACKAGES.thpt.color;
+            else if (pkgId.startsWith('KT_')) chipColor = CONTENT_PACKAGES.kt.color;
+            else if (pkgId === 'SUPER_VIP_ALL') chipColor = CONTENT_PACKAGES.vip.color;
+            else chipColor = '#1a1a1a';
+        }
+
+        btn.style.background = active ? chipColor : '#fff';
+        btn.style.borderColor = active ? chipColor : '#ddd';
+        btn.style.color = active ? '#fff' : '#555';
+        const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+        const hasSvg = btn.innerHTML.includes('polyline');
+        if (active && !hasSvg) {
+            btn.innerHTML = checkSvg + btn.innerHTML;
+        } else if (!active && hasSvg) {
+            btn.innerHTML = btn.innerHTML.replace(/<svg[^>]*>.*?<\/svg>/s, '');
+        }
+    }
+
     _toggleChip(btn, pkgId) {
-        const isActive = btn.style.background !== 'rgb(255, 255, 255)' && btn.style.background !== '#fff' && btn.style.background !== '';
-        // Lấy màu gốc của chip qua data-pkg prefix
+        const currentlyActive = btn.innerHTML.includes('polyline');
+        const willBeActive = !currentlyActive;
+
         let color = '#1a1a1a';
         if (pkgId.startsWith('THPT_')) color = CONTENT_PACKAGES.thpt.color;
         else if (pkgId.startsWith('KT_')) color = CONTENT_PACKAGES.kt.color;
         else if (pkgId === 'SUPER_VIP_ALL') color = CONTENT_PACKAGES.vip.color;
 
-        const nowActive = !isActive;
-        btn.style.background = nowActive ? color : '#fff';
-        btn.style.borderColor = nowActive ? color : '#ddd';
-        btn.style.color = nowActive ? '#fff' : '#555';
-        // Toggle checkmark
-        const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
-        if (nowActive && !btn.innerHTML.includes('polyline')) {
-            btn.innerHTML = checkSvg + btn.innerHTML;
-        } else if (!nowActive) {
-            btn.innerHTML = btn.innerHTML.replace(/<svg[^>]*>.*?<\/svg>/s, '');
+        // Set visual cho nút được click
+        this._setChipVisual(btn, willBeActive, color);
+
+        const editor = btn.closest('[id^="pkg-editor-"]') || document;
+
+        // 1. SUPER_VIP_ALL: Khi bật thì tắt toàn bộ chip còn lại
+        if (pkgId === 'SUPER_VIP_ALL') {
+            if (willBeActive) {
+                editor.querySelectorAll('[data-pkg]').forEach(otherBtn => {
+                    if (otherBtn !== btn) {
+                        this._setChipVisual(otherBtn, false);
+                    }
+                });
+            }
+            return;
+        }
+
+        // Nếu bật gói con mà SUPER_VIP_ALL đang bật -> Tắt SUPER_VIP_ALL
+        if (willBeActive) {
+            const vipBtn = editor.querySelector('[data-pkg="SUPER_VIP_ALL"]');
+            if (vipBtn && vipBtn.innerHTML.includes('polyline')) {
+                this._setChipVisual(vipBtn, false);
+            }
+        }
+
+        // 2. Gói Kiểm Tra Định Kỳ: KT_${yr}_${per}_${grade}
+        if (pkgId.startsWith('KT_')) {
+            const parts = pkgId.split('_');
+            if (parts.length === 4) {
+                const [, yr, per, grade] = parts;
+                const allBtn = editor.querySelector(`[data-pkg="KT_${yr}_${per}_ALL"]`);
+
+                if (grade === 'ALL') {
+                    // Nếu bật "Trọn 3 lớp (10+11+12)" -> Tự động bỏ chọn Toán 10, Toán 11, Toán 12
+                    if (willBeActive) {
+                        ['T10', 'T11', 'T12'].forEach(subGrade => {
+                            const subBtn = editor.querySelector(`[data-pkg="KT_${yr}_${per}_${subGrade}"]`);
+                            if (subBtn) this._setChipVisual(subBtn, false);
+                        });
+                    }
+                } else {
+                    // Nếu click vào một lớp lẻ (T10, T11 hoặc T12)
+                    if (willBeActive) {
+                        // Nếu Trọn 3 lớp đang bật -> Tự động bỏ chọn Trọn 3 lớp
+                        if (allBtn && allBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(allBtn, false);
+                        }
+
+                        // Kiểm tra nếu cả 3 lớp lẻ T10, T11, T12 đều đã được chọn -> Tự động gộp thành Trọn 3 lớp
+                        const btn10 = editor.querySelector(`[data-pkg="KT_${yr}_${per}_T10"]`);
+                        const btn11 = editor.querySelector(`[data-pkg="KT_${yr}_${per}_T11"]`);
+                        const btn12 = editor.querySelector(`[data-pkg="KT_${yr}_${per}_T12"]`);
+                        const is10 = btn10 ? btn10.innerHTML.includes('polyline') : false;
+                        const is11 = btn11 ? btn11.innerHTML.includes('polyline') : false;
+                        const is12 = btn12 ? btn12.innerHTML.includes('polyline') : false;
+
+                        if (is10 && is11 && is12) {
+                            this._setChipVisual(btn10, false);
+                            this._setChipVisual(btn11, false);
+                            this._setChipVisual(btn12, false);
+                            if (allBtn) this._setChipVisual(allBtn, true, CONTENT_PACKAGES.kt.color);
+                        }
+                    }
+                }
+
+                // --- LOGIC LIÊN NIÊN KHOÁ (Gói 2 năm 2426 vs Gói 1 năm 2425/2526) ---
+                if (willBeActive) {
+                    if (yr === '2426') {
+                        // Khi chọn gói 2 năm -> Bỏ tick ở các gói 1 năm tương ứng
+                        if (grade === 'ALL') {
+                            // Nếu chọn Combo 2 năm Trọn 3 lớp -> Bỏ tick toàn bộ các lớp của 2425 và 2526 trong kỳ đó
+                            ['2425', '2526'].forEach(y1 => {
+                                ['ALL', 'T10', 'T11', 'T12'].forEach(g => {
+                                    const y1Btn = editor.querySelector(`[data-pkg="KT_${y1}_${per}_${g}"]`);
+                                    if (y1Btn) this._setChipVisual(y1Btn, false);
+                                });
+                            });
+                        } else {
+                            // Nếu chọn lớp lẻ ở gói 2 năm (ví dụ KT_2426_GK1_T10) -> Bỏ tick lớp đó ở 2425 và 2526
+                            ['2425', '2526'].forEach(y1 => {
+                                const y1Btn = editor.querySelector(`[data-pkg="KT_${y1}_${per}_${grade}"]`);
+                                if (y1Btn) this._setChipVisual(y1Btn, false);
+                                // Nếu gói 1 năm đó đang bật Trọn 3 lớp (ALL) thì cũng bỏ ALL vì đã chuyển sang gói 2 năm lẻ
+                                const y1AllBtn = editor.querySelector(`[data-pkg="KT_${y1}_${per}_ALL"]`);
+                                if (y1AllBtn && y1AllBtn.innerHTML.includes('polyline')) {
+                                    this._setChipVisual(y1AllBtn, false);
+                                }
+                            });
+                        }
+                    } else if (yr === '2425' || yr === '2526') {
+                        // Khi chọn gói 1 năm (2425 hoặc 2526) -> Bỏ tick ở gói 2 năm tương ứng nếu đang bật
+                        const combo2yrAllBtn = editor.querySelector(`[data-pkg="KT_2426_${per}_ALL"]`);
+                        const combo2yrGradeBtn = editor.querySelector(`[data-pkg="KT_2426_${per}_${grade}"]`);
+                        if (combo2yrAllBtn && combo2yrAllBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(combo2yrAllBtn, false);
+                        }
+                        if (combo2yrGradeBtn && combo2yrGradeBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(combo2yrGradeBtn, false);
+                        }
+
+                        // Nếu cả 2 năm 2425 và 2526 cho lớp này đều được chọn -> Tự động gộp lên gói 2 năm!
+                        const otherYr = yr === '2425' ? '2526' : '2425';
+                        const otherBtn = editor.querySelector(`[data-pkg="KT_${otherYr}_${per}_${grade}"]`);
+                        if (otherBtn && otherBtn.innerHTML.includes('polyline')) {
+                            const thisBtn = editor.querySelector(`[data-pkg="KT_${yr}_${per}_${grade}"]`);
+                            if (thisBtn) this._setChipVisual(thisBtn, false);
+                            this._setChipVisual(otherBtn, false);
+                            const target2yrBtn = editor.querySelector(`[data-pkg="KT_2426_${per}_${grade}"]`);
+                            if (target2yrBtn) this._setChipVisual(target2yrBtn, true, CONTENT_PACKAGES.kt.color);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Gói Luyện Thi THPT: THPT_${yr}_${source}
+        if (pkgId.startsWith('THPT_')) {
+            const parts = pkgId.split('_');
+            if (parts.length === 3) {
+                const [, yr, src] = parts;
+                const comboBtn = editor.querySelector(`[data-pkg="THPT_${yr}_COMBO"]`);
+
+                if (src === 'COMBO') {
+                    // Nếu bật COMBO -> Tự động bỏ chọn TRUONG và SO
+                    if (willBeActive) {
+                        const btnTruong = editor.querySelector(`[data-pkg="THPT_${yr}_TRUONG"]`);
+                        const btnSo = editor.querySelector(`[data-pkg="THPT_${yr}_SO"]`);
+                        if (btnTruong) this._setChipVisual(btnTruong, false);
+                        if (btnSo) this._setChipVisual(btnSo, false);
+                    }
+                } else {
+                    // Nếu bấm vào TRUONG hoặc SO
+                    if (willBeActive) {
+                        // Tắt COMBO nếu đang bật
+                        if (comboBtn && comboBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(comboBtn, false);
+                        }
+
+                        // Nếu cả TRUONG và SO đều đã chọn -> Tự động gộp thành COMBO
+                        const btnTruong = editor.querySelector(`[data-pkg="THPT_${yr}_TRUONG"]`);
+                        const btnSo = editor.querySelector(`[data-pkg="THPT_${yr}_SO"]`);
+                        const isTruong = btnTruong ? btnTruong.innerHTML.includes('polyline') : false;
+                        const isSo = btnSo ? btnSo.innerHTML.includes('polyline') : false;
+
+                        if (isTruong && isSo) {
+                            this._setChipVisual(btnTruong, false);
+                            this._setChipVisual(btnSo, false);
+                            if (comboBtn) this._setChipVisual(comboBtn, true, CONTENT_PACKAGES.thpt.color);
+                        }
+                    }
+                }
+
+                // --- LOGIC LIÊN NIÊN KHOÁ (Gói 2 năm 2426 vs Gói 1 năm 2425/2526) ---
+                if (willBeActive) {
+                    if (yr === '2426') {
+                        // Khi chọn gói 2 năm THPT -> Bỏ tick ở các gói 1 năm tương ứng
+                        if (src === 'COMBO') {
+                            ['2425', '2526'].forEach(y1 => {
+                                ['COMBO', 'TRUONG', 'SO'].forEach(s => {
+                                    const y1Btn = editor.querySelector(`[data-pkg="THPT_${y1}_${s}"]`);
+                                    if (y1Btn) this._setChipVisual(y1Btn, false);
+                                });
+                            });
+                        } else {
+                            ['2425', '2526'].forEach(y1 => {
+                                const y1Btn = editor.querySelector(`[data-pkg="THPT_${y1}_${src}"]`);
+                                if (y1Btn) this._setChipVisual(y1Btn, false);
+                                const y1ComboBtn = editor.querySelector(`[data-pkg="THPT_${y1}_COMBO"]`);
+                                if (y1ComboBtn && y1ComboBtn.innerHTML.includes('polyline')) {
+                                    this._setChipVisual(y1ComboBtn, false);
+                                }
+                            });
+                        }
+                    } else if (yr === '2425' || yr === '2526') {
+                        // Khi chọn gói 1 năm -> Bỏ tick ở gói 2 năm tương ứng nếu đang bật
+                        const combo2yrBtn = editor.querySelector(`[data-pkg="THPT_2426_COMBO"]`);
+                        const combo2yrSrcBtn = editor.querySelector(`[data-pkg="THPT_2426_${src}"]`);
+                        if (combo2yrBtn && combo2yrBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(combo2yrBtn, false);
+                        }
+                        if (combo2yrSrcBtn && combo2yrSrcBtn.innerHTML.includes('polyline')) {
+                            this._setChipVisual(combo2yrSrcBtn, false);
+                        }
+
+                        // Nếu cả 2 năm 2425 và 2526 cho nguồn này đều được chọn -> Tự động gộp lên gói 2 năm!
+                        const otherYr = yr === '2425' ? '2526' : '2425';
+                        const otherBtn = editor.querySelector(`[data-pkg="THPT_${otherYr}_${src}"]`);
+                        if (otherBtn && otherBtn.innerHTML.includes('polyline')) {
+                            const thisBtn = editor.querySelector(`[data-pkg="THPT_${yr}_${src}"]`);
+                            if (thisBtn) this._setChipVisual(thisBtn, false);
+                            this._setChipVisual(otherBtn, false);
+                            const target2yrBtn = editor.querySelector(`[data-pkg="THPT_2426_${src}"]`);
+                            if (target2yrBtn) this._setChipVisual(target2yrBtn, true, CONTENT_PACKAGES.thpt.color);
+                        }
+                    }
+                }
+            }
         }
     }
 
     _selectAllPkgs(uid) {
         const editor = document.getElementById(`pkg-editor-${uid}`);
         if (!editor) return;
+        // Bật các gói đại diện cao nhất (SUPER VIP, hoặc gói Combo 2 năm cao nhất)
+        // Ưu tiên chọn gói 2426_ALL và 2426_COMBO để không bị thừa gói 1 năm
         editor.querySelectorAll('[data-pkg]').forEach(btn => {
-            // Pastikan aktif
             const pkgId = btn.getAttribute('data-pkg');
-            let color = '#1a1a1a';
-            if (pkgId.startsWith('THPT_')) color = CONTENT_PACKAGES.thpt.color;
-            else if (pkgId.startsWith('KT_')) color = CONTENT_PACKAGES.kt.color;
-            else if (pkgId === 'SUPER_VIP_ALL') color = CONTENT_PACKAGES.vip.color;
-            const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
-            if (!btn.innerHTML.includes('polyline')) btn.innerHTML = checkSvg + btn.innerHTML;
-            btn.style.background = color;
-            btn.style.borderColor = color;
-            btn.style.color = '#fff';
+            const isTopLevel = pkgId === 'SUPER_VIP_ALL' || 
+                              (pkgId.startsWith('KT_2426_') && pkgId.endsWith('_ALL')) || 
+                              pkgId === 'THPT_2426_COMBO';
+            if (isTopLevel) {
+                this._setChipVisual(btn, true);
+            } else {
+                this._setChipVisual(btn, false);
+            }
         });
     }
 
@@ -1289,13 +1644,16 @@ class AuthManager {
         if (!editor) return;
 
         // Thu thập các gói đang được chọn (active)
-        const selectedPkgs = [];
+        let selectedPkgs = [];
         editor.querySelectorAll('[data-pkg]').forEach(btn => {
             // Chip active nếu có checkmark SVG bên trong
             if (btn.innerHTML.includes('polyline')) {
                 selectedPkgs.push(btn.getAttribute('data-pkg'));
             }
         });
+
+        // Tối ưu hóa & làm sạch các gói con dư thừa trước khi lưu
+        selectedPkgs = this._cleanRedundantPackages(selectedPkgs);
 
         const statusEl = document.getElementById(`pkg-save-status-${uid}`);
         if (statusEl) statusEl.innerHTML = `<span style="color:#aaa;">⏳ Đang lưu...</span>`;
@@ -1369,8 +1727,349 @@ class AuthManager {
             if (window.app) window.app.showToast('Lỗi khi cập nhật gói đề!', '⚠️');
         }
     }
+
+    // ==========================================
+    // NOTION ACCOUNT SETTINGS MODAL
+    // ==========================================
+    async openAccountSettings() {
+        if (!this.currentUser) {
+            if (window.app && window.app.showToast) {
+                window.app.showToast("Vui lòng đăng nhập để xem thông tin.", "⚠️");
+            }
+            return;
+        }
+
+        let modal = document.getElementById('modal-account-settings');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'modal-account-settings';
+            modal.className = 'nt-account-modal-overlay';
+            modal.innerHTML = `
+                <div class="nt-account-modal" role="dialog" aria-modal="true">
+                    <!-- Modal Header -->
+                    <div class="nt-account-modal-header">
+                        <div class="nt-account-header-left">
+                            <div class="nt-account-icon-box" title="Hồ sơ tài khoản">
+                                <!-- User Profile Circle Icon -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" data-slot="icon">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.49 7.49 0 0 0 12 15.75a7.49 7.49 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.97 8.97 0 0 1 12 21a8.97 8.97 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="nt-account-modal-title">Cài Đặt Tài Khoản</div>
+                                <div class="nt-account-modal-subtitle">Bổ sung và cập nhật hồ sơ cá nhân</div>
+                            </div>
+                        </div>
+                        <button class="nt-account-close-btn" id="btn-close-account-settings" title="Đóng">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="nt-account-modal-body">
+                        <!-- Account Security Section -->
+                        <div class="nt-account-section">
+                            <div class="nt-account-section-title">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                <span>Tài Khoản & Bảo Mật</span>
+                            </div>
+
+                            <!-- Email Field -->
+                            <div class="nt-account-field">
+                                <label class="nt-account-label">
+                                    <span>Địa chỉ Email</span>
+                                    <span id="nt-acc-email-badge" class="nt-account-badge-locked">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                        Đã khóa
+                                    </span>
+                                </label>
+                                <div class="nt-account-input-wrap">
+                                    <input type="email" id="nt-acc-email" class="nt-account-input is-readonly" readonly>
+                                    <span class="nt-account-input-icon">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Password Field -->
+                            <div class="nt-account-field">
+                                <label class="nt-account-label">
+                                    <span>Mật khẩu</span>
+                                    <span id="nt-acc-pwd-badge" class="nt-account-badge-locked">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                        Chỉ Boss được đổi
+                                    </span>
+                                </label>
+                                <div class="nt-account-input-wrap">
+                                    <input type="password" id="nt-acc-password" class="nt-account-input is-readonly" value="••••••••••••" readonly>
+                                    <span class="nt-account-input-icon">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Notice for standard users -->
+                            <div class="nt-account-notice" id="nt-acc-security-notice">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 1px; color: #b45309;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                <span>Tài khoản và mật khẩu được cố định bảo mật. Chỉ có tài khoản Boss mới có quyền thay đổi thông tin xác thực này.</span>
+                            </div>
+                        </div>
+
+                        <!-- Personal Profile Information -->
+                        <div class="nt-account-section">
+                            <div class="nt-account-section-title">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                <span>Thông Tin Cá Nhân & Học Tập</span>
+                            </div>
+
+                            <!-- Full Name & Phone -->
+                            <div class="nt-account-row-grid">
+                                <div class="nt-account-field">
+                                    <label class="nt-account-label">Họ và tên</label>
+                                    <input type="text" id="nt-acc-fullname" class="nt-account-input" placeholder="Nguyễn Văn A">
+                                </div>
+                                <div class="nt-account-field">
+                                    <label class="nt-account-label">Số điện thoại</label>
+                                    <input type="tel" id="nt-acc-phone" class="nt-account-input" placeholder="0912 345 678">
+                                </div>
+                            </div>
+
+                            <!-- School & Grade -->
+                            <div class="nt-account-row-grid">
+                                <div class="nt-account-field">
+                                    <label class="nt-account-label">Trường học</label>
+                                    <input type="text" id="nt-acc-school" class="nt-account-input" placeholder="THPT Chuyên...">
+                                </div>
+                                <div class="nt-account-field">
+                                    <label class="nt-account-label">Khối lớp</label>
+                                    <div class="nt-account-input-wrap">
+                                        <select id="nt-acc-class" class="nt-account-input" style="cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 32px;">
+                                            <option value="">-- Chọn lớp --</option>
+                                            <option value="12">Lớp 12</option>
+                                            <option value="11">Lớp 11</option>
+                                            <option value="10">Lớp 10</option>
+                                            <option value="khac">Khác / Giáo viên</option>
+                                        </select>
+                                        <span class="nt-account-input-icon">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Date of Birth -->
+                            <div class="nt-account-field">
+                                <label class="nt-account-label">Ngày sinh (Ngày / Tháng / Năm)</label>
+                                <div class="nt-account-dob-grid">
+                                    <input type="number" id="nt-acc-dob-d" class="nt-account-input" placeholder="Ngày" min="1" max="31" style="text-align: center;">
+                                    <input type="number" id="nt-acc-dob-m" class="nt-account-input" placeholder="Tháng" min="1" max="12" style="text-align: center;">
+                                    <input type="number" id="nt-acc-dob-y" class="nt-account-input" placeholder="Năm (VD: 2008)" min="1950" max="2026" style="text-align: center;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="nt-account-modal-footer">
+                        <button class="nt-btn-account-cancel" id="btn-cancel-account-settings">Hủy bỏ</button>
+                        <button class="nt-btn-account-save" id="btn-save-account-settings">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Lưu thay đổi</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            // Bind modal events
+            const closeBtn = document.getElementById('btn-close-account-settings');
+            const cancelBtn = document.getElementById('btn-cancel-account-settings');
+            const saveBtn = document.getElementById('btn-save-account-settings');
+
+            const closeModal = () => { modal.style.display = 'none'; };
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => this.saveAccountSettings());
+            }
+        }
+
+        // Populate fields from current user & Firestore
+        const emailInput = document.getElementById('nt-acc-email');
+        const pwdInput = document.getElementById('nt-acc-password');
+        const emailBadge = document.getElementById('nt-acc-email-badge');
+        const pwdBadge = document.getElementById('nt-acc-pwd-badge');
+        const securityNotice = document.getElementById('nt-acc-security-notice');
+
+        const fullnameInput = document.getElementById('nt-acc-fullname');
+        const phoneInput = document.getElementById('nt-acc-phone');
+        const schoolInput = document.getElementById('nt-acc-school');
+        const classInput = document.getElementById('nt-acc-class');
+        const dobD = document.getElementById('nt-acc-dob-d');
+        const dobM = document.getElementById('nt-acc-dob-m');
+        const dobY = document.getElementById('nt-acc-dob-y');
+
+        if (emailInput) emailInput.value = this.currentUser.email || '';
+
+        // Role-based permissions for Email & Password
+        const isBoss = (this.userRole === 'boss');
+        if (isBoss) {
+            if (pwdInput) {
+                pwdInput.classList.remove('is-readonly');
+                pwdInput.removeAttribute('readonly');
+                pwdInput.value = '';
+                pwdInput.placeholder = 'Nhập mật khẩu mới (để trống nếu không đổi)';
+            }
+            if (pwdBadge) {
+                pwdBadge.className = 'nt-account-badge-boss';
+                pwdBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Quyền Boss`;
+            }
+            if (securityNotice) {
+                securityNotice.style.background = '#f3e8ff';
+                securityNotice.style.borderColor = '#e9d5ff';
+                securityNotice.innerHTML = `
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" style="flex-shrink:0; margin-top:1px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <span style="color: #6b21a8;">Bạn đang đăng nhập với tư cách <b>Boss</b>. Bạn có thể nhập trực tiếp mật khẩu mới vào ô mật khẩu phía trên để cập nhật.</span>
+                `;
+            }
+        } else {
+            if (pwdInput) {
+                pwdInput.classList.add('is-readonly');
+                pwdInput.setAttribute('readonly', 'true');
+                pwdInput.value = '••••••••••••';
+                pwdInput.placeholder = '';
+            }
+            if (pwdBadge) {
+                pwdBadge.className = 'nt-account-badge-locked';
+                pwdBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Chỉ Boss được đổi`;
+            }
+            if (securityNotice) {
+                securityNotice.style.background = '#f7f6f3';
+                securityNotice.style.borderColor = '#edece9';
+                securityNotice.innerHTML = `
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span style="color: #787774;">Tài khoản và mật khẩu được bảo vệ cố định. Chỉ có tài khoản Boss mới có quyền thay đổi thông tin xác thực này.</span>
+                `;
+            }
+        }
+
+        // Fetch user data from Firestore
+        try {
+            const doc = await db.collection('users').doc(this.currentUser.uid).get();
+            if (doc.exists) {
+                const data = doc.data();
+                if (fullnameInput) fullnameInput.value = data.fullName || '';
+                if (phoneInput) phoneInput.value = data.phone || '';
+                if (schoolInput) schoolInput.value = data.school || '';
+                if (classInput) classInput.value = data.studentClass || '';
+
+                if (data.dob && typeof data.dob === 'string') {
+                    const parts = data.dob.split('/');
+                    if (parts.length === 3) {
+                        if (dobD) dobD.value = parts[0] || '';
+                        if (dobM) dobM.value = parts[1] || '';
+                        if (dobY) dobY.value = parts[2] || '';
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn('Could not fetch user profile details:', err);
+        }
+
+        modal.style.display = 'flex';
+    }
+
+    async saveAccountSettings() {
+        if (!this.currentUser) return;
+
+        const saveBtn = document.getElementById('btn-save-account-settings');
+        const fullnameInput = document.getElementById('nt-acc-fullname');
+        const phoneInput = document.getElementById('nt-acc-phone');
+        const schoolInput = document.getElementById('nt-acc-school');
+        const classInput = document.getElementById('nt-acc-class');
+        const dobD = document.getElementById('nt-acc-dob-d');
+        const dobM = document.getElementById('nt-acc-dob-m');
+        const dobY = document.getElementById('nt-acc-dob-y');
+        const pwdInput = document.getElementById('nt-acc-password');
+
+        const fullName = fullnameInput ? fullnameInput.value.trim() : '';
+        const phone = phoneInput ? phoneInput.value.trim() : '';
+        const school = schoolInput ? schoolInput.value.trim() : '';
+        const studentClass = classInput ? classInput.value : '';
+        
+        let dob = '';
+        if (dobD && dobM && dobY && (dobD.value || dobM.value || dobY.value)) {
+            dob = `${dobD.value.trim()}/${dobM.value.trim()}/${dobY.value.trim()}`;
+        }
+
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.style.opacity = '0.6';
+            saveBtn.innerHTML = `<span>Đang lưu...</span>`;
+        }
+
+        try {
+            // Update Firestore Profile
+            const updatePayload = {
+                fullName: fullName,
+                phone: phone,
+                school: school,
+                studentClass: studentClass,
+                dob: dob,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            await db.collection('users').doc(this.currentUser.uid).update(updatePayload);
+
+            // If boss and typed new password, update password via Firebase Auth
+            if (this.userRole === 'boss' && pwdInput && pwdInput.value.trim().length > 0) {
+                const newPassword = pwdInput.value.trim();
+                if (newPassword.length < 6) {
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast("Mật khẩu mới phải có ít nhất 6 ký tự!", "⚠️");
+                    }
+                } else {
+                    await this.currentUser.updatePassword(newPassword);
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast("Mật khẩu mới đã được cập nhật!", "🔑");
+                    }
+                }
+            }
+
+            if (window.app && window.app.showToast) {
+                window.app.showToast("Cập nhật thông tin tài khoản thành công!", "✨");
+            }
+
+            const modal = document.getElementById('modal-account-settings');
+            if (modal) modal.style.display = 'none';
+
+        } catch (err) {
+            console.error('Error updating account settings:', err);
+            let errMsg = "Lỗi khi lưu thông tin: " + (err.message || err);
+            if (err.code === 'auth/requires-recent-login') {
+                errMsg = "Để đổi mật khẩu, vui lòng đăng xuất và đăng nhập lại trước.";
+            }
+            if (window.app && window.app.showToast) {
+                window.app.showToast(errMsg, "⚠️");
+            }
+        } finally {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.style.opacity = '1';
+                saveBtn.innerHTML = `
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>Lưu thay đổi</span>
+                `;
+            }
+        }
+    }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
     window.authManager = new AuthManager();
 });
+

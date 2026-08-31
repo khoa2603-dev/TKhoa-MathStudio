@@ -622,5 +622,37 @@ body.role-admin #tab-exam {
     display: none !important;
 }
 
+/* RBAC Protection for Admin in Question Bank & Page Customization */
+body.role-admin .qb-top-app-bar .qb-actions {
+    pointer-events: none !important;
+    opacity: 0.65 !important;
+    user-select: none !important;
+    cursor: not-allowed !important;
+}
+body.role-admin #nt-page-title-edit {
+    pointer-events: none !important;
+    user-select: none !important;
+    cursor: default !important;
+}
+body.role-admin .nt-cover-actions,
+body.role-admin #btn-reposition-cover,
+body.role-admin #btn-change-cover,
+body.role-admin #cover-popup,
+body.role-admin #cover-reposition-popup,
+body.role-admin #icon-popup {
+    display: none !important;
+}
+body.role-admin #nt-page-icon-container {
+    pointer-events: none !important;
+    cursor: default !important;
+}
+body.role-admin .qb-card-del-btn,
+body.role-admin .qb-card-del-source-btn {
+    pointer-events: none !important;
+    opacity: 0.35 !important;
+    cursor: not-allowed !important;
+    filter: grayscale(1) !important;
+}
+
 
 

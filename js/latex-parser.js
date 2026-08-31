@@ -95,7 +95,7 @@ class LaTeXParser {
         exam.title = titleMatch ? titleMatch[1].trim() : "Tài Liệu Đề Thi Toán LaTeX Chuẩn Sư Phạm 2026";
 
         let sectionType = 'UNKNOWN';
-        const combinedRegex = /(\\phanI\b(?!I)|\\phanII\b(?!I)|\\phanIII\b(?!I)|\\phanIV\b|\\section\*\{PHẦN\s*[^\}]*\})|(\\begin\{(?:cau|ex|btp)\}[\s\S]*?\\end\{(?:cau|ex|btp)\})/gi;
+        const combinedRegex = /(\\phanI\b(?!I)|\\phanII\b(?!I)|\\phanIII\b(?!I)|\\phanIV\b|\\section\*?\{[^}]*(?:PH[AẦ]N\s*(?:[1-4]|I[V|X]|V|TỰ\s*LUẬN)|TỰ\s*LUẬN)[^}]*\})|(\\begin\{(?:cau|ex|btp)\}[\s\S]*?\\end\{(?:cau|ex|btp)\})/gi;
 
         let match;
         let mcqCount = 0, tabCount = 0, shortCount = 0, essayCount = 0;
@@ -103,10 +103,10 @@ class LaTeXParser {
         while ((match = combinedRegex.exec(latexStr)) !== null) {
             if (match[1]) {
                 const sec = match[1].toUpperCase().replace(/\s/g, '');
-                if (/PHANI$/.test(sec) || sec === '\\PHANI') sectionType = 'PART1';
-                else if (/PHANII$/.test(sec)) sectionType = 'PART2';
-                else if (/PHANIII/.test(sec)) sectionType = 'PART3';
-                else if (/PHANIV/.test(sec)) sectionType = 'PART4';
+                if (/PHANIV|TỰLUẬN|TULUAN|PHẦNIV|PHẦN4|PHAN4/.test(sec)) sectionType = 'PART4';
+                else if (/PHANIII|PHẦNIII|PHẦN3|PHAN3/.test(sec)) sectionType = 'PART3';
+                else if (/PHANII|PHẦNII|PHẦN2|PHAN2/.test(sec)) sectionType = 'PART2';
+                else if (/PHANI|PHẦNI|PHẦN1|PHAN1/.test(sec) || sec === '\\PHANI') sectionType = 'PART1';
                 continue;
             }
 
@@ -139,6 +139,9 @@ class LaTeXParser {
             return `\\includegraphics{data:image/svg+xml;base64,${b64}}`;
         });
 
+        // Check for essay comments before stripping LaTeX comments
+        const isEssayComment = /%(?:\s*câu\s*(?:hỏi\s*)?)?tự\s*luận/i.test(block);
+
         // Strip LaTeX line comments (unescaped %)
         processed = processed.replace(/((?<!\\))%.*/g, '').trim();
 
@@ -166,7 +169,12 @@ class LaTeXParser {
             .trim();
 
         // ─── Route by section hint or presence of structural commands ───
-        if (hintSection === 'PART4' || /\\daTuLuan/i.test(processed)) {
+        const isExplicitEssay = (hintSection === 'PART4') ||
+                                /\\daTuLuan/i.test(processed) ||
+                                isEssayComment ||
+                                /\\(?:tuluan|essay)\b/i.test(processed);
+
+        if (isExplicitEssay) {
             return {
                 type: 'ESSAY',
                 content: cleanBlock.trim(),
@@ -186,6 +194,19 @@ class LaTeXParser {
             /\\khungdapanTL\b/i.test(processed) ||
             /\\shortans\{/i.test(cleanBlock)) {
             return this.extractShortQuestion(cleanBlock, solutionText, processed);
+        }
+
+        // If block has no choice/MCQ commands and no answer commands, route to ESSAY instead of dummy MCQ
+        const hasMcqSignals = /\\(?:autocot|boncot|haicot|motcot|choice)\b/i.test(cleanBlock) ||
+                              /\\(?:dapanTN|chotTN)\b/i.test(processed) ||
+                              /(?:^|\s)[ABCD]\.\s+/i.test(cleanBlock);
+
+        if (!hasMcqSignals && hintSection !== 'PART1') {
+            return {
+                type: 'ESSAY',
+                content: cleanBlock.trim(),
+                solution: solutionText || "Chưa có hướng dẫn giải chi tiết."
+            };
         }
 
         // Default → MCQ (has \autocot / \boncot / \haicot / \motcot / \choice, or \dapanTN)

@@ -503,3 +503,364 @@ body {
     letter-spacing: -0.02em;
     line-height: 1.2;
 }
+
+/* ==========================================================================
+   NOTION-STYLE ACCOUNT SETTINGS MODAL
+   ========================================================================== */
+.nt-account-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 15, 15, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif);
+    animation: ntFadeIn 0.15s ease-out;
+}
+
+@keyframes ntFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ntModalScale {
+    from { transform: scale(0.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.nt-account-modal {
+    background: #ffffff;
+    width: 530px;
+    max-width: 95vw;
+    border-radius: 12px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #edece9;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    animation: ntModalScale 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    color: #37352f;
+}
+
+.nt-account-modal-header {
+    padding: 16px 20px 14px 20px;
+    border-bottom: 1px solid #edece9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+}
+
+.nt-account-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nt-account-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #f7f6f3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2f343b;
+    border: 1px solid #edece9;
+    flex-shrink: 0;
+    transition: background 0.15s;
+}
+
+.nt-account-modal-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #37352f;
+    line-height: 1.2;
+}
+
+.nt-account-modal-subtitle {
+    font-size: 12px;
+    color: #787774;
+    margin-top: 2px;
+}
+
+.nt-account-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #9b9a97;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.nt-account-close-btn:hover {
+    background: #efeeeb;
+    color: #37352f;
+}
+
+.nt-account-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.nt-account-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.nt-account-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9b9a97;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.nt-account-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nt-account-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #37352f;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nt-account-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.nt-account-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e0dfdc;
+    border-radius: 6px;
+    font-size: 13.5px;
+    color: #37352f;
+    background: #ffffff;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-sizing: border-box;
+}
+
+.nt-account-input:focus {
+    border-color: #2383e2;
+    box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.15);
+}
+
+.nt-account-input.is-readonly {
+    background: #f7f6f3;
+    color: #787774;
+    border-color: #edece9;
+    cursor: not-allowed;
+}
+
+.nt-account-input-icon {
+    position: absolute;
+    right: 10px;
+    color: #9b9a97;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}
+
+.nt-account-badge-locked {
+    font-size: 11px;
+    font-weight: 500;
+    color: #b45309;
+    background: #fef3c7;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.nt-account-badge-boss {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7c3aed;
+    background: #f3e8ff;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.nt-account-notice {
+    font-size: 12px;
+    color: #787774;
+    background: #f7f6f3;
+    border: 1px solid #edece9;
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.4;
+}
+
+.nt-account-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.nt-account-dob-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 8px;
+}
+
+.nt-account-modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid #edece9;
+    background: #fafaf9;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.nt-btn-account-cancel {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a5a58;
+    background: transparent;
+    border: 1px solid #d3d2cf;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.nt-btn-account-cancel:hover {
+    background: #efeee8;
+    color: #37352f;
+}
+
+.nt-btn-account-save {
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #ffffff;
+    background: #2f343b;
+    border: 1px solid #2f343b;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s, transform 0.05s;
+}
+
+.nt-btn-account-save:hover {
+    background: #40464f;
+    border-color: #40464f;
+}
+
+.nt-btn-account-save:active {
+    transform: scale(0.98);
+}
+
+/* Dark Mode Overrides for Account Settings Modal */
+body.dark-mode .nt-account-modal {
+    background: #202020;
+    border-color: #2f2f2f;
+    color: #d4d4d4;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-mode .nt-account-modal-header {
+    background: #202020;
+    border-bottom-color: #2f2f2f;
+}
+
+body.dark-mode .nt-account-modal-title {
+    color: #ffffff;
+}
+
+body.dark-mode .nt-account-icon-box {
+    background: #2a2a2a;
+    border-color: #383838;
+    color: #e0e0e0;
+}
+
+body.dark-mode .nt-account-close-btn:hover {
+    background: #333333;
+    color: #ffffff;
+}
+
+body.dark-mode .nt-account-input {
+    background: #272727;
+    border-color: #383838;
+    color: #e6e6e6;
+}
+
+body.dark-mode .nt-account-input:focus {
+    border-color: #3b82f6;
+}
+
+body.dark-mode .nt-account-input.is-readonly {
+    background: #1e1e1e;
+    border-color: #2c2c2c;
+    color: #888888;
+}
+
+body.dark-mode .nt-account-notice {
+    background: #272727;
+    border-color: #333333;
+    color: #a0a0a0;
+}
+
+body.dark-mode .nt-account-modal-footer {
+    background: #1c1c1c;
+    border-top-color: #2a2a2a;
+}
+
+body.dark-mode .nt-btn-account-cancel {
+    border-color: #3f3f3f;
+    color: #b0b0b0;
+}
+
+body.dark-mode .nt-btn-account-cancel:hover {
+    background: #2e2e2e;
+    color: #ffffff;
+}
+
+body.dark-mode .nt-btn-account-save {
+    background: #3b82f6;
+    border-color: #3b82f6;
+}
+
+body.dark-mode .nt-btn-account-save:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+}

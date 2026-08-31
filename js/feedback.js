@@ -18,6 +18,8 @@ class FeedbackManager {
         this.statusDotEl = document.getElementById('feedback-status-dot');
         this.btnSave = document.getElementById('btn-feedback-save');
         this.btnReject = document.getElementById('btn-feedback-reject');
+        this.btnDelete = document.getElementById('btn-feedback-delete');
+        this.btnClearAll = document.getElementById('btn-feedback-clear-all');
 
         // Sử dụng Event Delegation để gắn sự kiện an toàn tuyệt đối
         document.addEventListener('click', (e) => {
@@ -27,9 +29,15 @@ class FeedbackManager {
             if (e.target.closest('#btn-feedback-reject')) {
                 this.rejectCurrentReport();
             }
+            if (e.target.closest('#btn-feedback-delete')) {
+                this.deleteReport(this.currentReport);
+            }
+            if (e.target.closest('#btn-feedback-clear-all')) {
+                this.clearAllInCurrentFilter();
+            }
             if (e.target.closest('.fb-topbar-back')) {
                 if (window.app && typeof window.app.switchView === 'function') {
-                    window.app.switchView('view-library');
+                    window.app.switchView('library');
                 } else {
                     document.getElementById('view-feedback').style.display = 'none';
                     if (document.getElementById('view-library')) document.getElementById('view-library').style.display = 'flex';
@@ -63,6 +71,7 @@ class FeedbackManager {
                 this._setStatus('Đang chờ', false);
                 if (this.btnSave) this.btnSave.style.display = 'none';
                 if (this.btnReject) this.btnReject.style.display = 'none';
+                if (this.btnDelete) this.btnDelete.style.display = 'none';
                 this.filterList();
             });
         });
@@ -215,6 +224,11 @@ class FeedbackManager {
 
     filterList() {
         this.reports = this.allReports.filter(r => r.status === this.currentFilter);
+        const btnClear = document.getElementById('btn-feedback-clear-all');
+        if (btnClear) {
+            const isResolvedOrRejected = (this.currentFilter === 'resolved' || this.currentFilter === 'rejected');
+            btnClear.style.display = (isResolvedOrRejected && this.reports.length > 0) ? 'inline-block' : 'none';
+        }
         this.renderList();
     }
 
@@ -247,6 +261,7 @@ class FeedbackManager {
             rejected: { dot: '#94a3b8', badgeColor: 'rgba(148,163,184,0.12)', badgeText: '#475569', label: 'Từ chối' },
         };
         const cfg = statusConfig[this.currentFilter] || statusConfig.pending;
+        const showDelete = (this.currentFilter === 'resolved' || this.currentFilter === 'rejected');
 
         this.reports.forEach(report => {
             const card = document.createElement('div');
@@ -268,9 +283,16 @@ class FeedbackManager {
             const avatarLetter = (report.reporterName || 'U')[0].toUpperCase();
 
             card.innerHTML = `
-                <div class="fb-card-type-badge" style="background:${cfg.badgeColor}; color:${cfg.badgeText};">
-                    <span style="width:5px; height:5px; border-radius:50%; background:${cfg.dot}; display:inline-block; flex-shrink:0;"></span>
-                    ${cfg.label}
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                    <div class="fb-card-type-badge" style="background:${cfg.badgeColor}; color:${cfg.badgeText}; margin-bottom:0;">
+                        <span style="width:5px; height:5px; border-radius:50%; background:${cfg.dot}; display:inline-block; flex-shrink:0;"></span>
+                        ${cfg.label}
+                    </div>
+                    ${showDelete ? `
+                        <button class="fb-card-delete-btn" title="Xóa báo cáo này" style="width:22px; height:22px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; border:none; background:transparent; color:#94a3b8; cursor:pointer; transition:all 0.15s; padding:0;" onmouseover="this.style.background='rgba(239,68,68,0.12)'; this.style.color='#ef4444'" onmouseout="this.style.background='transparent'; this.style.color='#94a3b8'">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px; height:16px; display:block;"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"/></svg>
+                        </button>
+                    ` : ''}
                 </div>
                 <div class="fb-card-title">${this.escapeHtml(qTitle)}</div>
                 ${qSnippet ? `<div class="fb-card-snippet">${this.escapeHtml(qSnippet)}</div>` : ''}
@@ -282,6 +304,14 @@ class FeedbackManager {
                     </div>
                     <div class="fb-card-time">${timeStr}</div>
                 </div>`;
+
+            const delBtn = card.querySelector('.fb-card-delete-btn');
+            if (delBtn) {
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.deleteReport(report);
+                });
+            }
 
             card.addEventListener('click', () => {
                 this.selectReport(report);
@@ -297,8 +327,10 @@ class FeedbackManager {
         this._setStatus(shortId, true);
 
         const isPending = this.currentFilter === 'pending';
+        const isResolvedOrRejected = (this.currentFilter === 'resolved' || this.currentFilter === 'rejected');
         if (this.btnSave) this.btnSave.style.display = isPending ? 'inline-flex' : 'none';
         if (this.btnReject) this.btnReject.style.display = isPending ? 'inline-flex' : 'none';
+        if (this.btnDelete) this.btnDelete.style.display = isResolvedOrRejected ? 'inline-flex' : 'none';
 
         if (!window.questionBank) return;
         const q = window.questionBank.getAllQuestions().find(x => x.id === report.questionId);
@@ -570,11 +602,91 @@ class FeedbackManager {
             this._setStatus('Đang chờ', false);
             if (this.btnSave) this.btnSave.style.display = 'none';
             if (this.btnReject) this.btnReject.style.display = 'none';
+            if (this.btnDelete) this.btnDelete.style.display = 'none';
             this.loadReports();
         } catch (err) {
             console.error(err);
             alert("Lỗi: " + err.message);
             if (this.btnReject) { this.btnReject.innerHTML = '<i class="fa-solid fa-ban"></i> Từ chối'; this.btnReject.disabled = false; }
+        }
+    }
+
+    async deleteReport(report) {
+        if (!report || !report.id) return;
+        const qText = report.questionId ? ` "${report.questionId}"` : '';
+        if (!confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn báo cáo${qText} này không?`)) return;
+
+        try {
+            if (typeof db !== 'undefined') {
+                await db.collection('reports').doc(report.id).delete();
+            }
+            if (window.MathStudioAudio) window.MathStudioAudio.tick();
+
+            this.allReports = this.allReports.filter(r => r.id !== report.id);
+            if (this.currentReport && this.currentReport.id === report.id) {
+                this.currentReport = null;
+                if (this.editorEl) this.editorEl.value = '';
+                this._showEmptyPreview();
+                this._setStatus('Đang chờ', false);
+                if (this.btnSave) this.btnSave.style.display = 'none';
+                if (this.btnReject) this.btnReject.style.display = 'none';
+                if (this.btnDelete) this.btnDelete.style.display = 'none';
+            }
+            this.filterList();
+            if (window.showToast) {
+                window.showToast("Đã xóa báo cáo thành công!", "success");
+            }
+        } catch (err) {
+            console.error("Lỗi khi xóa báo cáo:", err);
+            alert("Lỗi khi xóa: " + err.message);
+        }
+    }
+
+    async clearAllInCurrentFilter() {
+        if (this.currentFilter !== 'resolved' && this.currentFilter !== 'rejected') return;
+        if (!this.reports || this.reports.length === 0) return;
+
+        const label = this.currentFilter === 'resolved' ? 'ĐÃ XỬ LÝ' : 'TỪ CHỐI';
+        if (!confirm(`Bạn có chắc chắn muốn xóa toàn bộ ${this.reports.length} báo cáo trong mục "${label}" không?`)) return;
+
+        const btnClear = document.getElementById('btn-feedback-clear-all');
+        if (btnClear) {
+            btnClear.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xóa...';
+            btnClear.disabled = true;
+        }
+
+        try {
+            if (typeof db !== 'undefined') {
+                const batch = db.batch();
+                this.reports.forEach(r => {
+                    batch.delete(db.collection('reports').doc(r.id));
+                });
+                await batch.commit();
+            }
+            if (window.MathStudioAudio) window.MathStudioAudio.tick();
+
+            const deletedIds = new Set(this.reports.map(r => r.id));
+            this.allReports = this.allReports.filter(r => !deletedIds.has(r.id));
+            this.currentReport = null;
+            if (this.editorEl) this.editorEl.value = '';
+            this._showEmptyPreview();
+            this._setStatus('Đang chờ', false);
+            if (this.btnSave) this.btnSave.style.display = 'none';
+            if (this.btnReject) this.btnReject.style.display = 'none';
+            if (this.btnDelete) this.btnDelete.style.display = 'none';
+            this.filterList();
+
+            if (window.showToast) {
+                window.showToast(`Đã xóa sạch ${deletedIds.size} báo cáo thành công!`, "success");
+            }
+        } catch (err) {
+            console.error("Lỗi dọn sạch báo cáo:", err);
+            alert("Lỗi dọn sạch: " + err.message);
+        } finally {
+            if (btnClear) {
+                btnClear.innerHTML = 'Dọn sạch';
+                btnClear.disabled = false;
+            }
         }
     }
 
@@ -596,6 +708,7 @@ class FeedbackManager {
             this._setStatus('Đang chờ', false);
             if (this.btnSave) this.btnSave.style.display = 'none';
             if (this.btnReject) this.btnReject.style.display = 'none';
+            if (this.btnDelete) this.btnDelete.style.display = 'none';
             this.loadReports();
         } catch (err) {
             console.error(err);

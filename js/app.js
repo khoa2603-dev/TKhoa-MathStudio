@@ -109,6 +109,10 @@ class AppCoordinator {
     }
 
     switchView(targetViewId) {
+        if (typeof targetViewId === 'string' && targetViewId.startsWith('view-')) {
+            targetViewId = targetViewId.replace('view-', '');
+        }
+
         // Enforce RBAC (Rule 8: user only accesses library; admin only library & qb)
         if (document.body.classList.contains('role-user')) {
             if (targetViewId !== 'library') {
@@ -120,11 +124,14 @@ class AppCoordinator {
             }
         }
         // boss-only views
-        // brain, vault, toc, studio, settings, tikz-renderer, exam are boss-only
+        // brain, vault, toc, feedback, studio, settings, tikz-renderer, exam are boss-only
         // (already handled above for non-boss roles)
 
         document.querySelectorAll('.app-view').forEach(view => {
             view.classList.remove('active');
+            if (view.id === 'view-feedback' || view.id === 'view-exam') {
+                view.style.display = 'none';
+            }
         });
         document.querySelectorAll('.nav-tab').forEach(tab => {
             tab.classList.remove('active');
@@ -146,6 +153,9 @@ class AppCoordinator {
         const targetEl = document.getElementById(`view-${targetViewId}`);
         if (targetEl) {
             targetEl.classList.add('active');
+            if (targetViewId === 'feedback' || targetViewId === 'exam') {
+                targetEl.style.display = 'flex';
+            }
             this.currentView = targetViewId;
             if (window.ntUpdateBreadcrumb) window.ntUpdateBreadcrumb(targetViewId);
             window.scrollTo({ top: 0, behavior: 'smooth' });

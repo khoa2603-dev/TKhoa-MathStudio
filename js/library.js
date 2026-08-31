@@ -1411,12 +1411,12 @@ class LibraryManager {
                 MCQ: { label: 'TN', bg: 'rgba(99, 102, 241, 0.2)', color: '#a5b4fc' },
                 TABULAR: { label: 'Đ/S', bg: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7' },
                 SHORT: { label: 'TL', bg: 'rgba(245, 158, 11, 0.2)', color: '#fcd34d' },
-                ESSAY: { label: 'TL', bg: 'rgba(148, 163, 184, 0.2)', color: '#cbd5e1' },
+                ESSAY: { label: 'TLuận', bg: 'rgba(148, 163, 184, 0.2)', color: '#cbd5e1' },
             }[q.type] || { label: '?', bg: 'rgba(148, 163, 184, 0.2)', color: '#cbd5e1' } : {
                 MCQ: { label: 'TN', bg: '#e0e7ff', color: '#3730a3' },
                 TABULAR: { label: 'Đ/S', bg: '#d1fae5', color: '#065f46' },
                 SHORT: { label: 'TL', bg: '#fef3c7', color: '#92400e' },
-                ESSAY: { label: 'TL', bg: '#f1f5f9', color: '#475569' },
+                ESSAY: { label: 'TLuận', bg: '#f1f5f9', color: '#475569' },
             }[q.type] || { label: '?', bg: '#f1f5f9', color: '#475569' };
 
             const levelBadge = isDark ? {
