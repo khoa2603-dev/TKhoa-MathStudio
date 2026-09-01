@@ -520,32 +520,31 @@ class AuthManager {
                             if (window.app && window.app.hideLoading) window.app.hideLoading(); else if(loader) loader.style.display = 'none';
                         }
                         
-                        // Tracking logic
-                        if (!sessionStorage.getItem('nt-login-recorded')) {
-                            let deviceId = localStorage.getItem('nt-device-id');
-                            if (!deviceId) {
-                                deviceId = 'dev-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
-                                localStorage.setItem('nt-device-id', deviceId);
-                            }
-                            
-                            let currentIp = 'Unknown';
-                            try {
-                                const res = await fetch('https://api.ipify.org?format=json');
-                                const ipData = await res.json();
-                                if (ipData && ipData.ip) currentIp = ipData.ip;
-                            } catch (err) {
-                                console.warn("IP fetch error, using Unknown", err);
-                            }
-                            
-                            try {
-                                await db.collection('users').doc(user.uid).update({
-                                    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
-                                    ips: firebase.firestore.FieldValue.arrayUnion(currentIp),
-                                    devices: firebase.firestore.FieldValue.arrayUnion(deviceId)
-                                });
-                                sessionStorage.setItem('nt-login-recorded', 'true');
-                            } catch (err) {
-                                console.error("Tracking update error", err);
+                        // ── DEVICE AUTH (Single-Session + Boss Approval) ──
+                        if (!this.isRegistering && this.userRole !== 'boss' && this.userRole !== 'admin') {
+                            await this._handleDeviceAuth(user, data);
+                        } else {
+                            // Boss/Admin: just track IP + device as before
+                            if (!sessionStorage.getItem('nt-login-recorded')) {
+                                let deviceId = localStorage.getItem('nt-device-id');
+                                if (!deviceId) {
+                                    deviceId = 'dev-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+                                    localStorage.setItem('nt-device-id', deviceId);
+                                }
+                                let currentIp = 'Unknown';
+                                try {
+                                    const res = await fetch('https://api.ipify.org?format=json');
+                                    const ipData = await res.json();
+                                    if (ipData && ipData.ip) currentIp = ipData.ip;
+                                } catch (err) { console.warn("IP fetch error", err); }
+                                try {
+                                    await db.collection('users').doc(user.uid).update({
+                                        lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                                        ips: firebase.firestore.FieldValue.arrayUnion(currentIp),
+                                        devices: firebase.firestore.FieldValue.arrayUnion(deviceId)
+                                    });
+                                    sessionStorage.setItem('nt-login-recorded', 'true');
+                                } catch (err) { console.error("Tracking update error", err); }
                             }
                         }
                     } else {
@@ -595,6 +594,13 @@ class AuthManager {
                 this.applyRoleToBody();
                 this.renderUserMenu();
                 this.checkAdminFeatures();
+                // Boss & Admin: Tự động khởi tạo Realtime listener danh sách User để đồng bộ Bộ Não & Admin Dashboard
+                if (this.userRole === 'boss' || this.userRole === 'admin') {
+                    this.initUsersRealtimeListener();
+                    if (this.userRole === 'boss') {
+                        this._startBossPendingDeviceWatcher();
+                    }
+                }
                 if (window.libraryManager && typeof window.libraryManager.onAuthChanged === 'function') {
                     window.libraryManager.onAuthChanged(user);
                 }
@@ -607,6 +613,11 @@ class AuthManager {
                     this.userDocUnsubscribe();
                     this.userDocUnsubscribe = null;
                 }
+                if (this.adminUsersUnsubscribe) {
+                    this.adminUsersUnsubscribe();
+                    this.adminUsersUnsubscribe = null;
+                }
+                this.adminUserDocs = [];
                 this.currentUser = null;
                 this.accessiblePackages = [];
                 this.userRole = 'user';
@@ -826,12 +837,26 @@ class AuthManager {
         }
 
         const listContainer = document.getElementById('admin-user-list');
-        listContainer.innerHTML = '<div style="padding: 24px; text-align: center; color: #787774; font-size: 14px;">Đang tải danh sách...</div>';
-        
-        if (this.adminUsersUnsubscribe) {
-            // Đã có listener, chỉ cần render lại
+        if (this.adminUserDocs && this.adminUserDocs.length > 0) {
             this.renderAdminUserList('');
+        } else {
+            listContainer.innerHTML = '<div style="padding: 24px; text-align: center; color: #787774; font-size: 14px;">Đang tải danh sách...</div>';
+        }
+
+        this.initUsersRealtimeListener();
+    }
+
+    /** Khởi tạo realtime listener tải danh sách người dùng cho Boss/Admin */
+    initUsersRealtimeListener(force = false) {
+        if (this.userRole !== 'boss' && this.userRole !== 'admin') return;
+        if (this.adminUsersUnsubscribe && !force) {
+            this._refreshUserViews();
             return;
+        }
+
+        if (this.adminUsersUnsubscribe && force) {
+            try { this.adminUsersUnsubscribe(); } catch(e) {}
+            this.adminUsersUnsubscribe = null;
         }
 
         try {
@@ -841,25 +866,26 @@ class AuthManager {
                     this.adminUserDocs.push({ id: doc.id, ...doc.data() });
                 });
                 
-                // Lấy giá trị tìm kiếm hiện tại để không làm mất kết quả lọc khi có update mới
                 this.adminUserDocs.sort((a, b) => {
                     let timeA = a.lastLogin ? a.lastLogin.toMillis() : (a.createdAt ? a.createdAt.toMillis() : 0);
                     let timeB = b.lastLogin ? b.lastLogin.toMillis() : (b.createdAt ? b.createdAt.toMillis() : 0);
                     return timeB - timeA;
                 });
-                const searchInput = document.getElementById('admin-user-search');
-                const filterText = searchInput ? searchInput.value.toLowerCase() : '';
-                this.renderAdminUserList(filterText);
+                
+                this._refreshUserViews();
             }, e => {
-                console.error(e);
+                console.error("initUsersRealtimeListener snapshot error:", e);
                 const listContainer = document.getElementById('admin-user-list');
                 if (listContainer) {
-                    listContainer.innerHTML = `<div style="padding: 24px; text-align: center; color: #eb3655; font-size: 14px;">Lỗi tải dữ liệu. Cần thiết lập Rule Firestore. (${e.message})</div>`;
+                    listContainer.innerHTML = `<div style="padding: 24px; text-align: center; color: #eb3655; font-size: 14px;">Lỗi tải dữ liệu người dùng (${e.message})</div>`;
+                }
+                const brainList = document.getElementById('brain-user-list');
+                if (brainList) {
+                    brainList.innerHTML = `<div style="padding: 24px; text-align: center; color: #eb3655; font-size: 14px;">Lỗi tải dữ liệu người dùng (${e.message})</div>`;
                 }
             });
         } catch (e) {
-            console.error(e);
-            listContainer.innerHTML = `<div style="padding: 24px; text-align: center; color: #eb3655; font-size: 14px;">Lỗi khởi tạo listener. (${e.message})</div>`;
+            console.error("initUsersRealtimeListener init error:", e);
         }
     }
 
@@ -959,8 +985,29 @@ class AuthManager {
 
             let deviceCount = data.devices ? data.devices.length : 0;
             let ipCount = data.ips ? data.ips.length : 0;
-            let accessHtml = `<div style="font-size: 13px; color: #37352f; font-weight: 500;">${deviceCount} máy</div><div style="font-size: 11px; color: #999; margin-top: 2px;">${ipCount} IP</div>`;
-            
+            const trustedCount = data.trustedDevices ? data.trustedDevices.length : 0;
+            const hasPending = data.pendingDevice && data.pendingDevice.status === 'pending';
+
+            let accessHtml = `
+                <div style="font-size: 13px; color: #37352f; font-weight: 500;">${deviceCount} máy · ${ipCount} IP</div>
+                <div style="font-size: 11px; color: #787774; margin-top: 2px;">
+                    <span style="color: ${trustedCount > 0 ? '#16a34a' : '#aaa'};">🔐 ${trustedCount} thiết bị tin cậy</span>
+                    ${hasPending ? `<span style="margin-left:6px; color:#f59e0b; font-weight:600;">⏳ Chờ duyệt</span>` : ''}
+                </div>
+            `;
+
+            // Boss: Nút quản lý thiết bị tin cậy
+            let deviceBtn = '';
+            if (this.userRole === 'boss') {
+                deviceBtn = `<button onclick="window.authManager.openTrustedDevicePanel('${data.id}')"
+                    title="Quản lý thiết bị tin cậy"
+                    style="display:inline-flex; align-items:center; gap:5px; background:${trustedCount > 0 ? '#eff6ff' : '#f5f5f5'}; color:${trustedCount > 0 ? '#2563eb' : '#555'}; border:1px solid ${trustedCount > 0 ? '#bfdbfe' : '#e0e0e0'}; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                    onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
+                    ${trustedCount > 0 ? trustedCount + ' thiết bị' : 'Thiết bị'}
+                </button>`;
+            }
+
             let lastLoginStr = '--';
             if (data.lastLogin && data.lastLogin.toDate) {
                 let d = data.lastLogin.toDate();
@@ -983,13 +1030,99 @@ class AuthManager {
                     <td style="padding: 12px 24px;">${accessHtml}</td>
                     <td style="padding: 12px 24px; font-size: 13px; color: #787774;">${lastLoginStr}</td>
                     <td style="padding: 12px 24px;">${roleBadge}</td>
-                    <td style="padding: 12px 24px; text-align: right;">${actionBtn}</td>
+                    <td style="padding: 12px 24px; text-align: right;">
+                        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                            ${deviceBtn}
+                            ${pkgBtn}
+                            ${actionBtn}
+                        </div>
+                    </td>
+                </tr>
+                <tr id="trusted-device-panel-${data.id}" style="display:none;">
+                    <td colspan="5" style="padding:0;"></td>
                 </tr>
             `;
         });
         
         html += `</tbody></table>`;
         listContainer.innerHTML = html;
+    }
+
+    /** Mở panel nội tuyến trong bảng admin để xem/gỡ thiết bị tin cậy */
+    openTrustedDevicePanel(uid) {
+        if (this.userRole !== 'boss') return;
+        const panelRow = document.getElementById('trusted-device-panel-' + uid);
+        if (!panelRow) return;
+
+        // Toggle
+        if (panelRow.style.display !== 'none') {
+            panelRow.style.display = 'none';
+            return;
+        }
+        // Đóng các panel khác
+        document.querySelectorAll('[id^="trusted-device-panel-"]').forEach(r => r.style.display = 'none');
+
+        const userData = this.adminUserDocs ? this.adminUserDocs.find(d => d.id === uid) : null;
+        if (!userData) return;
+
+        const trusted = userData.trustedDevices || [];
+        const pending = userData.pendingDevice;
+
+        let panelHtml = `<div style="padding:14px 24px; background:#f9f9f8; border-bottom:2px solid #e8e8e6;">`;
+
+        // Pending device section
+        if (pending && pending.status === 'pending') {
+            panelHtml += `
+                <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 16px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div>
+                        <div style="font-size:12px; font-weight:700; color:#b45309; margin-bottom:4px;">⏳ Đang chờ phê duyệt thiết bị mới</div>
+                        <div style="font-size:12px; color:#78716c;">🖥️ ${pending.deviceName} · 🌐 ${pending.ip}</div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-shrink:0;">
+                        <button onclick="window.authManager.approveDevice('${uid}', ${JSON.stringify(pending).replace(/"/g, '&quot;')})"
+                            style="padding:6px 14px; border-radius:6px; border:none; background:#16a34a; color:#fff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                            ✅ Cho phép
+                        </button>
+                        <button onclick="window.authManager.rejectDevice('${uid}')"
+                            style="padding:6px 14px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                            ❌ Từ chối
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        // Trusted devices list
+        panelHtml += `<div style="font-size:12px; font-weight:600; color:#787774; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🔐 Thiết bị tin cậy (${trusted.length})</div>`;
+        if (trusted.length === 0) {
+            panelHtml += `<div style="font-size:13px; color:#aaa; font-style:italic;">Chưa có thiết bị nào được phê duyệt</div>`;
+        } else {
+            panelHtml += `<div style="display:flex; flex-direction:column; gap:6px;">`;
+            trusted.forEach((dev, idx) => {
+                let addedStr = '';
+                if (dev.addedAt && dev.addedAt.toDate) {
+                    const d = dev.addedAt.toDate();
+                    addedStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                }
+                panelHtml += `
+                    <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid #edece9; border-radius:7px; padding:9px 14px; gap:12px;">
+                        <div>
+                            <div style="font-size:13px; font-weight:500; color:#37352f;">🖥️ ${dev.deviceName || dev.deviceId}</div>
+                            <div style="font-size:11px; color:#999; margin-top:2px;">🌐 ${dev.ip || '?'} · Duyệt: ${addedStr || '?'}</div>
+                        </div>
+                        <button onclick="window.authManager.removeTrustedDevice('${uid}', '${dev.deviceId}')"
+                            style="padding:5px 10px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; cursor:pointer; font-family:inherit; flex-shrink:0;"
+                            onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
+                            Gỡ liên kết
+                        </button>
+                    </div>`;
+            });
+            panelHtml += `</div>`;
+        }
+        panelHtml += `</div>`;
+
+        const td = panelRow.querySelector('td');
+        if (td) td.innerHTML = panelHtml;
+        panelRow.style.display = '';
     }
 
     _refreshUserViews() {
@@ -2066,6 +2199,405 @@ class AuthManager {
                 `;
             }
         }
+    }
+
+    // ============================================================
+    // DEVICE AUTHORIZATION SYSTEM (Single-Session + Boss Approval)
+    // ============================================================
+
+    /** Tạo device fingerprint cố định, lưu localStorage */
+    _getOrCreateDeviceId() {
+        let id = localStorage.getItem('nt-device-id');
+        if (!id) {
+            id = 'dev-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+            localStorage.setItem('nt-device-id', id);
+        }
+        return id;
+    }
+
+    /** Tạo tên mô tả thiết bị dựa trên userAgent */
+    _getDeviceName() {
+        const ua = navigator.userAgent;
+        let os = 'Unknown OS';
+        if (/Windows NT 10/.test(ua)) os = 'Windows 10/11';
+        else if (/Windows NT 6/.test(ua)) os = 'Windows 7/8';
+        else if (/Mac OS X/.test(ua)) os = 'macOS';
+        else if (/Android/.test(ua)) os = 'Android';
+        else if (/iPhone|iPad/.test(ua)) os = 'iOS';
+        else if (/Linux/.test(ua)) os = 'Linux';
+
+        let browser = 'Unknown Browser';
+        if (/Edg\//.test(ua)) browser = 'Edge';
+        else if (/OPR\//.test(ua) || /Opera/.test(ua)) browser = 'Opera';
+        else if (/CocCoc/.test(ua)) browser = 'Cốc Cốc';
+        else if (/Chrome/.test(ua)) browser = 'Chrome';
+        else if (/Firefox/.test(ua)) browser = 'Firefox';
+        else if (/Safari/.test(ua)) browser = 'Safari';
+        return `${os} (${browser})`;
+    }
+
+    /**
+     * Luồng xác thực thiết bị chính:
+     * 1. Kiểm tra thiết bị có trong trustedDevices chưa
+     * 2. Nếu có → Cập nhật session token (Kick máy cũ) → Vào bình thường
+     * 3. Nếu chưa → Gửi pendingDevice → Hiện modal chờ Boss duyệt
+     */
+    async _handleDeviceAuth(user, userData) {
+        const deviceId = this._getOrCreateDeviceId();
+        const trustedDevices = userData.trustedDevices || [];
+        const isTrusted = trustedDevices.some(d => d.deviceId === deviceId);
+
+        let currentIp = 'Unknown';
+        try {
+            const res = await fetch('https://api.ipify.org?format=json');
+            const ipData = await res.json();
+            if (ipData && ipData.ip) currentIp = ipData.ip;
+        } catch (e) { /* silent */ }
+
+        // Cập nhật tracking thông thường
+        if (!sessionStorage.getItem('nt-login-recorded')) {
+            try {
+                await db.collection('users').doc(user.uid).update({
+                    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                    ips: firebase.firestore.FieldValue.arrayUnion(currentIp),
+                    devices: firebase.firestore.FieldValue.arrayUnion(deviceId)
+                });
+                sessionStorage.setItem('nt-login-recorded', 'true');
+            } catch (e) { console.error('Tracking error', e); }
+        }
+
+        if (isTrusted) {
+            // ── Thiết bị đã được duyệt: Cập nhật session token → Kick máy cũ ──
+            const newToken = 'sess-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+            localStorage.setItem('nt-session-token', newToken);
+            try {
+                await db.collection('users').doc(user.uid).update({
+                    activeSessionToken: newToken,
+                    activeSessionDevice: this._getDeviceName(),
+                    activeSessionAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } catch (e) { console.error('Session token update error', e); }
+
+            // Lắng nghe để tự kick nếu có máy khác login sau
+            this._watchSessionToken(user.uid, newToken);
+        } else {
+            // ── Thiết bị chưa được duyệt: Gửi yêu cầu & hiện modal chờ ──
+            const deviceName = this._getDeviceName();
+            const pendingData = {
+                deviceId: deviceId,
+                deviceName: deviceName,
+                ip: currentIp,
+                requestedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                status: 'pending',
+                userEmail: user.email,
+                userName: userData.fullName || user.email.split('@')[0]
+            };
+            try {
+                await db.collection('users').doc(user.uid).update({ pendingDevice: pendingData });
+            } catch (e) { console.error('pendingDevice write error', e); }
+
+            // Ẩn app, hiện modal chờ
+            if (this.appContainer) this.appContainer.style.display = 'none';
+            this._showDevicePendingModal(user.uid, deviceId, deviceName, currentIp);
+        }
+    }
+
+    /** Hiển thị Modal chờ Boss phê duyệt thiết bị */
+    _showDevicePendingModal(uid, deviceId, deviceName, ip) {
+        let modal = document.getElementById('modal-device-pending');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'modal-device-pending';
+            modal.style.cssText = `
+                position: fixed; inset: 0; z-index: 200000;
+                background: linear-gradient(-45deg, #0f172a, #1e1b4b, #311042, #1e1b4b);
+                background-size: 400% 400%;
+                animation: devicePendingBG 15s ease infinite;
+                display: flex; align-items: center; justify-content: center;
+                font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+            `;
+            document.body.appendChild(modal);
+        }
+
+        modal.innerHTML = `
+            <div style="
+                background: rgba(255,255,255,0.06);
+                border: 1px solid rgba(255,255,255,0.12);
+                border-radius: 20px;
+                padding: 44px 48px;
+                max-width: 460px;
+                width: 90%;
+                text-align: center;
+                backdrop-filter: blur(20px);
+                box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+            ">
+                <!-- Radar pulse icon -->
+                <div style="position:relative; width:72px; height:72px; margin: 0 auto 28px; display:flex; align-items:center; justify-content:center;">
+                    <div style="position:absolute; width:72px; height:72px; border-radius:50%; border:2px solid rgba(139,92,246,0.6); animation: deviceRadar 1.8s ease-out infinite;"></div>
+                    <div style="position:absolute; width:50px; height:50px; border-radius:50%; border:2px solid rgba(139,92,246,0.4); animation: deviceRadar 1.8s ease-out 0.6s infinite;"></div>
+                    <div style="width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#a855f7); display:flex; align-items:center; justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
+                    </div>
+                </div>
+
+                <h2 style="color:#fff; font-size:20px; font-weight:700; margin:0 0 10px; letter-spacing:-0.3px;">Thiết bị chưa được xác nhận</h2>
+                <p style="color:rgba(255,255,255,0.6); font-size:14px; line-height:1.6; margin:0 0 24px;">
+                    Yêu cầu truy cập từ thiết bị <strong style="color:rgba(255,255,255,0.9);">${deviceName}</strong> đã được gửi đến Thầy.<br>
+                    Vui lòng chờ Thầy phê duyệt…
+                </p>
+
+                <!-- Status bar -->
+                <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:14px 18px; margin-bottom:28px; text-align:left;">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                        <div style="width:8px; height:8px; border-radius:50%; background:#f59e0b; animation:deviceBlink 1s ease infinite;"></div>
+                        <span style="color:rgba(255,255,255,0.5); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.6px;">Đang chờ phê duyệt</span>
+                    </div>
+                    <div style="color:rgba(255,255,255,0.7); font-size:12.5px;">
+                        <div>🖥️ Thiết bị: ${deviceName}</div>
+                        <div style="margin-top:4px;">🌐 IP: ${ip}</div>
+                    </div>
+                </div>
+
+                <button onclick="window.authManager._cancelDeviceRequest()" style="
+                    background: transparent;
+                    border: 1px solid rgba(255,255,255,0.2);
+                    color: rgba(255,255,255,0.5);
+                    padding: 10px 24px;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    font-size: 13px;
+                    font-family: inherit;
+                    transition: all 0.2s;
+                " onmouseover="this.style.borderColor='rgba(255,255,255,0.4)'; this.style.color='rgba(255,255,255,0.8)';"
+                   onmouseout="this.style.borderColor='rgba(255,255,255,0.2)'; this.style.color='rgba(255,255,255,0.5)';"
+                >Huỷ & Đăng xuất</button>
+            </div>
+        `;
+        modal.style.display = 'flex';
+
+        // Lắng nghe realtime: khi Boss duyệt → pendingDevice.status = 'approved'
+        if (this._pendingDeviceUnsubscribe) this._pendingDeviceUnsubscribe();
+        this._pendingDeviceUnsubscribe = db.collection('users').doc(uid).onSnapshot(async snap => {
+            if (!snap.exists) return;
+            const d = snap.data();
+
+            // Boss đã duyệt
+            if (d.pendingDevice && d.pendingDevice.deviceId === deviceId && d.pendingDevice.status === 'approved') {
+                if (this._pendingDeviceUnsubscribe) { this._pendingDeviceUnsubscribe(); this._pendingDeviceUnsubscribe = null; }
+                modal.style.display = 'none';
+
+                // Cập nhật session token cho phiên mới
+                const newToken = 'sess-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+                localStorage.setItem('nt-session-token', newToken);
+                try {
+                    await db.collection('users').doc(uid).update({
+                        activeSessionToken: newToken,
+                        activeSessionDevice: deviceName,
+                        activeSessionAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                } catch(e) {}
+                this._watchSessionToken(uid, newToken);
+
+                // Show app
+                if (this.authContainer) this.authContainer.style.display = 'none';
+                if (this.appContainer) {
+                    this.appContainer.style.opacity = '0';
+                    this.appContainer.style.display = 'flex';
+                    void this.appContainer.offsetWidth;
+                    this.appContainer.style.transition = 'opacity 0.5s ease';
+                    this.appContainer.style.opacity = '1';
+                }
+                if (window.app && window.app.showToast) window.app.showToast('Thiết bị đã được phê duyệt! Chào mừng bạn. 🎉', '✅');
+            }
+
+            // Boss từ chối
+            if (d.pendingDevice && d.pendingDevice.deviceId === deviceId && d.pendingDevice.status === 'rejected') {
+                if (this._pendingDeviceUnsubscribe) { this._pendingDeviceUnsubscribe(); this._pendingDeviceUnsubscribe = null; }
+                modal.innerHTML = `
+                    <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:20px; padding:44px 48px; max-width:420px; width:90%; text-align:center; backdrop-filter:blur(20px);">
+                        <div style="font-size:48px; margin-bottom:16px;">🚫</div>
+                        <h2 style="color:#fff; font-size:20px; font-weight:700; margin:0 0 10px;">Yêu cầu bị từ chối</h2>
+                        <p style="color:rgba(255,255,255,0.6); font-size:14px; margin:0 0 24px;">Thầy đã từ chối yêu cầu truy cập từ thiết bị này. Vui lòng liên hệ Thầy để được hỗ trợ.</p>
+                        <button onclick="firebase.auth().signOut()" style="background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; padding:10px 24px; border-radius:8px; cursor:pointer; font-size:13px; font-family:inherit;">Đóng</button>
+                    </div>`;
+                setTimeout(() => { auth.signOut(); modal.style.display = 'none'; }, 4000);
+            }
+        });
+    }
+
+    /** Huỷ yêu cầu thiết bị và đăng xuất */
+    async _cancelDeviceRequest() {
+        const modal = document.getElementById('modal-device-pending');
+        if (modal) modal.style.display = 'none';
+        if (this._pendingDeviceUnsubscribe) { this._pendingDeviceUnsubscribe(); this._pendingDeviceUnsubscribe = null; }
+        await auth.signOut();
+    }
+
+    /**
+     * Lắng nghe sessionToken: nếu Firestore token khác localStorage token
+     * → Thiết bị này bị kick ra (máy khác đã login)
+     */
+    _watchSessionToken(uid, myToken) {
+        if (this._sessionTokenUnsubscribe) { this._sessionTokenUnsubscribe(); this._sessionTokenUnsubscribe = null; }
+        this._sessionTokenUnsubscribe = db.collection('users').doc(uid).onSnapshot(snap => {
+            if (!snap.exists) return;
+            const serverToken = snap.data().activeSessionToken;
+            if (serverToken && serverToken !== myToken) {
+                // Máy khác đã login → Kick
+                if (this._sessionTokenUnsubscribe) { this._sessionTokenUnsubscribe(); this._sessionTokenUnsubscribe = null; }
+                localStorage.removeItem('nt-session-token');
+                auth.signOut();
+                // Hiện thông báo
+                let kickModal = document.getElementById('modal-session-kicked');
+                if (!kickModal) {
+                    kickModal = document.createElement('div');
+                    kickModal.id = 'modal-session-kicked';
+                    kickModal.style.cssText = 'position:fixed; inset:0; z-index:300000; background:rgba(0,0,0,0.88); backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center; font-family:inherit;';
+                    document.body.appendChild(kickModal);
+                }
+                kickModal.innerHTML = `
+                    <div style="background:#1e1b4b; border:1px solid rgba(139,92,246,0.3); border-radius:20px; padding:44px 48px; max-width:420px; width:90%; text-align:center;">
+                        <div style="font-size:52px; margin-bottom:16px;">⚡</div>
+                        <h2 style="color:#fff; font-size:20px; font-weight:700; margin:0 0 10px;">Phiên làm việc đã kết thúc</h2>
+                        <p style="color:rgba(255,255,255,0.6); font-size:14px; line-height:1.7; margin:0 0 28px;">Tài khoản của bạn vừa được đăng nhập trên một thiết bị khác. Bạn đã tự động bị đăng xuất để bảo vệ tài khoản.</p>
+                        <button onclick="document.getElementById('modal-session-kicked').style.display='none'" style="background:linear-gradient(135deg,#7c3aed,#a855f7); border:none; color:#fff; padding:12px 28px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600; font-family:inherit;">Đăng nhập lại</button>
+                    </div>`;
+                kickModal.style.display = 'flex';
+            }
+        });
+    }
+
+    // ── BOSS: Phê duyệt thiết bị mới ──
+    async approveDevice(uid, deviceData) {
+        if (this.userRole !== 'boss') return;
+        try {
+            const trustedEntry = {
+                deviceId: deviceData.deviceId,
+                deviceName: deviceData.deviceName,
+                ip: deviceData.ip,
+                addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                lastActive: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            await db.collection('users').doc(uid).update({
+                trustedDevices: firebase.firestore.FieldValue.arrayUnion(trustedEntry),
+                'pendingDevice.status': 'approved'
+            });
+            if (window.app && window.app.showToast) window.app.showToast(`Đã phê duyệt thiết bị cho tài khoản: ${deviceData.userEmail}`, '✅');
+            // Dismiss alert toast nếu có
+            const alertEl = document.getElementById('device-alert-' + uid);
+            if (alertEl) alertEl.remove();
+        } catch (e) {
+            alert('Lỗi phê duyệt thiết bị: ' + e.message);
+        }
+    }
+
+    // ── BOSS: Từ chối thiết bị mới ──
+    async rejectDevice(uid) {
+        if (this.userRole !== 'boss') return;
+        try {
+            await db.collection('users').doc(uid).update({ 'pendingDevice.status': 'rejected' });
+            if (window.app && window.app.showToast) window.app.showToast('Đã từ chối thiết bị mới.', '🚫');
+            const alertEl = document.getElementById('device-alert-' + uid);
+            if (alertEl) alertEl.remove();
+        } catch (e) {
+            alert('Lỗi từ chối thiết bị: ' + e.message);
+        }
+    }
+
+    // ── BOSS: Gỡ 1 thiết bị đã được duyệt khỏi danh sách ──
+    async removeTrustedDevice(uid, deviceId) {
+        if (this.userRole !== 'boss') return;
+        if (!confirm('Bạn có chắc muốn gỡ liên kết thiết bị này?')) return;
+        try {
+            const docSnap = await db.collection('users').doc(uid).get();
+            if (!docSnap.exists) return;
+            const current = docSnap.data().trustedDevices || [];
+            const updated = current.filter(d => d.deviceId !== deviceId);
+            await db.collection('users').doc(uid).update({ trustedDevices: updated });
+            if (window.app && window.app.showToast) window.app.showToast('Đã gỡ liên kết thiết bị.', '🗑️');
+            this._refreshUserViews();
+        } catch (e) {
+            alert('Lỗi gỡ thiết bị: ' + e.message);
+        }
+    }
+
+    /**
+     * Boss Watcher: Lắng nghe toàn bộ user collection realtime.
+     * Khi có user nào có pendingDevice.status === 'pending' → Hiện alert toast cho Boss.
+     */
+    _startBossPendingDeviceWatcher() {
+        if (this._bossDeviceWatcherUnsub) return; // Đã khởi động
+        this._bossDeviceWatcherUnsub = db.collection('users').onSnapshot(snapshot => {
+            snapshot.docChanges().forEach(change => {
+                if (change.type === 'modified' || change.type === 'added') {
+                    const data = { id: change.doc.id, ...change.doc.data() };
+                    if (data.pendingDevice && data.pendingDevice.status === 'pending' && data.pendingDevice.deviceId) {
+                        this._showBossDeviceAlert(data);
+                    }
+                }
+            });
+        }, err => { console.warn('Boss device watcher error:', err); });
+    }
+
+    /** Hiện toast cảnh báo cho Boss với nút duyệt/từ chối */
+    _showBossDeviceAlert(userData) {
+        const uid = userData.id;
+        const pd = userData.pendingDevice;
+        // Không hiện lại nếu đã có alert này
+        if (document.getElementById('device-alert-' + uid)) return;
+
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'device-alert-' + uid;
+        alertDiv.style.cssText = `
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 150000;
+            background: #ffffff;
+            border: 1px solid #edece9;
+            border-left: 4px solid #7c3aed;
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+            max-width: 360px;
+            font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+            animation: deviceAlertSlideIn 0.35s cubic-bezier(0.34,1.56,0.64,1);
+        `;
+        alertDiv.innerHTML = `
+            <div style="display:flex; align-items:flex-start; gap:12px;">
+                <div style="width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,#7c3aed,#a855f7); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:12px; font-weight:700; color:#7c3aed; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px;">🚨 Thiết bị mới chờ duyệt</div>
+                    <div style="font-size:13px; font-weight:600; color:#37352f; margin-bottom:2px;">${userData.fullName || userData.email}</div>
+                    <div style="font-size:11.5px; color:#787774; margin-bottom:2px;">📧 ${userData.email}</div>
+                    <div style="font-size:11.5px; color:#787774; margin-bottom:2px;">🖥️ ${pd.deviceName}</div>
+                    <div style="font-size:11.5px; color:#787774;">🌐 IP: ${pd.ip}</div>
+                    <div style="display:flex; gap:8px; margin-top:12px;">
+                        <button onclick="window.authManager.approveDevice('${uid}', ${JSON.stringify(pd).replace(/"/g, '&quot;')})"
+                            style="flex:1; padding:7px 12px; border-radius:7px; border:none; background:#16a34a; color:#fff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;"
+                            onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">
+                            ✅ Cho phép
+                        </button>
+                        <button onclick="window.authManager.rejectDevice('${uid}')"
+                            style="flex:1; padding:7px 12px; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;"
+                            onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
+                            ❌ Từ chối
+                        </button>
+                        <button onclick="document.getElementById('device-alert-${uid}').remove()"
+                            style="padding:7px 10px; border-radius:7px; border:1px solid #edece9; background:#f7f6f3; color:#787774; font-size:12px; cursor:pointer; font-family:inherit;"
+                            title="Bỏ qua">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(alertDiv);
+
+        // Tự dismiss sau 60s nếu Boss chưa xử lý
+        setTimeout(() => { if (alertDiv.parentNode) alertDiv.remove(); }, 60000);
     }
 }
 

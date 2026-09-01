@@ -214,13 +214,14 @@ class AppCoordinator {
         } else if (targetViewId === 'brain') {
             // Bộ Não — load danh sách user và các gói đã cấp
             if (window.authManager) {
-                // Nếu đã có dữ liệu user từ admin dashboard, render luôn
+                if (typeof window.authManager.initUsersRealtimeListener === 'function') {
+                    window.authManager.initUsersRealtimeListener();
+                }
                 if (window.authManager.adminUserDocs && window.authManager.adminUserDocs.length > 0) {
                     if (typeof window.brainRenderList === 'function') {
                         window.brainRenderList('');
                     }
                 } else {
-                    // Chưa có dữ liệu, gọi brainRefresh để tải từ Firestore
                     if (typeof window.brainRefresh === 'function') {
                         window.brainRefresh();
                     }
@@ -743,8 +744,8 @@ class AppCoordinator {
                 <!-- Main Row (Chevron + Grade Selector Dropdown + Title + Instant File Status Badges) -->
                 <div class="doc-row" data-id="${exam.id}" style="padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 16px; border: none; box-shadow: none; background: transparent;">
                     <div class="doc-row-left" style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0;">
-                        <button class="doc-toggle-btn btn-toggle-head" data-id="${exam.id}" title="Mở gói 3 khung Đề thi, Lời giải & Mã TeX" style="background: rgba(165, 28, 48, 0.08); border: 1px solid rgba(165, 28, 48, 0.25); color: #A51C30; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.25s ease;">
-                            <span class="toggle-chevron" style="font-size: 0.75rem; transition: transform 0.3s ease; display: inline-block;">▶</span>
+                        <button class="doc-toggle-btn btn-toggle-head" data-id="${exam.id}" title="Mở gói 3 khung Đề thi, Lời giải & Mã TeX" style="background: transparent; border: 1px solid rgba(55, 53, 47, 0.16); color: #37352f; width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.borderColor='rgba(55,53,47,0.3)'" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(55,53,47,0.16)'">
+                            <svg class="toggle-chevron" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1); display: inline-block; flex-shrink: 0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
                         </button>
                         
                         <div style="position: relative; flex-shrink: 0;">
@@ -876,10 +877,19 @@ class AppCoordinator {
                     <div id="inline-pdf-display-${exam.id}" class="inline-pdf-container" style="display: none; width: 100%;"></div>
 
                     <!-- Direct Quick Tools Bar -->
-                    <div style="display: flex; justify-content: flex-end; gap: 14px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
-                        <button class="btn-doc-action btn-edit-exam" data-id="${exam.id}" style="background:transparent; border:none; color:#64748b; font-size:0.82rem; font-weight:600; cursor:pointer;">✍️ Soạn Studio</button>
-                        <button class="btn-doc-action btn-export-tex" data-id="${exam.id}" style="background:transparent; border:none; color:#64748b; font-size:0.82rem; font-weight:600; cursor:pointer;">📥 Tải .tex</button>
-                        <button class="btn-doc-action btn-delete-exam" data-id="${exam.id}" style="background:transparent; border:none; color:#ef4444; font-size:0.82rem; font-weight:600; cursor:pointer;">🗑️ Xóa đề</button>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(55,53,47,0.08);">
+                        <button class="btn-doc-action btn-edit-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m18.988 2.012 3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287-3-3L8 13z"/><path d="M19 19H5V5h10v-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-10h-2v10z"/></svg>
+                            <span>Soạn Studio</span>
+                        </button>
+                        <button class="btn-doc-action btn-export-tex" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>
+                            <span>Tải .tex</span>
+                        </button>
+                        <button class="btn-doc-action btn-delete-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #eb5757; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(235,87,87,0.1)'" onmouseout="this.style.background='transparent'">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.85; flex-shrink: 0;"><path d="M5 20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8h2V6h-4V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H3v2h2zM9 4h6v2H9zM8 8h9v12H7V8z"/><path d="M9 10h2v8H9zm4 0h2v8h-2z"/></svg>
+                            <span>Xóa đề</span>
+                        </button>
                     </div>
                 </div>
             `;
@@ -935,8 +945,7 @@ class AppCoordinator {
                 panel.style.display = 'block';
                 if (wrapper) wrapper.classList.add('row-expanded');
                 if (chevron) {
-                    chevron.textContent = '▼';
-                    chevron.style.transform = 'rotate(180deg)';
+                    chevron.style.transform = 'rotate(90deg)';
                 }
             } else {
                 // Close panel
@@ -944,7 +953,6 @@ class AppCoordinator {
                 panel.style.display = 'none';
                 if (wrapper) wrapper.classList.remove('row-expanded');
                 if (chevron) {
-                    chevron.textContent = '▶';
                     chevron.style.transform = 'rotate(0deg)';
                 }
             }
@@ -1332,6 +1340,7 @@ class AppCoordinator {
         nameInput.select();
 
         const defaultIcons = [
+            "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e",
             "https://www.notion.so/icons/document_gray.svg",
             "https://www.notion.so/icons/book_gray.svg",
             "https://www.notion.so/icons/edit_gray.svg",
@@ -1530,8 +1539,8 @@ class AppCoordinator {
                             <div style="display:flex; gap:12px; align-items:flex-end;">
                                 <div style="width:70px; position:relative;">
                                     <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;">Icon</label>
-                                    <div id="btn-pick-icon" style="width:100%; height:38px; border:1.5px solid #e5e7eb; border-radius:8px; display:flex; align-items:center; justify-content:center; background:#fff; cursor:pointer; font-size:1.3rem; transition:border-color 0.15s;">📄</div>
-                                    <input type="hidden" id="create-exam-icon" value="📄">
+                                    <div id="btn-pick-icon" style="width:100%; height:38px; border:1.5px solid #e5e7eb; border-radius:8px; display:flex; align-items:center; justify-content:center; background:#fff; cursor:pointer; font-size:1.3rem; transition:border-color 0.15s;"><img src="data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e" style="width:22px;height:22px;object-fit:contain;" /></div>
+                                    <input type="hidden" id="create-exam-icon" value="data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e">
                                     <div id="icon-picker-popover" style="display:none; position:absolute; top:100%; left:0; width:260px; background:#fff; border:1.5px solid #e5e7eb; border-radius:10px; box-shadow:0 10px 25px -3px rgba(0,0,0,0.12); padding:12px; z-index:100; margin-top:6px;">
                                         <div style="font-size:0.8rem; color:#64748b; font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                                             <span>Chọn Icon</span>
@@ -1654,6 +1663,7 @@ class AppCoordinator {
 
             const commonEmojis = ["📄", "📚", "🖊️", "🎓", "📐", "🧠", "💡", "🎯", "🏆", "🌟", "🔥", "✨", "🚀", "📝", "📊", "🧪", "⚙️", "🌍"];
             const defaultIcons = [
+                "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e",
                 "https://www.notion.so/icons/document_gray.svg",
                 "https://www.notion.so/icons/book_gray.svg",
                 "https://www.notion.so/icons/edit_gray.svg",
@@ -1732,7 +1742,8 @@ class AppCoordinator {
             });
 
             document.getElementById('btn-confirm-create-exam').addEventListener('click', () => {
-                const icon = document.getElementById('create-exam-icon').value.trim() || '📄';
+                const defaultExamIcon = "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e";
+                const icon = document.getElementById('create-exam-icon').value.trim() || defaultExamIcon;
                 const name = document.getElementById('create-exam-name').value.trim() || 'Đề Thi Mới';
                 
                 const section = (document.getElementById('create-cat-section-val') ? document.getElementById('create-cat-section-val').value : null) || 'kiemtra';

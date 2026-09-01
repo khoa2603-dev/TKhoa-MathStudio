@@ -14,29 +14,29 @@
     --bg-nav:       rgba(8, 11, 26, 0.85);
 
     /* Text */
-    --text-primary:   hsl(220, 40%, 96%);
+    --text-primary:   hsla(220, 40%, 96%);
     --text-secondary: hsl(220, 22%, 68%);
-    --text-muted:     hsl(220, 18%, 45%);
+    --text-muted:     hsla(220, 18%, 45%);
 
     /* Accent palette */
-    --accent-violet:      hsl(263, 90%, 68%);
+    --accent-violet: hsl(263, 90%, 68%);
     --accent-violet-glow: hsla(263, 90%, 68%, 0.38);
-    --accent-teal:        hsl(175, 82%, 50%);
-    --accent-teal-glow:   hsla(175, 82%, 50%, 0.35);
-    --accent-gold:        hsl(43, 96%, 56%);
-    --accent-gold-glow:   hsla(43, 96%, 56%, 0.35);
-    --accent-crimson:     hsl(345, 86%, 58%);
-    --accent-crimson-glow:hsla(345, 86%, 58%, 0.4);
-    --accent-emerald:     hsl(157, 80%, 48%);
-    --accent-sky:         hsl(200, 90%, 60%);
+    --accent-teal: hsla(175, 82%, 50%);
+    --accent-teal-glow: hsl(175, 82%, 50%, 0.35);
+    --accent-gold: hsla(43, 96%, 56%);
+    --accent-gold-glow: hsl(43, 96%, 56%, 0.35);
+    --accent-crimson: hsla(345, 86%, 58%);
+    --accent-crimson-glow: hsl(345, 86%, 58%, 0.4);
+    --accent-emerald: hsla(157, 80%, 48%);
+    --accent-sky: hsl(200, 90%, 60%);
 
     /* Gradients */
     --gradient-hero:   linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-teal) 100%);
     --gradient-gold:   linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
     --gradient-aurora: linear-gradient(90deg, #7C3AED, #2DD4BF, #F59E0B, #E11D48, #7C3AED);
     --gradient-card:   linear-gradient(160deg, rgba(17,25,50,0.9) 0%, rgba(10,15,35,0.95) 100%);
-    --gradient-btn:    linear-gradient(135deg, var(--accent-violet) 0%, hsl(240,80%,60%) 100%);
-    --gradient-mesh:   radial-gradient(ellipse at 15% 40%, hsla(263,85%,65%,0.12) 0%, transparent 55%),
+    --gradient-btn:    linear-gradient(135deg, var(--accent-violet) 0%, hsla(240,80%,60%) 100%);
+    --gradient-mesh:   radial-gradient(ellipse at 15% 40%, hsl(263,85%,65%,0.12) 0%, transparent 55%),
                        radial-gradient(ellipse at 85% 20%, hsla(175,82%,50%,0.10) 0%, transparent 50%),
                        radial-gradient(ellipse at 50% 80%, hsla(345,86%,58%,0.08) 0%, transparent 55%);
 
@@ -69,32 +69,36 @@
     --color-maroon:   #C00707;
     --color-mainorange: #F58220;
     --color-highlightorange: #FFB464;
-    --color-mypurple: #1B3C73;
+    /* Notion Design System Tokens */
+    --nt-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --nt-border: #e5e5e5;
+    --nt-text: #37352f;
+    --nt-text-muted: #787774;
 }
 
 /* ===== LIGHT MODE OVERRIDES ===== */
 body.light-mode {
-    --bg-root:    hsl(230, 30%, 97%);
+    --bg-root:    hsla(230, 30%, 97%);
     --bg-surface: hsl(0, 0%, 100%);
     --bg-card:    rgba(255, 255, 255, 0.92);
     --bg-card-hover: rgba(248, 249, 255, 1);
     --bg-nav:     rgba(255, 255, 255, 0.88);
 
-    --text-primary:   hsl(230, 45%, 14%);
+    --text-primary:   hsla(230, 45%, 14%);
     --text-secondary: hsl(230, 22%, 42%);
-    --text-muted:     hsl(230, 18%, 58%);
+    --text-muted:     hsla(230, 18%, 58%);
 
     --border-color: rgba(0, 0, 0, 0.07);
-    --border-hover: hsl(263, 75%, 55%);
+    --border-hover: hsla(263, 75%, 55%);
     --shadow-card:  0 8px 28px rgba(0, 0, 0, 0.08);
 
     --gradient-card: linear-gradient(160deg, #ffffff 0%, #f4f6ff 100%);
     --gradient-mesh: radial-gradient(ellipse at 15% 40%, hsla(263,85%,65%,0.06) 0%, transparent 50%),
                      radial-gradient(ellipse at 85% 20%, hsla(175,82%,50%,0.05) 0%, transparent 50%);
 
-    --accent-violet:      hsl(263, 78%, 55%);
+    --accent-violet:      hsla(263, 78%, 55%);
     --accent-teal:        hsl(175, 72%, 40%);
-    --accent-crimson:     hsl(345, 82%, 50%);
+    --accent-crimson:     hsla(345, 82%, 50%);
     --accent-gold:        hsl(43, 90%, 46%);
 
     --color-myteal: #A51C30;
@@ -4837,48 +4841,84 @@ body:not(.light-mode) .tikz-render-target svg {
    TABLE OF CONTENTS — NOTION MINIMALIST STYLE (PRO 2026 EDITION)
    ========================================================================== */
 .toc-viewport {
-    background: var(--bg-root);
-    color: var(--text-primary);
+    background: var(--bg-root, #ffffff);
+    color: var(--text-primary, #37352f);
     min-height: 92vh;
     display: flex;
-    padding: 40px 56px;
-    gap: 56px;
+    align-items: flex-start;
+    padding: 12px 48px 48px;
+    gap: 48px;
     overflow-x: hidden;
-    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif);
 }
 
 body.light-mode .toc-viewport {
     background: #FFFFFF;
-    color: #202020;
+    color: #37352f;
 }
 
 .toc-sidebar {
-    width: 300px;
+    width: 280px;
     flex-shrink: 0;
-    position: sticky;
-    top: calc(var(--nav-height) + 24px);
+    position: relative;
+    top: 0;
+    margin: 0;
+    padding: 0;
     height: fit-content;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.toc-sidebar-header {
+    height: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 .toc-page-title {
-    font-size: 2.5rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0 0 24px;
-    color: var(--text-primary);
-    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+    color: var(--text-primary, #37352f);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif) !important;
 }
 body.light-mode .toc-page-title {
-    color: #191919;
+    color: #202020;
+}
+
+.toc-title-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    color: currentColor;
+    opacity: 0.85;
+}
+
+.toc-sidebar-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 .toc-sidebar-label {
-    font-size: 0.74rem;
+    font-size: 11px;
     font-weight: 700;
-    color: var(--text-muted);
-    letter-spacing: 1.2px;
+    color: var(--text-muted, #787774);
+    letter-spacing: 0.8px;
     text-transform: uppercase;
-    margin-bottom: 10px;
+    padding: 0 4px;
+    margin: 0;
 }
 
 /* Notion minimalist search bar */
@@ -4889,180 +4929,183 @@ body.light-mode .toc-page-title {
 }
 .toc-search-icon {
     position: absolute;
-    left: 12px;
-    color: var(--text-muted);
-    font-size: 0.95rem;
+    left: 10px;
+    width: 15px;
+    height: 15px;
+    color: #787774;
     pointer-events: none;
 }
 .toc-search-field {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 10px 14px 10px 36px;
-    font-size: 0.92rem;
-    color: var(--text-primary);
+    background: rgba(55, 53, 47, 0.04);
+    border: 1px solid var(--nt-border, #e5e5e5);
+    border-radius: 6px;
+    padding: 7px 12px 7px 32px;
+    font-size: 13.5px;
+    color: var(--text-primary, #37352f);
     width: 100%;
     outline: none;
     transition: all 0.2s ease;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    font-family: var(--nt-font, inherit);
 }
 .toc-search-field::placeholder {
-    color: var(--text-muted);
-    opacity: 0.7;
+    color: #9b9a97;
+    font-size: 13px;
 }
 .toc-search-field:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-}
-body.light-mode .toc-search-field {
-    background: #f7f6f3;
-    border-color: #e5e7eb;
-    color: #202020;
-}
-body.light-mode .toc-search-field:focus {
     background: #ffffff;
+    border-color: #2383e2;
+    box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.15);
+}
+body:not(.light-mode) .toc-search-field {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+body:not(.light-mode) .toc-search-field:focus {
+    background: rgba(255, 255, 255, 0.08);
 }
 
-/* Side navigation list */
+/* Notion side navigation list */
 .toc-grades-nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .toc-grade-tab {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 14px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-secondary);
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--nt-text, #37352f);
     background: transparent;
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background 0.15s ease;
     text-align: left;
     width: 100%;
+    font-family: var(--nt-font, inherit);
 }
 .toc-grade-tab:hover {
-    color: var(--text-primary);
-    background: var(--bg-surface);
-}
-body.light-mode .toc-grade-tab:hover {
-    background: #f1f1ef;
+    background: rgba(55, 53, 47, 0.05);
     color: #191919;
+}
+body:not(.light-mode) .toc-grade-tab:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
 }
 
 .toc-grade-tab.active {
-    color: var(--text-primary);
-    font-weight: 700;
-    background: var(--bg-surface);
-    box-shadow: inset 3px 0 0 #3b82f6, 0 1px 3px rgba(0, 0, 0, 0.04);
+    background: rgba(35, 131, 226, 0.1);
+    color: #2383e2;
+    font-weight: 600;
 }
-body.light-mode .toc-grade-tab.active {
-    background: #ebeaea;
-    color: #191919;
-    box-shadow: inset 3px 0 0 #2563eb, 0 1px 3px rgba(0, 0, 0, 0.04);
+body:not(.light-mode) .toc-grade-tab.active {
+    background: rgba(35, 131, 226, 0.2);
+    color: #60a5fa;
 }
 
 .toc-grade-count {
-    font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace;
-    font-size: 0.8rem;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--text-muted);
-    background: rgba(150, 150, 150, 0.12);
-    padding: 2px 7px;
-    border-radius: 5px;
+    color: #787774;
+    background: rgba(55, 53, 47, 0.06);
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace;
 }
-body.light-mode .toc-grade-count {
-    background: #e2e8f0;
-    color: #475569;
+.toc-grade-tab.active .toc-grade-count {
+    background: rgba(35, 131, 226, 0.18);
+    color: #2383e2;
+}
+body:not(.light-mode) .toc-grade-tab.active .toc-grade-count {
+    background: rgba(35, 131, 226, 0.3);
+    color: #93c5fd;
 }
 
 /* Notion minimal callout box */
 .toc-notion-callout {
-    margin-top: 40px;
-    padding: 16px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(55, 53, 47, 0.03);
+    border: 1px solid var(--nt-border, #eae9e5);
+    border-radius: 6px;
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: flex-start;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
 }
-body.light-mode .toc-notion-callout {
-    background: #f7f6f3;
-    border-color: #eae9e5;
+body:not(.light-mode) .toc-notion-callout {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
 }
 .toc-callout-icon {
-    font-size: 1.35rem;
+    font-size: 1.15rem;
     flex-shrink: 0;
     line-height: 1;
+    margin-top: 1px;
 }
 .toc-callout-text {
-    font-size: 0.84rem;
-    color: var(--text-secondary);
-    line-height: 1.55;
+    font-size: 13px;
+    color: var(--text-secondary, #64748b);
+    line-height: 1.5;
 }
 body.light-mode .toc-callout-text {
-    color: #444444;
+    color: #4b5563;
 }
 .toc-callout-text strong {
-    color: var(--text-primary);
-    font-weight: 700;
-}
-body.light-mode .toc-callout-text strong {
-    color: #191919;
+    color: var(--text-primary, #1f2937);
+    font-weight: 600;
 }
 
 /* Main pane layout */
 .toc-main-pane {
     flex: 1;
     min-width: 0;
-    padding-left: 12px;
+    padding: 0;
+    margin: 0;
 }
 
 .toc-main-header {
+    height: 44px;
+    min-height: 44px;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 16px;
-    margin-bottom: 28px;
+    border-bottom: 1px solid var(--nt-border, #e5e5e5);
+    padding: 0 0 12px 0;
+    margin: 0 0 24px 0;
+    box-sizing: border-box;
 }
 body.light-mode .toc-main-header {
     border-bottom-color: #e5e7eb;
 }
 
 .toc-main-title {
-    font-size: 2.2rem;
-    font-weight: 800;
+    font-size: 1.75rem;
+    font-weight: 700;
     margin: 0;
-    color: var(--text-primary);
-    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.02em;
+    padding: 0;
+    line-height: 1.2;
+    color: var(--text-primary, #191919);
+    font-family: var(--nt-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif) !important;
+    letter-spacing: -0.015em;
 }
 body.light-mode .toc-main-title {
     color: #191919;
 }
 
 .toc-badge-pill {
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-    padding: 4px 12px;
+    background: rgba(55, 53, 47, 0.06);
+    color: #787774;
+    border: 1px solid var(--nt-border, #e5e7eb);
+    padding: 3px 10px;
     border-radius: 99px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     font-weight: 600;
     font-family: Consolas, 'Liberation Mono', Menlo, Courier, monospace;
-}
-body.light-mode .toc-badge-pill {
-    background: #f1f5f9;
-    color: #334155;
-    border-color: #e2e8f0;
 }
 
 .toc-content-grid {
@@ -5222,3 +5265,48 @@ body.light-mode .toc-form-count {
         padding-left: 16px;
     }
 }
+
+/* Làm mờ các mức độ không được chọn trong modal chỉnh sửa code */
+.qedit-level-pills .qedit-level-pill:not(.active) {
+    opacity: 0.4;
+    filter: grayscale(80%);
+}
+
+/* Notion-style Question Bank Tree Toggle Clean */
+.qb-grades-stack .qb-accordion-group {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+}
+.qb-grades-stack .qb-accordion-group.is-open {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* =============================================
+   DEVICE AUTHORIZATION ANIMATIONS
+   ============================================= */
+@keyframes devicePendingBG {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes deviceRadar {
+    0%   { transform: scale(0.8); opacity: 0.8; }
+    80%  { transform: scale(1.6); opacity: 0; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes deviceBlink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+}
+
+@keyframes deviceAlertSlideIn {
+    0%   { transform: translateX(120%); opacity: 0; }
+    100% { transform: translateX(0);    opacity: 1; }
+}
+

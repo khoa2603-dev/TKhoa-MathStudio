@@ -34,7 +34,7 @@
 /* ════════════════════════════════════════════
    1. TOP APP BAR (NOTION HEADER)
    ════════════════════════════════════════════ */
-.lib-header-bar {
+.lib-header-bar, .lib-top-app-bar {
     background: #ffffff;
     color: var(--nt-text, #37352f);
     padding: 0 20px;
@@ -45,6 +45,11 @@
     flex-shrink: 0;
     border-bottom: 1px solid var(--nt-border, rgba(55, 53, 47, 0.09));
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.lib-header-bar::-webkit-scrollbar, .lib-top-app-bar::-webkit-scrollbar {
+    display: none;
 }
 
 .lib-header-brand {
@@ -567,49 +572,93 @@
     flex-direction: column;
 }
 
+/* ─── Library Header (Thích ứng: 1 hàng khi đóng sidebar, 2 hàng khi mở sidebar) ─── */
 .lib-content-header {
-    padding: 12px 24px 8px;
-    border-bottom: 1px solid var(--nt-border, rgba(55, 53, 47, 0.09));
+    padding: 12px 24px 10px;
+    border-bottom: 1px solid #f1f5f9;
     background: #ffffff;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: padding 0.2s ease, gap 0.2s ease;
+}
+
+.lib-breadcrumb-wrap {
+    display: flex;
+    align-items: center;
     flex-shrink: 0;
 }
 
 .lib-breadcrumb {
-    font-size: 0.88rem;
-    color: var(--nt-text-muted, #787774);
+    font-size: 0.95rem;
+    color: #1e293b;
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-    font-weight: 500;
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .lib-breadcrumb span {
-    color: var(--nt-text, #37352f);
-    font-weight: 600;
+    color: #1e293b;
+    font-weight: 700;
 }
 
 .lib-breadcrumb-sep {
-    color: var(--nt-text-light, #9b9a97);
-    font-size: 0.75rem;
+    color: #94a3b8;
+    font-size: 0.8rem;
 }
 
-/* Type Filter Tabs (Notion Segmented Views) */
+.lib-controls-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+}
+
+.lib-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* KHI ĐÓNG SIDEBAR (body.is-collapsed): GOM VỀ 1 HÀNG DUY NHẤT (ẢNH 1) */
+body.is-collapsed .lib-content-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 28px;
+    padding: 12px 24px;
+    min-height: 48px;
+}
+
+body.is-collapsed .lib-controls-wrap {
+    width: auto;
+    flex: 1;
+    justify-content: space-between;
+}
+
+/* Type Filter Tabs (Notion Segmented Views - Chuẩn Ảnh 1 & 2) */
 .lib-type-tabs {
     display: flex;
-    gap: 4px;
+    align-items: center;
+    gap: 12px;
     border-bottom: none;
 }
 
 .lib-type-tab {
     padding: 5px 12px;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     font-weight: 500;
-    color: var(--nt-text-muted, #787774);
+    color: #64748b;
     background: transparent;
     border: none;
-    border-radius: 5px;
+    border-radius: 4px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -620,61 +669,101 @@
     font-family: inherit;
 }
 
+.lib-type-tab .lib-tab-label {
+    font-weight: inherit;
+}
+
+.lib-type-tab .lib-tab-count {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 500;
+    margin-left: 2px;
+}
+
 .lib-type-tab:hover {
-    background: var(--nt-hover, rgba(55, 53, 47, 0.04));
-    color: var(--nt-text, #37352f);
+    color: #1e293b;
+}
+
+.lib-type-tab:hover .lib-tab-count {
+    color: #64748b;
 }
 
 .lib-type-tab.active {
-    background: rgba(55, 53, 47, 0.08);
-    color: var(--nt-text, #37352f);
+    background: #ebebeb;
+    color: #1e293b;
     font-weight: 700;
 }
 
-/* Filter pill button for 'Ẩn câu đã tải' (Phong cách Notion tối giản) */
+.lib-type-tab.active .lib-tab-count {
+    color: #475569;
+    font-weight: 600;
+}
+
+/* Filter pill button for 'Màu thẻ' & 'Ẩn câu đã tải' (Chuẩn Ảnh 1) */
 .lib-filter-pill-btn {
     background: #ffffff;
-    border: 1px solid var(--nt-border-strong, rgba(55, 53, 47, 0.16));
-    color: var(--nt-text, #37352f);
-    padding: 4px 12px;
-    border-radius: 5px;
-    font-size: 0.82rem;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     user-select: none;
     font-family: inherit;
 }
 
 .lib-filter-pill-btn:hover {
-    background: var(--nt-hover, rgba(55, 53, 47, 0.05));
-    border-color: rgba(55, 53, 47, 0.28);
-    color: #1e293b;
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
 }
 
 .lib-filter-pill-btn.active {
-    background: #2f2f2f;
-    border-color: #1a1a1a;
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    background: #232323 !important;
+    border-color: #1a1a1a !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+}
+
+.lib-filter-pill-btn.active:hover {
+    background: #000000 !important;
+    border-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+.lib-filter-pill-btn.active svg {
+    stroke: #ffffff !important;
+    color: #ffffff !important;
+}
+
+#lib-heading-color-preview {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    display: inline-block;
+    flex-shrink: 0;
+    background: #e0f2fe;
 }
 
 .lib-hide-icon, #lib-hide-icon-top {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     line-height: 1;
 }
 
 .lib-hide-icon svg, #lib-hide-icon-top svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     fill: currentColor;
     display: block;
 }
@@ -1515,3 +1604,60 @@ body.dark-mode #lib-tree-container::-webkit-scrollbar-thumb:hover,
 body.dark-mode .library-modal-body::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.35);
 }
+
+/* ─── Question Favorite System (Notion-style Star) ─── */
+.lib-card-fav-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 3px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+.lib-card-fav-btn:hover {
+    transform: scale(1.15);
+}
+.lib-card-fav-btn.favorited {
+    opacity: 1 !important;
+    color: #eab308 !important;
+}
+
+.lib-filter-pill-btn.fav-active,
+#lib-btn-filter-fav-top.fav-active {
+    background: #fef9c3 !important;
+    border-color: #fde047 !important;
+    color: #854d0e !important;
+    box-shadow: 0 1px 3px rgba(202, 138, 4, 0.2) !important;
+    font-weight: 700 !important;
+}
+.lib-filter-pill-btn.fav-active svg,
+#lib-btn-filter-fav-top.fav-active svg {
+    fill: #eab308 !important;
+    stroke: #ca8a04 !important;
+}
+
+body.dark-mode .lib-filter-pill-btn.fav-active,
+body.dark-mode #lib-btn-filter-fav-top.fav-active {
+    background: rgba(234, 179, 8, 0.22) !important;
+    border-color: rgba(234, 179, 8, 0.5) !important;
+    color: #fde047 !important;
+}
+
+.lib-modal-fav-btn {
+    transition: all 0.15s ease;
+}
+.lib-modal-fav-btn:hover {
+    transform: translateY(-1px);
+}
+
+.library-modal-footer button,
+.library-modal-footer span {
+    white-space: nowrap !important;
+}
+.library-modal-footer button {
+    flex-shrink: 0 !important;
+}
+

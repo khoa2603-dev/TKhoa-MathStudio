@@ -221,7 +221,7 @@ class QuestionBankManager {
     constructor() {
         this.STORAGE_KEY = "mathstudio_v2_question_bank_vault";
         this.TREE_STORAGE_KEY = "mathstudio_v2_topic_tree_vault";
-        this.selectedGrade = "TOÁN 12";
+        this.selectedGrade = "ALL";
         this.selectedChapter = "ALL";
         this.selectedLesson = "ALL";
         this.selectedForm = "ALL";
@@ -230,8 +230,8 @@ class QuestionBankManager {
         this.searchQuery = "";
         this.managerSelectedGrade = "TOÁN 12";
         this.solutionsVisible = false;
-        this.solutionsVisible = false;
-        this.undoStack = []; // Mặc định thu gọn lời giải để thẻ câu hỏi dễ nhìn
+        this.undoStack = [];
+        this.redoStack = [];
         this.questionsCache = [];
         this.questionsLoaded = false;
 
@@ -1186,6 +1186,7 @@ class QuestionBankManager {
             this.setupUIListeners();
             this.setupTreeManagerListeners();
             this.setupCodeEditorListeners();
+            this.updateUndoRedoButtons();
             setTimeout(() => {
                 this.syncAllExamsToBank(false);
             }, 400);
@@ -1351,34 +1352,40 @@ class QuestionBankManager {
         if (undoBtn) {
             undoBtn.style.display = 'inline-flex';
             if (this.undoStack && this.undoStack.length > 0) {
+                const nextAction = this.undoStack[this.undoStack.length - 1]?.action || 'Hành động gần nhất';
                 undoBtn.style.opacity = '1';
                 undoBtn.style.pointerEvents = 'auto';
                 undoBtn.style.color = '#ef4444';
                 undoBtn.style.background = '#fef2f2';
                 undoBtn.style.border = '1px solid #fca5a5';
+                undoBtn.title = `Hoàn tác: ${nextAction} (Ctrl + Z)`;
             } else {
                 undoBtn.style.opacity = '0.4';
                 undoBtn.style.pointerEvents = 'none';
                 undoBtn.style.color = '#64748b';
                 undoBtn.style.background = 'transparent';
                 undoBtn.style.border = '1px solid transparent';
+                undoBtn.title = 'Không có hành động để hoàn tác (Ctrl + Z)';
             }
         }
         
         if (redoBtn) {
             redoBtn.style.display = 'inline-flex';
             if (this.redoStack && this.redoStack.length > 0) {
+                const nextAction = this.redoStack[this.redoStack.length - 1]?.action || 'Hành động gần nhất';
                 redoBtn.style.opacity = '1';
                 redoBtn.style.pointerEvents = 'auto';
                 redoBtn.style.color = '#10b981';
                 redoBtn.style.background = '#ecfdf5';
                 redoBtn.style.border = '1px solid #6ee7b7';
+                redoBtn.title = `Làm lại: ${nextAction} (Ctrl + Y)`;
             } else {
                 redoBtn.style.opacity = '0.4';
                 redoBtn.style.pointerEvents = 'none';
                 redoBtn.style.color = '#64748b';
                 redoBtn.style.background = 'transparent';
                 redoBtn.style.border = '1px solid transparent';
+                redoBtn.title = 'Không có hành động để làm lại (Ctrl + Y)';
             }
         }
     }
@@ -1389,7 +1396,7 @@ class QuestionBankManager {
             action: actionName,
             data: JSON.parse(JSON.stringify(this.getAllQuestions()))
         });
-        if (this.undoStack.length > 20) this.undoStack.shift();
+        if (this.undoStack.length > 15) this.undoStack.shift();
         
         this.redoStack = [];
         this.updateUndoRedoButtons();
@@ -1398,6 +1405,7 @@ class QuestionBankManager {
     undo() {
         if (!this.undoStack || this.undoStack.length === 0) {
             if (window.app) window.app.showToast("❌ Không có hành động nào để hoàn tác", "⚠️");
+            this.updateUndoRedoButtons();
             return;
         }
         
@@ -1419,6 +1427,7 @@ class QuestionBankManager {
 
     redo() {
         if (!this.redoStack || this.redoStack.length === 0) {
+            this.updateUndoRedoButtons();
             return;
         }
         
@@ -3248,6 +3257,19 @@ class QuestionBankManager {
         if (window.app) window.app.showToast(`✨ Đã thêm dạng bài: "${trimmed}"!`, "🌸");
     }
 
+    selectGrade(grade) {
+        if (this.selectedGrade !== grade) {
+            this.selectedGrade = grade;
+            this.selectedChapter = "ALL";
+            this.selectedLesson = "ALL";
+            this.selectedForm = "ALL";
+        } else {
+            this.selectedGrade = "ALL";
+        }
+        this.renderSidebarTree();
+        this.renderQuestionsGrid();
+    }
+
     renderSidebarTree() {
         const treeContainer = document.getElementById('qb-sidebar-tree');
         if (!treeContainer) return;
@@ -3318,6 +3340,33 @@ class QuestionBankManager {
             </div>
         `;
 
+        // Khối 'Tất cả câu hỏi' nằm ngay dưới 'Các câu hỏi cần duyệt' và trên 'TOÁN 9'
+        const allApprovedQuestions = allQ.filter(q => q.status !== 'pending');
+        const isSelectedAll = (this.selectedGrade === 'ALL' || !this.selectedGrade);
+        const allPref = gradePrefs['ALL'] || { color: 'default', icon: '📚' };
+        const allBgColor = notionBgColors[allPref.color] || notionBgColors['default'];
+        const allTextColor = allPref.color === 'default' ? (isSelectedAll ? '#2383e2' : 'var(--nt-text, inherit)') : (notionTextColors[allPref.color] || 'var(--nt-text, inherit)');
+
+        html += `
+            <div class="qb-accordion-group ${isSelectedAll ? 'is-open' : ''}" data-grade="ALL" style="margin-bottom: 8px; border: none; background: transparent; box-shadow: none; overflow: visible; border-radius: 0;">
+                <div class="qb-grade-bar" style="border-radius: 12px; border: 1px solid ${isSelectedAll ? 'rgba(35,131,226,0.3)' : (allPref.color === 'default' ? 'var(--nt-border, #e5e5e5)' : 'transparent')}; padding: 8px 12px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; color: ${allTextColor}; background: ${allBgColor}; box-shadow: ${allPref.color === 'default' ? '0 1px 2px rgba(0,0,0,0.02)' : 'none'};" onmouseover="this.style.opacity='0.9';" onmouseout="this.style.opacity='1';">
+                    <svg class="qb-grade-toggle-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; margin-right: 6px; fill: none; transition: transform 0.2s; transform: ${isSelectedAll ? 'rotate(90deg)' : 'rotate(0deg)'}; color: currentColor; opacity: 0.5;"><polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    
+                    <span class="qb-grade-icon qb-icon-trigger" style="font-size: 16px; margin-right: 8px; display:inline-flex; align-items:center;" title="Icon (Click để đổi)" onclick="event.stopPropagation(); window.qbPromptIcon(event, 'ALL')">${window.renderQbIcon ? window.renderQbIcon(allPref.icon, '16px') : allPref.icon}</span>
+                    
+                    <span class="qb-grade-label" style="font-weight: ${isSelectedAll ? '700' : '600'}; font-size: 15px; flex: 1; letter-spacing: 0.2px;">Tất cả câu hỏi</span>
+                    
+                    <div class="qb-grade-right" style="display: flex; align-items: center; gap: 6px;">
+                        <span class="qb-grade-count" style="font-size: 12px; font-weight: 600; color: ${allPref.color === 'default' ? (isSelectedAll ? '#2383e2' : '#787774') : 'inherit'}; opacity: 0.7; background: rgba(0,0,0,0.06); padding: 2px 8px; border-radius: 12px; min-width: 24px; text-align: center; display: inline-flex; align-items: center; justify-content: center;">${allApprovedQuestions.length}</span>
+                        
+                        <span class="qb-grade-color-btn" title="Đổi màu nền" style="padding: 2px 4px; border-radius: 4px; opacity: 0.5; font-size: 14px; width: 20px; text-align: center; display: inline-flex; align-items: center; justify-content: center;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'" onclick="event.stopPropagation(); window.qbOpenColorPicker(event, 'ALL')">🎨</span>
+                        
+                        <span class="qb-grade-dots" title="Quản lý và chỉnh sửa chuyên đề" style="padding: 2px 4px; border-radius: 4px; font-weight: 700; font-size: 16px; opacity: 0.5; margin-top: -6px; width: 16px; text-align: center; display: inline-flex; align-items: center; justify-content: center;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'">...</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
         Object.keys(this.topicTree).forEach(grade => {
             const isSelectedGrade = (grade === this.selectedGrade);
             // Chỉ đếm những câu đã duyệt (không phải pending) để thống nhất số liệu với tab 'Tất cả' ở trên
@@ -3329,8 +3378,8 @@ class QuestionBankManager {
             const textColor = pref.color === 'default' ? (isSelectedGrade ? '#2383e2' : 'var(--nt-text, inherit)') : (notionTextColors[pref.color] || 'var(--nt-text, inherit)');
 
             html += `
-                <div class="qb-accordion-group ${isSelectedGrade ? 'is-open' : ''}" data-grade="${grade}">
-                    <div class="qb-grade-bar" style="border-radius: 4px; border: 1px solid ${isSelectedGrade ? 'rgba(35,131,226,0.3)' : (pref.color === 'default' ? 'var(--nt-border, #e5e5e5)' : 'transparent')}; padding: 8px 12px; margin-bottom: 8px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; color: ${textColor}; background: ${bgColor}; box-shadow: ${pref.color === 'default' ? '0 1px 2px rgba(0,0,0,0.02)' : 'none'};" onmouseover="this.style.opacity='0.9';" onmouseout="this.style.opacity='1';">
+                <div class="qb-accordion-group ${isSelectedGrade ? 'is-open' : ''}" data-grade="${grade}" style="border: none; background: transparent; box-shadow: none; overflow: visible; border-radius: 0;">
+                    <div class="qb-grade-bar" style="border-radius: 12px; border: 1px solid ${isSelectedGrade ? 'rgba(35,131,226,0.3)' : (pref.color === 'default' ? 'var(--nt-border, #e5e5e5)' : 'transparent')}; padding: 8px 12px; margin-bottom: 8px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; color: ${textColor}; background: ${bgColor}; box-shadow: ${pref.color === 'default' ? '0 1px 2px rgba(0,0,0,0.02)' : 'none'};" onmouseover="this.style.opacity='0.9';" onmouseout="this.style.opacity='1';">
                         <svg class="qb-grade-toggle-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; margin-right: 6px; fill: none; transition: transform 0.2s; transform: ${isSelectedGrade ? 'rotate(90deg)' : 'rotate(0deg)'}; color: currentColor; opacity: 0.5;"><polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         
                         <span class="qb-grade-icon qb-icon-trigger" style="font-size: 16px; margin-right: 8px; display:inline-flex; align-items:center;" title="Icon (Click để đổi)" onclick="event.stopPropagation(); window.qbPromptIcon(event, '${grade}')">${window.renderQbIcon ? window.renderQbIcon(pref.icon, '16px') : pref.icon}</span>
@@ -3338,11 +3387,11 @@ class QuestionBankManager {
                         <span class="qb-grade-label" style="font-weight: 500; font-size: 15px; flex: 1; letter-spacing: 0.2px;">${grade}</span>
                         
                         <div class="qb-grade-right" style="display: flex; align-items: center; gap: 6px;">
-                            <span class="qb-grade-count" style="font-size: 12px; font-weight: 600; color: ${pref.color === 'default' ? (isSelectedGrade ? '#2383e2' : '#787774') : 'inherit'}; opacity: 0.7; background: rgba(0,0,0,0.06); padding: 2px 8px; border-radius: 12px;">${gradeCount}</span>
+                            <span class="qb-grade-count" style="font-size: 12px; font-weight: 600; color: ${pref.color === 'default' ? (isSelectedGrade ? '#2383e2' : '#787774') : 'inherit'}; opacity: 0.7; background: rgba(0,0,0,0.06); padding: 2px 8px; border-radius: 12px; min-width: 24px; text-align: center; display: inline-flex; align-items: center; justify-content: center;">${gradeCount}</span>
                             
-                            <span class="qb-grade-color-btn" title="Đổi màu nền" style="padding: 2px 4px; border-radius: 4px; opacity: 0.5; font-size: 14px;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'" onclick="event.stopPropagation(); window.qbOpenColorPicker(event, '${grade}')">🎨</span>
+                            <span class="qb-grade-color-btn" title="Đổi màu nền" style="padding: 2px 4px; border-radius: 4px; opacity: 0.5; font-size: 14px; width: 20px; text-align: center; display: inline-flex; align-items: center; justify-content: center;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'" onclick="event.stopPropagation(); window.qbOpenColorPicker(event, '${grade}')">🎨</span>
                             
-                            <span class="qb-grade-dots" title="Quản lý và chỉnh sửa chuyên đề" style="padding: 2px 4px; border-radius: 4px; font-weight: 700; font-size: 16px; opacity: 0.5; margin-top: -6px;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'">...</span>
+                            <span class="qb-grade-dots" title="Quản lý và chỉnh sửa chuyên đề" style="padding: 2px 4px; border-radius: 4px; font-weight: 700; font-size: 16px; opacity: 0.5; margin-top: -6px; width: 16px; text-align: center; display: inline-flex; align-items: center; justify-content: center;" onmouseover="this.style.background='rgba(0,0,0,0.1)'; this.style.opacity='1'" onmouseout="this.style.background='transparent'; this.style.opacity='0.5'">...</span>
                         </div>
                     </div>
             `;
@@ -3433,7 +3482,7 @@ class QuestionBankManager {
                     e.stopPropagation();
                     const gradeGroup = bar.closest('.qb-accordion-group');
                     const g = gradeGroup.getAttribute('data-grade');
-                    this.openTreeManagerModal(g);
+                    this.openTreeManagerModal(g && g !== 'ALL' ? g : 'TOÁN 12');
                     return;
                 }
                 const gradeGroup = bar.closest('.qb-accordion-group');
@@ -3603,12 +3652,22 @@ class QuestionBankManager {
             const query = (this.tocSearchQuery || "").trim().toLowerCase();
 
             // 1. Render Grades Side List
+            const gradeIcons = {
+                'TOÁN 9': '📘',
+                'TOÁN 10': '📙',
+                'TOÁN 11': '📗',
+                'TOÁN 12': '📕'
+            };
             gradesListEl.innerHTML = grades.map(g => {
                 const gradeQCount = allQ.filter(q => this._isSameGrade(q.grade, g)).length;
                 const isSel = (g === this.tocSelectedGrade);
+                const icon = gradeIcons[g] || '📄';
                 return `
                     <button class="toc-grade-tab ${isSel ? 'active' : ''}" onclick="window.questionBank.selectTocGrade('${g}')">
-                        <span>${g}</span>
+                        <span class="toc-grade-tab-left" style="display: flex; align-items: center; gap: 8px;">
+                            <span class="toc-grade-tab-icon" style="font-size: 15px;">${icon}</span>
+                            <span class="toc-grade-tab-name">${g}</span>
+                        </span>
                         <span class="toc-grade-count">${gradeQCount.toLocaleString('vi-VN')}</span>
                     </button>
                 `;
@@ -6064,6 +6123,7 @@ class QuestionBankManager {
 
         const examObj = {
             id: `exam_matrix_${Date.now()}`,
+            icon: "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e",
             title: examTitle,
             grade: gradeClean,
             subject: "Toán",
@@ -6193,6 +6253,7 @@ window.qbOpenGlobalIconPicker = function(event, onSelect) {
         popover.style.fontFamily = 'var(--nt-font, inherit)';
 
         const defaultIcons = [
+            "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e",
             "https://www.notion.so/icons/document_gray.svg",
             "https://www.notion.so/icons/book_gray.svg",
             "https://www.notion.so/icons/edit_gray.svg",
@@ -6668,3 +6729,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.qbUpdateLevelIcons) window.qbUpdateLevelIcons();
 });
 
+// Function for selecting question level in code editor
+window._qeditSetLevel = function(btn) {
+    const container = btn.closest('.qedit-level-pills');
+    if (!container) return;
+    const pills = container.querySelectorAll('.qedit-level-pill');
+    pills.forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    
+    const select = document.getElementById('qedit-level-input');
+    if (select) {
+        select.value = btn.getAttribute('data-level');
+        select.dispatchEvent(new Event('change'));
+    }
+};

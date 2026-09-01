@@ -409,6 +409,7 @@ class LaTeXParser {
     getEmptyExamStructure() {
         return {
             id: `exam_${Date.now()}_${Math.floor(Math.random()*1000)}`,
+            icon: "data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='black' d='M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19q0-.15.024-.273c.112-.576.584-.717.988-.727H21V4a2 2 0 0 0-2-2m0 9-2-1-2 1V4h4z'/%3e%3c/svg%3e",
             title: "Đề Thi Khảo Sát Chất Lượng Toán Học Chuẩn BGD 2026",
             createdAt: new Date().toLocaleDateString('vi-VN'),
             timeLimitMinutes: 90,

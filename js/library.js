@@ -18,6 +18,7 @@ class LibraryManager {
         this.pageSize = 8;
         this.searchQuery = '';
         this.hideDownloaded = localStorage.getItem('lib-hide-downloaded') === 'true';
+        this.onlyFavorites = false;
         this.expandedSubcats = new Set();
     }
 
@@ -92,8 +93,140 @@ class LibraryManager {
         }
     }
 
+    /* ─── Question Favorite System (Per-User Account) ── */
+
+    getFavoritesMap() {
+        try {
+            const uid = this.getStorageUserKey();
+            const key = uid === 'anonymous' ? 'lib-favorite-questions' : ('lib-favorite-questions_' + uid);
+            const raw = localStorage.getItem(key);
+            if (raw) return JSON.parse(raw);
+            return {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    getFavoritesCount() {
+        const map = this.getFavoritesMap();
+        return Object.keys(map).length;
+    }
+
+    isFavorite(qId) {
+        if (!qId) return false;
+        const map = this.getFavoritesMap();
+        return !!map[qId];
+    }
+
+    toggleFavorite(qId, btnEl) {
+        if (!qId) return;
+        try {
+            const uid = this.getStorageUserKey();
+            const key = uid === 'anonymous' ? 'lib-favorite-questions' : ('lib-favorite-questions_' + uid);
+            const map = this.getFavoritesMap();
+            const nowFav = !map[qId];
+            if (nowFav) {
+                map[qId] = { favoritedAt: new Date().toISOString() };
+            } else {
+                delete map[qId];
+            }
+            localStorage.setItem(key, JSON.stringify(map));
+
+            // Sync to Firestore if logged in
+            if (uid !== 'anonymous' && typeof db !== 'undefined') {
+                try {
+                    db.collection('users').doc(uid).set({
+                        favoriteQuestions: map
+                    }, { merge: true }).catch(err => console.warn("Firestore fav sync error:", err));
+                } catch(err) {}
+            }
+
+            this.updateFavoritesCountUI();
+            this.updateFavoritesFilterUI();
+
+            // If modal is open for this question, update modal favorite button
+            const modalFavBtn = document.querySelector('.lib-modal-fav-btn');
+            if (modalFavBtn) {
+                this.updateModalFavBtn(modalFavBtn, nowFav);
+            }
+
+            this.renderQuestions();
+            this.renderTypeTabs();
+
+            if (window.app && typeof window.app.showToast === 'function') {
+                window.app.showToast(nowFav ? '⭐ Đã thêm câu hỏi vào mục Yêu thích!' : 'Đã bỏ yêu thích câu hỏi.', '⭐');
+            }
+        } catch (e) {
+            console.error("Error toggling favorite:", e);
+        }
+    }
+
+    toggleFavoriteFromModal(qId, btnEl) {
+        this.toggleFavorite(qId, btnEl);
+    }
+
+    updateModalFavBtn(btnEl, isFav) {
+        if (!btnEl) return;
+        btnEl.style.background = isFav ? 'rgba(234, 179, 8, 0.12)' : 'transparent';
+        btnEl.style.border = isFav ? '1px solid rgba(234, 179, 8, 0.4)' : '1px solid transparent';
+        btnEl.style.color = isFav ? '#d97706' : '#787774';
+        const svg = btnEl.querySelector('svg');
+        if (svg) {
+            svg.setAttribute('fill', isFav ? '#eab308' : 'none');
+            svg.setAttribute('stroke', isFav ? '#eab308' : 'currentColor');
+        }
+        const text = btnEl.querySelector('span');
+        if (text) {
+            text.textContent = isFav ? 'Đã thích' : 'Yêu thích';
+        }
+    }
+
+    toggleFilterFavorites() {
+        this.onlyFavorites = !this.onlyFavorites;
+        this.currentPage = 1;
+        this.updateFavoritesFilterUI();
+        this.renderAll();
+        if (window.app && typeof window.app.showToast === 'function') {
+            window.app.showToast(this.onlyFavorites ? 'Đang lọc: Chỉ hiện câu hỏi Yêu thích (⭐)' : 'Đang hiển thị tất cả câu hỏi', '⭐');
+        }
+    }
+
+    updateFavoritesFilterUI() {
+        const btnFilter = document.getElementById('lib-btn-filter-fav');
+        const btnTop = document.getElementById('lib-btn-filter-fav-top');
+        const isAct = !!this.onlyFavorites;
+
+        if (btnFilter) {
+            btnFilter.classList.toggle('fav-active', isAct);
+            const svg = btnFilter.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isAct ? '#eab308' : 'none');
+        }
+        if (btnTop) {
+            btnTop.classList.toggle('fav-active', isAct);
+            const svg = btnTop.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isAct ? '#eab308' : 'none');
+        }
+    }
+
+    updateFavoritesCountUI() {
+        const count = this.getFavoritesCount();
+        const cntTop = document.getElementById('lib-fav-count-top');
+        const cntPill = document.querySelector('#lib-btn-filter-fav .lib-fav-count');
+
+        if (cntTop) {
+            cntTop.textContent = count;
+            cntTop.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+        if (cntPill) {
+            cntPill.textContent = count;
+            cntPill.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+    }
+
     onAuthChanged(user) {
         if (!user || !user.uid) {
+            this.updateFavoritesCountUI();
+            this.updateFavoritesFilterUI();
             this.renderQuestions();
             this.renderTypeTabs();
             return;
@@ -125,22 +258,29 @@ class LibraryManager {
                         // Người dùng đã có lịch sử tải thực tế trong tài khoản
                         localStorage.setItem('nt-downloaded-questions_' + user.uid, JSON.stringify(data.downloadHistory));
                     } else {
-                        // Tài khoản chưa từng tải câu hỏi nào: làm sạch lịch sử riêng của user này
                         if (!isBoss) {
                             localStorage.setItem('nt-downloaded-questions_' + user.uid, '{}');
                         }
+                    }
+
+                    if (data && data.favoriteQuestions && typeof data.favoriteQuestions === 'object') {
+                        localStorage.setItem('lib-favorite-questions_' + user.uid, JSON.stringify(data.favoriteQuestions));
                     }
                 } else {
                     if (!isBoss) {
                         localStorage.setItem('nt-downloaded-questions_' + user.uid, '{}');
                     }
                 }
+                this.updateFavoritesCountUI();
+                this.updateFavoritesFilterUI();
                 this.renderQuestions();
                 this.renderTypeTabs();
                 if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
                     window.questionBank.renderQuestions();
                 }
             }).catch(() => {
+                this.updateFavoritesCountUI();
+                this.updateFavoritesFilterUI();
                 this.renderQuestions();
                 this.renderTypeTabs();
                 if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
@@ -150,6 +290,8 @@ class LibraryManager {
             return;
         }
 
+        this.updateFavoritesCountUI();
+        this.updateFavoritesFilterUI();
         this.renderQuestions();
         this.renderTypeTabs();
         if (window.questionBank && typeof window.questionBank.renderQuestions === 'function') {
@@ -170,11 +312,11 @@ class LibraryManager {
 
     getHideDownloadedSvg(isActive) {
         if (isActive) {
-            // Notion Solid Filled Search Icon (Lúc Mở)
-            return `<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor; display:inline-block; vertical-align:middle;"><path d="M10 2c-4.411 0-8 3.589-8 8s3.589 8 8 8a7.95 7.95 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.95 7.95 0 0 0 18 10c0-4.411-3.589-8-8-8"/></svg>`;
+            // Outline Search Icon khi bật (màu trắng theo chữ)
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:13px; height:13px; display:inline-block; vertical-align:middle;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
         }
-        // Notion Outline Search Icon (Lúc Tắt)
-        return `<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor; display:inline-block; vertical-align:middle;"><path d="M10 18a7.95 7.95 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.95 7.95 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8m0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6"/></svg>`;
+        // Outline Search Icon khi tắt
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px; height:13px; display:inline-block; vertical-align:middle;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
     }
 
     toggleHideDownloaded() {
@@ -190,9 +332,6 @@ class LibraryManager {
 
     updateHideDownloadedUI() {
         const btnFilter = document.getElementById('lib-btn-hide-downloaded');
-        const btnTop = document.getElementById('lib-btn-hide-downloaded-top');
-        const labelTop = document.getElementById('lib-hide-label-top');
-        const iconTop = document.getElementById('lib-hide-icon-top');
         const svgContent = this.getHideDownloadedSvg(this.hideDownloaded);
         
         if (btnFilter) {
@@ -201,22 +340,6 @@ class LibraryManager {
             if (labelEl) labelEl.textContent = this.hideDownloaded ? 'Đang ẩn câu đã tải' : 'Ẩn câu đã tải';
             const iconEl = btnFilter.querySelector('.lib-hide-icon');
             if (iconEl) iconEl.innerHTML = svgContent;
-        }
-        
-        if (btnTop) {
-            if (this.hideDownloaded) {
-                btnTop.style.background = 'var(--nhu-vang)';
-                btnTop.style.color = 'var(--vai-do-tham)';
-                btnTop.style.borderColor = 'var(--nhu-vang)';
-                btnTop.style.fontWeight = '700';
-            } else {
-                btnTop.style.background = '';
-                btnTop.style.color = '';
-                btnTop.style.borderColor = '';
-                btnTop.style.fontWeight = '';
-            }
-            if (labelTop) labelTop.textContent = this.hideDownloaded ? 'Đang ẩn câu đã tải' : 'Ẩn câu đã tải';
-            if (iconTop) iconTop.innerHTML = svgContent;
         }
     }
 
@@ -305,16 +428,16 @@ class LibraryManager {
     openHeadingColorPicker(event) {
         event.stopPropagation();
         let picker = document.getElementById('lib-heading-color-picker');
+        const isDark = document.body && document.body.classList.contains('dark-mode');
+
         if (!picker) {
             picker = document.createElement('div');
             picker.id = 'lib-heading-color-picker';
             picker.className = 'nt-dropdown-menu';
             picker.style.position = 'fixed';
             picker.style.zIndex = '100000';
-            picker.style.background = '#ffffff';
-            picker.style.border = '1px solid rgba(55,53,47,0.16)';
             picker.style.borderRadius = '8px';
-            picker.style.boxShadow = '0 8px 30px rgba(0,0,0,0.15)';
+            picker.style.boxShadow = '0 8px 30px rgba(0,0,0,0.2)';
             picker.style.padding = '8px';
             picker.style.width = '240px';
             picker.style.maxHeight = '360px';
@@ -335,6 +458,8 @@ class LibraryManager {
             return;
         }
 
+        picker.style.background = isDark ? '#18181b' : '#ffffff';
+        picker.style.border = isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(55,53,47,0.16)';
         picker.style.display = 'block';
 
         const btn = event.currentTarget || event.target.closest('#lib-btn-heading-color') || event.target;
@@ -345,8 +470,14 @@ class LibraryManager {
         const currentTheme = this.getHeadingTheme();
         const colors = this.getHeadingThemeList();
 
+        const titleCol = isDark ? '#a1a1aa' : '#787774';
+        const borderCol = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(55,53,47,0.08)';
+        const textCol = isDark ? '#f4f4f5' : '#37352f';
+        const hoverBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(55,53,47,0.06)';
+        const activeBg = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(55,53,47,0.08)';
+
         let html = `
-            <div style="font-size: 11px; font-weight: 700; color: #787774; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 6px 8px; border-bottom: 1px solid rgba(55,53,47,0.08); margin-bottom: 6px;">
+            <div style="font-size: 11px; font-weight: 700; color: ${titleCol}; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 6px 8px; border-bottom: 1px solid ${borderCol}; margin-bottom: 6px;">
                 MÀU TIÊU ĐỀ CÂU HỎI
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -356,11 +487,11 @@ class LibraryManager {
             const isSelected = (currentTheme.id === c.id);
             html += `
                 <div onclick="window.libraryManager.setHeadingColor('${c.id}')" 
-                     style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 5px; cursor: pointer; transition: background 0.12s; background: ${isSelected ? 'rgba(55,53,47,0.08)' : 'transparent'}; user-select: none;"
-                     onmouseover="this.style.background='rgba(55,53,47,0.06)'"
-                     onmouseout="this.style.background='${isSelected ? 'rgba(55,53,47,0.08)' : 'transparent'}'">
+                     style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 5px; cursor: pointer; transition: background 0.12s; background: ${isSelected ? activeBg : 'transparent'}; user-select: none;"
+                     onmouseover="this.style.background='${hoverBg}'"
+                     onmouseout="this.style.background='${isSelected ? activeBg : 'transparent'}'">
                     <div style="width: 18px; height: 18px; border-radius: 4px; background: ${c.hex}; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.06);"></div>
-                    <span style="font-size: 13px; font-weight: ${isSelected ? '700' : '500'}; color: #37352f; flex: 1;">${c.label}</span>
+                    <span style="font-size: 13px; font-weight: ${isSelected ? '700' : '500'}; color: ${textCol}; flex: 1;">${c.label}</span>
                     ${isSelected ? '<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:none; stroke:#2383e2; stroke-width:2.5;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
                 </div>
             `;
@@ -377,6 +508,8 @@ class LibraryManager {
         this.syncTheme();
         this.updateHideDownloadedUI();
         this.updateHeadingColorPreview();
+        this.updateFavoritesFilterUI();
+        this.updateFavoritesCountUI();
     }
 
     syncTheme() {
@@ -1252,13 +1385,16 @@ class LibraryManager {
             { type: 'ESSAY', label: 'Tự luận' },
         ];
 
-        container.innerHTML = tabs.map(t => `
+        container.innerHTML = tabs.map(t => {
+            const cnt = counts[t.type];
+            return `
             <button class="lib-type-tab ${this.currentType === t.type ? 'active' : ''}"
                     data-type="${t.type}"
                     onclick="window.libraryManager.setTypeFilter('${t.type}')">
-                ${t.label}${counts[t.type] ? ` <span style="font-size:0.75rem; opacity:0.7;">${counts[t.type]}</span>` : ''}
+                <span class="lib-tab-label">${t.label}</span>${cnt !== undefined && cnt > 0 ? `<span class="lib-tab-count">${cnt}</span>` : ''}
             </button>
-        `).join('');
+            `;
+        }).join('');
     }
 
     getFilteredQuestionsIgnoreType() {
@@ -1316,6 +1452,10 @@ class LibraryManager {
             const dlMap = this.getDownloadedMap();
             filtered = filtered.filter(q => !dlMap[q.id] || !dlMap[q.id].count || dlMap[q.id].count <= 0);
         }
+        if (this.onlyFavorites) {
+            const favMap = this.getFavoritesMap();
+            filtered = filtered.filter(q => !!favMap[q.id]);
+        }
         return filtered;
     }
 
@@ -1342,7 +1482,7 @@ class LibraryManager {
                 <div class="lib-empty-state">
                     <div class="lib-empty-icon">📚</div>
                     <div>Chưa có câu hỏi nào trong mục này.</div>
-                    <div style="margin-top: 6px; font-size: 0.82rem; opacity: 0.6;">${this.hideDownloaded ? 'Tất cả câu hỏi trong mục này đã được tải trước đó.' : 'Hãy thêm câu hỏi vào ngân hàng trước.'}</div>
+                    <div style="margin-top: 6px; font-size: 0.82rem; opacity: 0.6;">${this.onlyFavorites ? 'Bạn chưa đánh dấu câu hỏi nào là Yêu thích.' : (this.hideDownloaded ? 'Tất cả câu hỏi trong mục này đã được tải trước đó.' : 'Hãy thêm câu hỏi vào ngân hàng trước.')}</div>
                 </div>`;
             return;
         }
@@ -1353,6 +1493,7 @@ class LibraryManager {
             const isSelected = this.selectedQuestions.has(q.id);
             const dlInfo = dlMap[q.id];
             const isDownloaded = !!(dlInfo && dlInfo.count > 0);
+            const isFav = this.isFavorite(q.id);
 
             let dlTooltipHtml = '';
             if (isDownloaded) {
@@ -1443,21 +1584,26 @@ class LibraryManager {
             html += `
             <div class="the-cau" data-chon="${isSelected ? '1' : '0'}" data-id="${q.id}"
                  onclick="window.libraryManager.toggleSelect('${q.id}', this)">
-                <div class="lib-card-header" style="background: ${headBg}; color: ${headTextCol}; border-bottom: 1px solid ${headBorderCol};">
-                    <span class="lib-card-header-title" style="color: ${headTextCol};">
-                        <span style="background: ${tagBg}; color: ${tagText}; padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-right: 4px; font-size: 0.76rem;">Câu ${globalIdx}/${total}</span>
-                        <span style="opacity:0.3; margin: 0 3px;">|</span>
-                        <span style="opacity: 0.9; margin-left: 2px;">${shortTitle}</span>
+                <div class="lib-card-header" style="background: ${headBg}; color: ${headTextCol}; border-bottom: 1px solid ${headBorderCol}; display:flex; align-items:center; justify-content:space-between;">
+                    <span class="lib-card-header-title" style="color: ${headTextCol}; display:flex; align-items:center; min-width:0; flex:1; overflow:hidden;">
+                        <span style="background: ${tagBg}; color: ${tagText}; padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-right: 4px; font-size: 0.76rem; flex-shrink:0;">Câu ${globalIdx}/${total}</span>
+                        <span style="opacity:0.3; margin: 0 3px; flex-shrink:0;">|</span>
+                        <span style="opacity: 0.9; margin-left: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${shortTitle}</span>
                         ${levelHtml}
                     </span>
-                    <div class="lib-card-checkbox-wrap ${isDownloaded ? 'has-downloaded' : ''}">
-                        <div class="lib-card-checkbox" style="border-color: ${isSelected ? '#2383e2' : checkBorder}; ${isSelected ? 'background: #2383e2;' : ''}" onclick="event.stopPropagation(); window.libraryManager.toggleSelect('${q.id}', this.closest('.the-cau'))" title="${isDownloaded ? `Đã tải ${dlInfo.count} lần` : 'Chọn câu hỏi này'}">
-                            ${isDownloaded ? `<span class="lib-downloaded-dot" style="border-color: ${headBg};"></span>` : ''}
-                            <svg class="lib-card-checkbox-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M2 6l3 3 5-5" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" style="fill:none; stroke: #ffffff !important;"/>
-                            </svg>
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                        <button class="lib-card-fav-btn ${isFav ? 'favorited' : ''}" style="background:transparent; border:none; cursor:pointer; padding:3px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; color:${isFav ? '#eab308' : headTextCol}; opacity:${isFav ? '1' : '0.45'}; transition:all 0.15s;" onmouseover="this.style.opacity='1'; this.style.color='#eab308';" onmouseout="${isFav ? "this.style.opacity='1'; this.style.color='#eab308';" : `this.style.opacity='0.45'; this.style.color='${headTextCol}';`}" onclick="event.stopPropagation(); window.libraryManager.toggleFavorite('${q.id}', this)" title="${isFav ? 'Bỏ yêu thích' : 'Yêu thích câu hỏi này'}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="${isFav ? '#eab308' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </button>
+                        <div class="lib-card-checkbox-wrap ${isDownloaded ? 'has-downloaded' : ''}">
+                            <div class="lib-card-checkbox" style="border-color: ${isSelected ? '#2383e2' : checkBorder}; ${isSelected ? 'background: #2383e2;' : ''}" onclick="event.stopPropagation(); window.libraryManager.toggleSelect('${q.id}', this.closest('.the-cau'))" title="${isDownloaded ? `Đã tải ${dlInfo.count} lần` : 'Chọn câu hỏi này'}">
+                                ${isDownloaded ? `<span class="lib-downloaded-dot" style="border-color: ${headBg};"></span>` : ''}
+                                <svg class="lib-card-checkbox-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M2 6l3 3 5-5" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" style="fill:none; stroke: #ffffff !important;"/>
+                                </svg>
+                            </div>
+                            ${dlTooltipHtml}
                         </div>
-                        ${dlTooltipHtml}
                     </div>
                 </div>
                 <div class="lib-card-body" onclick="event.stopPropagation(); window.libraryManager.openDetail('${q.id}')">
@@ -1521,6 +1667,8 @@ class LibraryManager {
         this.renderQuestions();
         this.renderPagination();
         this.updateSelectedCount();
+        this.updateFavoritesFilterUI();
+        this.updateFavoritesCountUI();
     }
 
     /* ─── Selection ───────────────────────────────────── */
@@ -1739,35 +1887,41 @@ class LibraryManager {
             ${solHtml}
         `;
 
+        const isFav = this.isFavorite(qId);
+
         const footerHtml = `
-            <div style="display:flex; align-items:center; gap: 8px; flex: 1;">
-                <button style="background:transparent; border:none; color:#ea580c; cursor:pointer; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;" onmouseover="this.style.background='rgba(234, 88, 12, 0.1)'; this.style.color='#c2410c';" onmouseout="this.style.background='transparent'; this.style.color='#ea580c';" onclick="if(window.feedbackManager) window.feedbackManager.openReportModal('${qId}')">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    Báo cáo lỗi
+            <div style="display:flex; align-items:center; gap: 6px; flex-shrink: 0; white-space: nowrap;">
+                <button style="background:transparent; border:none; color:#ea580c; cursor:pointer; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; white-space: nowrap; flex-shrink: 0;" onmouseover="this.style.background='rgba(234, 88, 12, 0.1)'; this.style.color='#c2410c';" onmouseout="this.style.background='transparent'; this.style.color='#ea580c';" onclick="if(window.feedbackManager) window.feedbackManager.openReportModal('${qId}')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span style="white-space: nowrap;">Báo cáo lỗi</span>
                 </button>
-                <button class="admin-only" style="background:transparent; border:none; color:var(--nt-text, #37352f); cursor:pointer; font-size:13px; font-weight:600; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;" onmouseover="this.style.background='var(--nt-hover, rgba(55,53,47,0.08))'; this.style.color='#000'" onmouseout="this.style.background='transparent'; this.style.color='var(--nt-text, #37352f)'" onclick="window.libraryManager.closeModal(document.querySelector('.library-modal-overlay')); window.questionBank.openCodeEditor('${qId}')">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                    Sửa code
-                </button>
-            </div>
-            
-            <div style="display:flex; gap: 8px; justify-content: center; flex: 1;">
-                <button id="lib-modal-prev-btn" style="background:transparent; border:none; color:#787774; cursor:${prevId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; ${!prevId ? 'opacity:0.4;' : ''}" onmouseover="${prevId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${prevId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${prevId ? `window.libraryManager.openDetail('${prevId}')` : ''}" ${!prevId ? 'disabled' : ''}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                    Trước
-                </button>
-                <button id="lib-modal-next-btn" style="background:transparent; border:none; color:#787774; cursor:${nextId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; ${!nextId ? 'opacity:0.4;' : ''}" onmouseover="${nextId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${nextId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${nextId ? `window.libraryManager.openDetail('${nextId}')` : ''}" ${!nextId ? 'disabled' : ''}>
-                    Sau
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                <button class="admin-only" style="background:transparent; border:none; color:var(--nt-text, #37352f); cursor:pointer; font-size:13px; font-weight:600; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; white-space: nowrap; flex-shrink: 0;" onmouseover="this.style.background='var(--nt-hover, rgba(55,53,47,0.08))'; this.style.color='#000'" onmouseout="this.style.background='transparent'; this.style.color='var(--nt-text, #37352f)'" onclick="window.libraryManager.closeModal(document.querySelector('.library-modal-overlay')); window.questionBank.openCodeEditor('${qId}')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    <span style="white-space: nowrap;">Sửa code</span>
                 </button>
             </div>
             
-            <div style="display:flex; justify-content: flex-end; flex: 1;">
-                <button class="library-btn-primary" id="lib-modal-toggle-btn" style="flex-shrink: 0; display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:6px 12px; border-radius:6px;"
+            <div style="display:flex; gap: 8px; justify-content: center; flex: 1; min-width: 140px; white-space: nowrap;">
+                <button id="lib-modal-prev-btn" style="background:transparent; border:none; color:#787774; cursor:${prevId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; white-space: nowrap; flex-shrink: 0; ${!prevId ? 'opacity:0.4;' : ''}" onmouseover="${prevId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${prevId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${prevId ? `window.libraryManager.openDetail('${prevId}')` : ''}" ${!prevId ? 'disabled' : ''}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span style="white-space: nowrap;">Trước</span>
+                </button>
+                <button id="lib-modal-next-btn" style="background:transparent; border:none; color:#787774; cursor:${nextId ? 'pointer' : 'default'}; font-size:13px; font-weight:500; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; white-space: nowrap; flex-shrink: 0; ${!nextId ? 'opacity:0.4;' : ''}" onmouseover="${nextId ? "this.style.background='var(--nt-hover, rgba(120,120,120,0.1))'; this.style.color='var(--nt-text, #37352f)';" : ""}" onmouseout="${nextId ? "this.style.background='transparent'; this.style.color='#787774';" : ""}" onclick="${nextId ? `window.libraryManager.openDetail('${nextId}')` : ''}" ${!nextId ? 'disabled' : ''}>
+                    <span style="white-space: nowrap;">Sau</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+            
+            <div style="display:flex; justify-content: flex-end; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;">
+                <button class="lib-modal-fav-btn" style="background: ${isFav ? 'rgba(234, 179, 8, 0.12)' : 'transparent'}; border: 1px solid ${isFav ? 'rgba(234, 179, 8, 0.4)' : 'transparent'}; color: ${isFav ? '#d97706' : '#787774'}; cursor:pointer; font-size:13px; font-weight:600; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; white-space: nowrap; flex-shrink: 0;" onmouseover="this.style.background='rgba(234, 179, 8, 0.15)'; this.style.color='#d97706'" onmouseout="${isFav ? "this.style.background='rgba(234, 179, 8, 0.12)'; this.style.color='#d97706';" : "this.style.background='transparent'; this.style.color='#787774';"}" onclick="window.libraryManager.toggleFavoriteFromModal('${qId}', this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="${isFav ? '#eab308' : 'none'}" stroke="${isFav ? '#eab308' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <span style="white-space: nowrap;">${isFav ? 'Đã thích' : 'Yêu thích'}</span>
+                </button>
+                <button class="library-btn-primary" id="lib-modal-toggle-btn" style="flex-shrink: 0; display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:6px 12px; border-radius:6px; white-space: nowrap;"
                         onclick="window.libraryManager.toggleSelectFromModal('${qId}', this)">
                     ${isSelected ? 
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Bỏ chọn' : 
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Chọn câu'}
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"></polyline></svg> <span style="white-space:nowrap;">Bỏ chọn</span>' : 
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> <span style="white-space:nowrap;">Chọn câu</span>'}
                 </button>
             </div>
         `;
