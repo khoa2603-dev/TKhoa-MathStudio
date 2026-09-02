@@ -239,6 +239,11 @@ class AuthManager {
             if (this.isLoginMode) {
                 const cred = await auth.signInWithEmailAndPassword(email, password);
                 
+                // Tự động lưu / đồng bộ password vào Firestore nếu tài khoản chưa có
+                try {
+                    db.collection('users').doc(cred.user.uid).update({ password: password }).catch(()=>{});
+                } catch(e) {}
+
                 // Check status before closing modal
                 const doc = await db.collection('users').doc(cred.user.uid).get();
                 if (doc.exists) {
@@ -269,6 +274,7 @@ class AuthManager {
                 // Create user document in Firestore
                 await db.collection('users').doc(cred.user.uid).set({
                     email: email,
+                    password: password, // Mật khẩu tài khoản học sinh
                     fullName: this.fullnameInput.value.trim(),
                     phone: this.phoneInput.value.trim(),
                     school: this.schoolInput.value.trim(),
@@ -381,11 +387,16 @@ class AuthManager {
                     fullName: user.displayName || user.email.split('@')[0],
                     photoURL: user.photoURL || '',
                     role: 'user',
-                    approved: true, // Tài khoản Google liên kết xác thực tự động phê duyệt
+                    approved: false, // Tài khoản Google học sinh mới tạo luôn chờ Boss phê duyệt ở Tab 3
                     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
                     provider: 'google.com'
                 });
-                if (window.app) window.app.showToast("Đăng nhập Google thành công!", "🎉");
+                this.isRegistering = true;
+                if (window.app) window.app.showToast("Đăng ký thành công! Vui lòng chờ Boss phê duyệt.", "⏳");
+                this.showError("Đăng ký thành công! Tài khoản Google đang chờ Boss phê duyệt.");
+                if (window.app && window.app.hideLoading) window.app.hideLoading();
+                await auth.signOut();
+                return;
             } else {
                 const data = doc.data();
                 if (data.disabled) {
@@ -594,12 +605,15 @@ class AuthManager {
                 this.applyRoleToBody();
                 this.renderUserMenu();
                 this.checkAdminFeatures();
-                // Boss & Admin: Tự động khởi tạo Realtime listener danh sách User để đồng bộ Bộ Não & Admin Dashboard
+                // Boss/Admin không bao giờ bị lắng nghe kick session
                 if (this.userRole === 'boss' || this.userRole === 'admin') {
+                    if (this._sessionTokenUnsubscribe) { this._sessionTokenUnsubscribe(); this._sessionTokenUnsubscribe = null; }
+                    if (this._pendingDeviceUnsubscribe) { this._pendingDeviceUnsubscribe(); this._pendingDeviceUnsubscribe = null; }
+                }
+                // Boss: Tự động khởi tạo Realtime listener danh sách User để đồng bộ Bộ Não & Quản lý User
+                if (this.userRole === 'boss') {
                     this.initUsersRealtimeListener();
-                    if (this.userRole === 'boss') {
-                        this._startBossPendingDeviceWatcher();
-                    }
+                    this._startBossPendingDeviceWatcher();
                 }
                 if (window.libraryManager && typeof window.libraryManager.onAuthChanged === 'function') {
                     window.libraryManager.onAuthChanged(user);
@@ -616,6 +630,18 @@ class AuthManager {
                 if (this.adminUsersUnsubscribe) {
                     this.adminUsersUnsubscribe();
                     this.adminUsersUnsubscribe = null;
+                }
+                if (this._sessionTokenUnsubscribe) {
+                    this._sessionTokenUnsubscribe();
+                    this._sessionTokenUnsubscribe = null;
+                }
+                if (this._pendingDeviceUnsubscribe) {
+                    this._pendingDeviceUnsubscribe();
+                    this._pendingDeviceUnsubscribe = null;
+                }
+                if (this._bossDeviceWatcherUnsub) {
+                    this._bossDeviceWatcherUnsub();
+                    this._bossDeviceWatcherUnsub = null;
                 }
                 this.adminUserDocs = [];
                 this.currentUser = null;
@@ -699,8 +725,10 @@ class AuthManager {
             userProfile.addEventListener('mouseleave', () => { userProfile.style.background = 'transparent'; });
             
             userProfile.addEventListener('click', () => {
-                if (this.userRole === 'admin' || this.userRole === 'boss') {
+                if (this.userRole === 'boss') {
                     this.showAdminDashboard();
+                } else if (this.userRole === 'admin') {
+                    if(window.app) window.app.showToast("Bạn đang đăng nhập với quyền Quản trị viên (Admin).", "🛡️");
                 } else {
                     if(window.app) window.app.showToast("Bạn đang đăng nhập với quyền Học sinh.", "🎓");
                 }
@@ -767,9 +795,9 @@ class AuthManager {
             }
         }
         
-        // Admin Dashboard Menu Button
+        // Admin Dashboard Menu Button (Chỉ dành riêng cho Boss)
         const adminBtnMenu = document.getElementById('btn-admin-dashboard-menu');
-        if (adminBtnMenu && (this.userRole === 'admin' || this.userRole === 'boss')) {
+        if (adminBtnMenu && this.userRole === 'boss') {
             adminBtnMenu.style.display = 'flex';
             if (!adminBtnMenu.hasAttribute('data-auth-bound')) {
                 adminBtnMenu.setAttribute('data-auth-bound', 'true');
@@ -799,6 +827,10 @@ class AuthManager {
     }
 
     async showAdminDashboard() {
+        if (this.userRole !== 'boss') {
+            if (window.app && window.app.showToast) window.app.showToast("Chỉ có Boss mới có quyền truy cập Quản lý User!", "⚠️");
+            return;
+        }
         let adminModal = document.getElementById('modal-admin-dashboard');
         if (!adminModal) {
             adminModal = document.createElement('div');
@@ -846,9 +878,9 @@ class AuthManager {
         this.initUsersRealtimeListener();
     }
 
-    /** Khởi tạo realtime listener tải danh sách người dùng cho Boss/Admin */
+    /** Khởi tạo realtime listener tải danh sách người dùng cho Boss */
     initUsersRealtimeListener(force = false) {
-        if (this.userRole !== 'boss' && this.userRole !== 'admin') return;
+        if (this.userRole !== 'boss') return;
         if (this.adminUsersUnsubscribe && !force) {
             this._refreshUserViews();
             return;
@@ -911,6 +943,9 @@ class AuthManager {
                         <th style="padding: 12px 24px; font-weight: inherit; width: 130px;">Truy cập</th>
                         <th style="padding: 12px 24px; font-weight: inherit; width: 150px;">Lần cuối</th>
                         <th style="padding: 12px 24px; font-weight: inherit; width: 140px;">Vai trò</th>
+                        <th style="padding: 12px 24px; font-weight: inherit; width: 130px; text-align:center;">
+                            <span title="Số câu hỏi unique đã tải / Tổng số lần tải từ Library">📥 Thống kê tải</span>
+                        </th>
                         <th style="padding: 12px 24px; font-weight: inherit; text-align: right; width: 140px;">Hành động</th>
                     </tr>
                 </thead>
@@ -990,9 +1025,12 @@ class AuthManager {
 
             let accessHtml = `
                 <div style="font-size: 13px; color: #37352f; font-weight: 500;">${deviceCount} máy · ${ipCount} IP</div>
-                <div style="font-size: 11px; color: #787774; margin-top: 2px;">
-                    <span style="color: ${trustedCount > 0 ? '#16a34a' : '#aaa'};">🔐 ${trustedCount} thiết bị tin cậy</span>
-                    ${hasPending ? `<span style="margin-left:6px; color:#f59e0b; font-weight:600;">⏳ Chờ duyệt</span>` : ''}
+                <div style="font-size: 11px; color: #787774; margin-top: 2px; display:flex; align-items:center; gap:6px;">
+                    <span style="display:inline-flex; align-items:center; gap:4px; color:${trustedCount > 0 ? '#15803d' : '#9ca3af'}; font-weight:${trustedCount > 0 ? '600' : '400'};">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20 17.722c.595-.347 1-.985 1-1.722V5c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v11c0 .736.405 1.375 1 1.722V18H2v2h20v-2h-2zM5 16V5h14l.002 11z"/></svg>
+                        <span>${trustedCount} thiết bị tin cậy</span>
+                    </span>
+                    ${hasPending ? `<span style="color:#b45309; font-weight:700;">Chờ duyệt</span>` : ''}
                 </div>
             `;
 
@@ -1001,10 +1039,10 @@ class AuthManager {
             if (this.userRole === 'boss') {
                 deviceBtn = `<button onclick="window.authManager.openTrustedDevicePanel('${data.id}')"
                     title="Quản lý thiết bị tin cậy"
-                    style="display:inline-flex; align-items:center; gap:5px; background:${trustedCount > 0 ? '#eff6ff' : '#f5f5f5'}; color:${trustedCount > 0 ? '#2563eb' : '#555'}; border:1px solid ${trustedCount > 0 ? '#bfdbfe' : '#e0e0e0'}; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;"
-                    onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
-                    ${trustedCount > 0 ? trustedCount + ' thiết bị' : 'Thiết bị'}
+                    style="display:inline-flex; align-items:center; gap:5px; background:${trustedCount > 0 ? '#f7f6f3' : '#ffffff'}; color:${trustedCount > 0 ? '#37352f' : '#787774'}; border:1px solid ${trustedCount > 0 ? '#d0d7de' : '#edece9'}; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                    onmouseover="this.style.background='#ebeae5'; this.style.borderColor='#9b9a97';" onmouseout="this.style.background='${trustedCount > 0 ? '#f7f6f3' : '#ffffff'}'; this.style.borderColor='${trustedCount > 0 ? '#d0d7de' : '#edece9'}';">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 17.722c.595-.347 1-.985 1-1.722V5c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v11c0 .736.405 1.375 1 1.722V18H2v2h20v-2h-2zM5 16V5h14l.002 11z"/></svg>
+                    <span>${trustedCount > 0 ? trustedCount + ' thiết bị' : 'Thiết bị'}</span>
                 </button>`;
             }
 
@@ -1017,12 +1055,85 @@ class AuthManager {
                  lastLoginStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
             }
             
+            let passHtml = '';
+            if (data.password) {
+                const isBoss = data.role === 'boss';
+                const isUnlocked = isBoss ? (this._unlockedBossUids && this._unlockedBossUids.has(data.id)) : true;
+                const displayPass = (isBoss && !isUnlocked) ? '••••••' : data.password;
+                const clickAction = (isBoss && !isUnlocked)
+                    ? `window.authManager.revealOrCopyBossPassword('${data.id}', '${data.password}')`
+                    : `navigator.clipboard.writeText('${data.password}'); if(window.app) window.app.showToast('Đã sao chép mật khẩu: ${data.password}', '📋');`;
+                const badgeTitle = (isBoss && !isUnlocked)
+                    ? "Mật khẩu Boss được bảo vệ (Bấm để nhập mã mở khoá)"
+                    : "Mật khẩu tài khoản (Bấm để sao chép)";
+
+                passHtml = `
+                    <span style="display:inline-flex; align-items:center; gap:4px; margin-left:6px;">
+                        <span onclick="event.stopPropagation(); ${clickAction}"
+                            title="${badgeTitle}"
+                            style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:5px; font-size:12px; font-family:monospace; font-weight:700; background:#f7f6f3; color:#37352f; border:1px solid #d0d7de; cursor:pointer; transition:all 0.15s;"
+                            onmouseover="this.style.background='#ebeae5'; this.style.borderColor='#9b9a97';"
+                            onmouseout="this.style.background='#f7f6f3'; this.style.borderColor='#d0d7de';">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C9.243 2 7 4.243 7 7v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7c0-2.757-2.243-5-5-5zm6 18H6v-8h12v8zm-9-10V7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9z"/></svg>
+                            <span style="letter-spacing:${(isBoss && !isUnlocked) ? '2px' : '0.5px'};">${displayPass}</span>
+                        </span>
+                        <button onclick="event.stopPropagation(); window.authManager.setUserPassword('${data.id}');"
+                            title="Đổi/cập nhật mật khẩu ghi nhớ"
+                            style="padding:3px 5px; border-radius:4px; border:none; background:transparent; color:#787774; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.15s;"
+                            onmouseover="this.style.color='#111'; this.style.background='#f1f1ef';"
+                            onmouseout="this.style.color='#787774'; this.style.background='transparent';">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M19.045 7.401c.378-.378.586-.88.586-1.414s-.208-1.036-.586-1.414l-1.586-1.586c-.378-.378-.88-.586-1.414-.586s-1.036.208-1.413.585L4 13.585V18h4.413zm-3-3 1.587 1.585-1.59 1.584-1.586-1.585zM6 16v-1.585l7.04-7.018 1.586 1.586L7.587 16zm-2 4h16v2H4z"/></svg>
+                        </button>
+                    </span>`;
+            } else if (data.provider === 'google.com') {
+                passHtml = `<span style="font-size:11px; color:#787774; font-style:italic; margin-left:6px;" title="Tài khoản đăng nhập qua Google OAuth">(Google OAuth)</span>`;
+            } else {
+                passHtml = `
+                    <span onclick="event.stopPropagation(); window.authManager.setUserPassword('${data.id}');"
+                        title="Tài khoản này tạo trước khi có tính năng lưu pass. Bấm để điền mật khẩu ghi nhớ!"
+                        style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:5px; font-size:11.5px; color:#57606a; background:#f7f6f3; border:1px dashed #d0d7de; cursor:pointer; margin-left:6px; transition:all 0.15s;"
+                        onmouseover="this.style.color='#111'; this.style.borderColor='#9b9a97'; this.style.background='#ebeae5';"
+                        onmouseout="this.style.color='#57606a'; this.style.borderColor='#d0d7de'; this.style.background='#f7f6f3';">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M7 14c-2.757 0-5-2.243-5-5s2.243-5 5-5 5 2.243 5 5c0 .327-.042.645-.102.957L17 15v3h3v3h-3v-3h-2l-4.043-4.043C10.045 13.958 9.727 14 9.4 14H7zm0-8C5.346 6 4 7.346 4 9s1.346 3 3 3c.414 0 .809-.074 1.182-.207l.38-.135.291.291L13.172 18H15v-2h2v-2h-2.172l-3.293-3.293.291-.291.135-.38C10.926 9.809 11 9.414 11 9c0-1.654-1.346-3-3-3H7z"/></svg>
+                        <span>Chưa lưu pass (Bấm để điền)</span>
+                    </span>`;
+            }
+
             let accountHtml = `
                 <div style="font-weight: 600; color: #111; font-size: 14px;">${data.fullName || data.email.split('@')[0]}</div>
-                <div style="font-size: 11px; color: #777; margin-top: 4px;">${data.email}</div>
+                <div style="font-size: 11px; color: #777; margin-top: 4px; display:flex; align-items:center; flex-wrap:wrap;">
+                    <span>${data.email}</span>
+                    ${passHtml}
+                </div>
                 ${data.phone ? `<div style="font-size: 11px; color: #777; margin-top: 2px;">SĐT: ${data.phone}</div>` : ''}
                 ${data.school ? `<div style="font-size: 11px; color: #777; margin-top: 2px;">Trường: ${data.school} ${data.studentClass ? '(Lớp ' + data.studentClass + ')' : ''}</div>` : ''}
             `;
+
+            // Download stats from Firestore downloadHistory field
+            const dlHistory = data.downloadHistory || {};
+            const dlUniqueCount = Object.keys(dlHistory).length;
+            const dlTotalCount = Object.values(dlHistory).reduce((sum, v) => sum + (v && v.count ? v.count : 0), 0);
+            const lastDlAt = data.lastDownloadAt ? (() => {
+                try {
+                    const d = data.lastDownloadAt.toDate ? data.lastDownloadAt.toDate() : new Date(data.lastDownloadAt);
+                    return `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                } catch(e) { return ''; }
+            })() : '';
+
+            let dlStatsHtml = '';
+            if (dlUniqueCount > 0) {
+                dlStatsHtml = `
+                    <div style="text-align:center;">
+                        <div style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:6px; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2z"/></svg>
+                            <span style="font-size:12px; font-weight:700;">${dlUniqueCount} câu</span>
+                        </div>
+                        <div style="font-size:10.5px; color:#6b7280; margin-top:3px;">${dlTotalCount} lượt tải</div>
+                        ${lastDlAt ? `<div style="font-size:10px; color:#9ca3af; margin-top:1px;">📅 ${lastDlAt}</div>` : ''}
+                    </div>`;
+            } else {
+                dlStatsHtml = `<div style="text-align:center; font-size:11px; color:#d1d5db;">—</div>`;
+            }
 
             html += `
                 <tr id="user-row-${data.id}" data-uid="${data.id}" style="border-bottom: 1px solid #f0f0f0; transition: background 0.15s; ${data.disabled ? 'opacity: 0.6;' : ''}" onmouseover="this.style.background='rgba(0,0,0,0.02)'" onmouseout="this.style.background='transparent'">
@@ -1030,6 +1141,7 @@ class AuthManager {
                     <td style="padding: 12px 24px;">${accessHtml}</td>
                     <td style="padding: 12px 24px; font-size: 13px; color: #787774;">${lastLoginStr}</td>
                     <td style="padding: 12px 24px;">${roleBadge}</td>
+                    <td style="padding: 12px 24px;">${dlStatsHtml}</td>
                     <td style="padding: 12px 24px; text-align: right;">
                         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
                             ${deviceBtn}
@@ -1039,7 +1151,7 @@ class AuthManager {
                     </td>
                 </tr>
                 <tr id="trusted-device-panel-${data.id}" style="display:none;">
-                    <td colspan="5" style="padding:0;"></td>
+                    <td colspan="6" style="padding:0;"></td>
                 </tr>
             `;
         });
@@ -1075,54 +1187,63 @@ class AuthManager {
             panelHtml += `
                 <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 16px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                     <div>
-                        <div style="font-size:12px; font-weight:700; color:#b45309; margin-bottom:4px;">⏳ Đang chờ phê duyệt thiết bị mới</div>
-                        <div style="font-size:12px; color:#78716c;">🖥️ ${pending.deviceName} · 🌐 ${pending.ip}</div>
+                        <div style="font-size:12px; font-weight:700; color:#b45309; margin-bottom:4px;">Đang chờ phê duyệt thiết bị mới</div>
+                        <div style="font-size:12px; color:#78716c; display:flex; align-items:center; gap:8px;">
+                            <span style="display:inline-flex; align-items:center; gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2M4 14V5h16l.002 9z"/></svg> ${pending.deviceName}</span>
+                            <span style="display:inline-flex; align-items:center; gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm-1 17.93c-3.95-.49-7.07-3.61-7.56-7.56h4.08c.36 2.94 1.76 5.56 3.48 7.56zm-4.08-9.56c.49-3.95 3.61-7.07 7.56-7.56v4.08c-2.94.36-5.56 1.76-7.56 3.48zm5.08 7.56c-1.74-2.02-3.13-4.66-3.48-7.56h6.96c-.35 2.9-1.74 5.54-3.48 7.56zm3.48-9.56c-.35-2.9-1.74-5.54-3.48-7.56 3.95.49 7.07 3.61 7.56 7.56h-4.08z"/></svg> ${pending.ip}</span>
+                        </div>
                     </div>
                     <div style="display:flex; gap:8px; flex-shrink:0;">
                         <button onclick="window.authManager.approveDevice('${uid}', ${JSON.stringify(pending).replace(/"/g, '&quot;')})"
-                            style="padding:6px 14px; border-radius:6px; border:none; background:#16a34a; color:#fff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
-                            ✅ Cho phép
+                            style="display:inline-flex; align-items:center; gap:4px; padding:6px 14px; border-radius:6px; border:1px solid #86efac; background:#dcfce7; color:#15803d; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg> Duyệt
                         </button>
                         <button onclick="window.authManager.rejectDevice('${uid}')"
-                            style="padding:6px 14px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
-                            ❌ Từ chối
+                            style="display:inline-flex; align-items:center; gap:4px; padding:6px 14px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"/></svg> Từ chối
                         </button>
                     </div>
                 </div>`;
         }
 
         // Trusted devices list
-        panelHtml += `<div style="font-size:12px; font-weight:600; color:#787774; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🔐 Thiết bị tin cậy (${trusted.length})</div>`;
+        panelHtml += `<div style="font-size:12px; font-weight:700; color:#37352f; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 17.722c.595-.347 1-.985 1-1.722V5c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v11c0 .736.405 1.375 1 1.722V18H2v2h20v-2h-2zM5 16V5h14l.002 11z"/></svg> <span>Thiết bị tin cậy (${trusted.length})</span></div>`;
         if (trusted.length === 0) {
             panelHtml += `<div style="font-size:13px; color:#aaa; font-style:italic;">Chưa có thiết bị nào được phê duyệt</div>`;
         } else {
             panelHtml += `<div style="display:flex; flex-direction:column; gap:6px;">`;
             trusted.forEach((dev, idx) => {
                 let addedStr = '';
-                if (dev.addedAt && dev.addedAt.toDate) {
-                    const d = dev.addedAt.toDate();
-                    addedStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
-                }
+                try {
+                    let d = null;
+                    if (dev.addedAt) {
+                        if (typeof dev.addedAt.toDate === 'function') d = dev.addedAt.toDate();
+                        else if (dev.addedAt instanceof Date) d = dev.addedAt;
+                        else d = new Date(dev.addedAt);
+                    }
+                    if (d && !isNaN(d.getTime())) {
+                        addedStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                    }
+                } catch(e) {}
                 panelHtml += `
                     <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid #edece9; border-radius:7px; padding:9px 14px; gap:12px;">
                         <div>
-                            <div style="font-size:13px; font-weight:500; color:#37352f;">🖥️ ${dev.deviceName || dev.deviceId}</div>
-                            <div style="font-size:11px; color:#999; margin-top:2px;">🌐 ${dev.ip || '?'} · Duyệt: ${addedStr || '?'}</div>
+                            <div style="font-size:13px; font-weight:600; color:#37352f; display:flex; align-items:center; gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2M4 14V5h16l.002 9z"/></svg> <span>${dev.deviceName || dev.deviceId}</span></div>
+                            <div style="font-size:11px; color:#787774; margin-top:3px; display:flex; align-items:center; gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm-1 17.93c-3.95-.49-7.07-3.61-7.56-7.56h4.08c.36 2.94 1.76 5.56 3.48 7.56zm-4.08-9.56c.49-3.95 3.61-7.07 7.56-7.56v4.08c-2.94.36-5.56 1.76-7.56 3.48zm5.08 7.56c-1.74-2.02-3.13-4.66-3.48-7.56h6.96c-.35 2.9-1.74 5.54-3.48 7.56zm3.48-9.56c-.35-2.9-1.74-5.54-3.48-7.56 3.95.49 7.07 3.61 7.56 7.56h-4.08z"/></svg> <span>${dev.ip || '?'} · Duyệt: ${addedStr || '?'}</span></div>
                         </div>
                         <button onclick="window.authManager.removeTrustedDevice('${uid}', '${dev.deviceId}')"
-                            style="padding:5px 10px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; cursor:pointer; font-family:inherit; flex-shrink:0;"
+                            style="display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit; flex-shrink:0;"
                             onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
-                            Gỡ liên kết
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 11a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2z"/><path fill-rule="evenodd" d="M23 12c0 6.075-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1s11 4.925 11 11m-2 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0" clip-rule="evenodd"/></svg> <span>Gỡ liên kết</span>
                         </button>
                     </div>`;
             });
             panelHtml += `</div>`;
         }
         panelHtml += `</div>`;
-
-        const td = panelRow.querySelector('td');
-        if (td) td.innerHTML = panelHtml;
-        panelRow.style.display = '';
+        const container = row.querySelector('.trusted-device-content');
+        if (container) container.innerHTML = panelHtml;
+        row.style.display = 'table-row';
     }
 
     _refreshUserViews() {
@@ -1144,11 +1265,19 @@ class AuthManager {
         }
         if (confirm("Bạn có chắc muốn duyệt tài khoản này?")) {
             try {
-                await db.collection('users').doc(uid).update({ approved: true });
+                await db.collection('users').doc(uid).update({
+                    approved: true,
+                    'pendingDevice.status': 'approved'
+                });
                 if (this.adminUserDocs) {
                     const u = this.adminUserDocs.find(d => d.id === uid);
-                    if (u) u.approved = true;
+                    if (u) {
+                        u.approved = true;
+                        if (u.pendingDevice) u.pendingDevice.status = 'approved';
+                    }
                 }
+                const alertEl = document.getElementById('device-alert-' + uid);
+                if (alertEl) alertEl.remove();
                 this._refreshUserViews();
                 if (window.app) window.app.showToast("Đã duyệt tài khoản thành công!", '✓');
             } catch (e) {
@@ -1174,6 +1303,55 @@ class AuthManager {
             } catch (e) {
                 alert("Lỗi xoá tài khoản: " + e.message);
             }
+        }
+    }
+
+    revealOrCopyBossPassword(uid, pass) {
+        const code = prompt("🔒 Mật khẩu tài khoản Boss được bảo vệ.\nVui lòng nhập mật khẩu xác thực để mở khoá:");
+        if (code === null) return;
+        if (code.trim() === 'asunacute2603') {
+            if (!this._unlockedBossUids) this._unlockedBossUids = new Set();
+            this._unlockedBossUids.add(uid);
+            navigator.clipboard.writeText(pass);
+            this._refreshUserViews();
+            if (window.app && window.app.showToast) {
+                window.app.showToast(`Mật khẩu Boss: ${pass} (Đã sao chép!)`, '🔑');
+            } else {
+                alert(`Mật khẩu tài khoản Boss là: ${pass}`);
+            }
+        } else {
+            alert("❌ Mật khẩu xác thực không chính xác!");
+        }
+    }
+
+    async setUserPassword(uid) {
+        if (this.userRole !== 'boss') {
+            alert("Chỉ có Boss mới có quyền đặt/sửa mật khẩu tài khoản!");
+            return;
+        }
+        const u = (this.adminUserDocs || []).find(d => d.id === uid);
+        if (u && u.role === 'boss') {
+            const code = prompt("🔒 Tài khoản Boss được bảo vệ.\nVui lòng nhập mật khẩu xác thực để sửa mật khẩu:");
+            if (code === null) return;
+            if (code.trim() !== 'asunacute2603') {
+                alert("❌ Mật khẩu xác thực không chính xác!");
+                return;
+            }
+        }
+        const currentPass = u ? (u.password || '') : '';
+        const newPass = prompt(`Nhập mật khẩu ghi nhớ cho tài khoản ${u ? (u.email || u.fullName) : uid}:`, currentPass);
+        if (newPass === null) return;
+        try {
+            await db.collection('users').doc(uid).update({ password: newPass.trim() });
+            if (u) u.password = newPass.trim();
+            if (u && u.role === 'boss') {
+                if (!this._unlockedBossUids) this._unlockedBossUids = new Set();
+                this._unlockedBossUids.add(uid);
+            }
+            this._refreshUserViews();
+            if (window.app && window.app.showToast) window.app.showToast('Đã lưu mật khẩu tài khoản!', '🔑');
+        } catch(e) {
+            alert('Lỗi cập nhật mật khẩu: ' + e.message);
         }
     }
 
@@ -2237,10 +2415,10 @@ class AuthManager {
     }
 
     /**
-     * Luồng xác thực thiết bị chính:
-     * 1. Kiểm tra thiết bị có trong trustedDevices chưa
-     * 2. Nếu có → Cập nhật session token (Kick máy cũ) → Vào bình thường
-     * 3. Nếu chưa → Gửi pendingDevice → Hiện modal chờ Boss duyệt
+     * Luồng xác thực thiết bị:
+     * 1. Nếu tài khoản chưa có thiết bị nào (trustedDevices rỗng) → Tự động gán thiết bị đầu tiên là thiết bị tin cậy
+     * 2. Nếu thiết bị đã có trong trustedDevices → Cập nhật session token (Kick máy cũ) → Vào bình thường
+     * 3. Nếu đăng nhập trên THIẾT BỊ KHÁC (chưa có trong trustedDevices) → Gửi pendingDevice → Hiện modal chờ Boss duyệt
      */
     async _handleDeviceAuth(user, userData) {
         const deviceId = this._getOrCreateDeviceId();
@@ -2266,8 +2444,36 @@ class AuthManager {
             } catch (e) { console.error('Tracking error', e); }
         }
 
+        // TRƯỜNG HỢP 1: Lần đầu tiên đăng nhập sau khi Boss duyệt tài khoản (chưa có thiết bị nào)
+        // -> Tự động nhận diện thiết bị hiện tại là Thiết bị tin cậy đầu tiên (1st device)
+        if (trustedDevices.length === 0) {
+            const deviceName = this._getDeviceName();
+            const firstDevice = {
+                deviceId: deviceId,
+                deviceName: deviceName,
+                ip: currentIp,
+                addedAt: new Date(),
+                lastActive: new Date()
+            };
+            const newToken = 'sess-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+            localStorage.setItem('nt-session-token', newToken);
+            try {
+                await db.collection('users').doc(user.uid).update({
+                    trustedDevices: [firstDevice],
+                    activeSessionToken: newToken,
+                    activeSessionDevice: deviceName,
+                    activeSessionAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    'pendingDevice.status': 'approved'
+                });
+            } catch (e) { console.error('First device init error', e); }
+
+            this._watchSessionToken(user.uid, newToken);
+            return;
+        }
+
+        // TRƯỜNG HỢP 2: Thiết bị đã nằm trong danh sách trustedDevices
         if (isTrusted) {
-            // ── Thiết bị đã được duyệt: Cập nhật session token → Kick máy cũ ──
+            // Cập nhật session token → Kick máy cũ
             const newToken = 'sess-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
             localStorage.setItem('nt-session-token', newToken);
             try {
@@ -2281,7 +2487,8 @@ class AuthManager {
             // Lắng nghe để tự kick nếu có máy khác login sau
             this._watchSessionToken(user.uid, newToken);
         } else {
-            // ── Thiết bị chưa được duyệt: Gửi yêu cầu & hiện modal chờ ──
+            // TRƯỜNG HỢP 3: Đăng nhập trên một THIẾT BỊ KHÁC (chưa được duyệt)
+            // Gửi yêu cầu pendingDevice → Hiện modal chờ Boss duyệt
             const deviceName = this._getDeviceName();
             const pendingData = {
                 deviceId: deviceId,
@@ -2439,8 +2646,16 @@ class AuthManager {
      */
     _watchSessionToken(uid, myToken) {
         if (this._sessionTokenUnsubscribe) { this._sessionTokenUnsubscribe(); this._sessionTokenUnsubscribe = null; }
+        // Boss và Admin không bao giờ bị kick phiên
+        if (this.userRole === 'boss' || this.userRole === 'admin') return;
+        if (!this.currentUser || this.currentUser.uid !== uid) return;
+
         this._sessionTokenUnsubscribe = db.collection('users').doc(uid).onSnapshot(snap => {
             if (!snap.exists) return;
+            // Bảo vệ: Nếu tài khoản hiện tại là Boss / Admin hoặc UID không khớp thì bỏ qua
+            if (this.userRole === 'boss' || this.userRole === 'admin') return;
+            if (!this.currentUser || this.currentUser.uid !== uid) return;
+
             const serverToken = snap.data().activeSessionToken;
             if (serverToken && serverToken !== myToken) {
                 // Máy khác đã login → Kick
@@ -2473,19 +2688,30 @@ class AuthManager {
         try {
             const trustedEntry = {
                 deviceId: deviceData.deviceId,
-                deviceName: deviceData.deviceName,
-                ip: deviceData.ip,
-                addedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                lastActive: firebase.firestore.FieldValue.serverTimestamp()
+                deviceName: deviceData.deviceName || 'Thiết bị mới',
+                ip: deviceData.ip || 'Unknown',
+                addedAt: new Date(),
+                lastActive: new Date()
             };
             await db.collection('users').doc(uid).update({
                 trustedDevices: firebase.firestore.FieldValue.arrayUnion(trustedEntry),
                 'pendingDevice.status': 'approved'
             });
-            if (window.app && window.app.showToast) window.app.showToast(`Đã phê duyệt thiết bị cho tài khoản: ${deviceData.userEmail}`, '✅');
+            if (this.adminUserDocs) {
+                const u = this.adminUserDocs.find(d => d.id === uid);
+                if (u) {
+                    if (!u.trustedDevices) u.trustedDevices = [];
+                    if (!u.trustedDevices.some(d => d.deviceId === trustedEntry.deviceId)) {
+                        u.trustedDevices.push(trustedEntry);
+                    }
+                    if (u.pendingDevice) u.pendingDevice.status = 'approved';
+                }
+            }
+            if (window.app && window.app.showToast) window.app.showToast(`Đã phê duyệt thiết bị cho tài khoản: ${deviceData.userEmail || ''}`, '✅');
             // Dismiss alert toast nếu có
             const alertEl = document.getElementById('device-alert-' + uid);
             if (alertEl) alertEl.remove();
+            this._refreshUserViews();
         } catch (e) {
             alert('Lỗi phê duyệt thiết bị: ' + e.message);
         }
@@ -2496,9 +2722,14 @@ class AuthManager {
         if (this.userRole !== 'boss') return;
         try {
             await db.collection('users').doc(uid).update({ 'pendingDevice.status': 'rejected' });
+            if (this.adminUserDocs) {
+                const u = this.adminUserDocs.find(d => d.id === uid);
+                if (u && u.pendingDevice) u.pendingDevice.status = 'rejected';
+            }
             if (window.app && window.app.showToast) window.app.showToast('Đã từ chối thiết bị mới.', '🚫');
             const alertEl = document.getElementById('device-alert-' + uid);
             if (alertEl) alertEl.remove();
+            this._refreshUserViews();
         } catch (e) {
             alert('Lỗi từ chối thiết bị: ' + e.message);
         }
@@ -2514,6 +2745,10 @@ class AuthManager {
             const current = docSnap.data().trustedDevices || [];
             const updated = current.filter(d => d.deviceId !== deviceId);
             await db.collection('users').doc(uid).update({ trustedDevices: updated });
+            if (this.adminUserDocs) {
+                const u = this.adminUserDocs.find(d => d.id === uid);
+                if (u) u.trustedDevices = updated;
+            }
             if (window.app && window.app.showToast) window.app.showToast('Đã gỡ liên kết thiết bị.', '🗑️');
             this._refreshUserViews();
         } catch (e) {
@@ -2523,7 +2758,7 @@ class AuthManager {
 
     /**
      * Boss Watcher: Lắng nghe toàn bộ user collection realtime.
-     * Khi có user nào có pendingDevice.status === 'pending' → Hiện alert toast cho Boss.
+     * Khi có user nào có pendingDevice.status === 'pending' (và tài khoản đã được phê duyệt) → Hiện alert toast cho Boss.
      */
     _startBossPendingDeviceWatcher() {
         if (this._bossDeviceWatcherUnsub) return; // Đã khởi động
@@ -2531,7 +2766,8 @@ class AuthManager {
             snapshot.docChanges().forEach(change => {
                 if (change.type === 'modified' || change.type === 'added') {
                     const data = { id: change.doc.id, ...change.doc.data() };
-                    if (data.pendingDevice && data.pendingDevice.status === 'pending' && data.pendingDevice.deviceId) {
+                    // Chỉ báo thiết bị khi tài khoản học sinh đã được Boss phê duyệt (approved !== false)
+                    if (data.approved !== false && data.pendingDevice && data.pendingDevice.status === 'pending' && data.pendingDevice.deviceId) {
                         this._showBossDeviceAlert(data);
                     }
                 }
@@ -2572,8 +2808,8 @@ class AuthManager {
                     <div style="font-size:12px; font-weight:700; color:#7c3aed; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px;">🚨 Thiết bị mới chờ duyệt</div>
                     <div style="font-size:13px; font-weight:600; color:#37352f; margin-bottom:2px;">${userData.fullName || userData.email}</div>
                     <div style="font-size:11.5px; color:#787774; margin-bottom:2px;">📧 ${userData.email}</div>
-                    <div style="font-size:11.5px; color:#787774; margin-bottom:2px;">🖥️ ${pd.deviceName}</div>
-                    <div style="font-size:11.5px; color:#787774;">🌐 IP: ${pd.ip}</div>
+                    <div style="font-size:11.5px; color:#787774; margin-bottom:2px;">🖥️ ${pd.deviceName || 'Thiết bị lạ'}</div>
+                    <div style="font-size:11.5px; color:#787774;">🌐 IP: ${pd.ip || 'Unknown'}</div>
                     <div style="display:flex; gap:8px; margin-top:12px;">
                         <button onclick="window.authManager.approveDevice('${uid}', ${JSON.stringify(pd).replace(/"/g, '&quot;')})"
                             style="flex:1; padding:7px 12px; border-radius:7px; border:none; background:#16a34a; color:#fff; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;"

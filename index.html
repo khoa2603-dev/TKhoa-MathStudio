@@ -1865,7 +1865,7 @@
                             <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg></span>
                             <span>Export / Backup Data</span>
                         </button>
-                        <button class="nt-menu-item admin-only" id="btn-admin-dashboard-menu" style="display: none;">
+                        <button class="nt-menu-item boss-only" id="btn-admin-dashboard-menu" style="display: none;">
                             <span class="nt-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
                             <span>Quản lý User</span>
                         </button>
@@ -2145,7 +2145,7 @@
                         <span style="font-weight: 500; font-size: 14px; font-family: var(--nt-font, inherit);">Ngân hàng Câu hỏi</span>
                     </button>
                     <span style="color: var(--nt-border);">/</span>
-                    <span style="font-weight: 600; font-size: 14px; color: var(--nt-text);">Tất cả câu hỏi</span>
+                    <span id="qb-current-breadcrumb-title" style="font-weight: 600; font-size: 14px; color: var(--nt-text);">Tất cả câu hỏi</span>
                 </div>
                 
                 <style>
@@ -3392,7 +3392,7 @@
                             style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; border:none; transition:all 0.15s; background:transparent; color:#787774;"
                             onmouseover="if(window.brainCurrentView!=='devices') this.style.background='#f7f6f3';"
                             onmouseout="if(window.brainCurrentView!=='devices') this.style.background='transparent';">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2M4 14V5h16l.002 9z"/></svg>
                             <span>Thiết bị & Đăng nhập</span>
                             <span id="brain-tab-badge-devices" style="display:none; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:10px; background:#fef3c7; color:#d97706; border:1px solid #fde68a;">0</span>
                         </button>
@@ -3406,6 +3406,17 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6h6v-2h-4z"/></svg>
                             <span>Chờ phê duyệt</span>
                             <span id="brain-tab-badge-pending" style="display:none; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:10px; background:#fef3c7; color:#d97706; border:1px solid #fde68a;">0</span>
+                        </button>
+
+                        <!-- Tab 4: Thống Kê Tải Đề (Library) -->
+                        <button id="brain-tab-btn-downloads" onclick="window.brainSwitchView('downloads')"
+                            title="Chế độ xem thống kê số lượng câu hỏi đã tải từ Library của từng tài khoản"
+                            style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; border:none; transition:all 0.15s; background:transparent; color:#787774;"
+                            onmouseover="if(window.brainCurrentView!=='downloads') this.style.background='#f7f6f3';"
+                            onmouseout="if(window.brainCurrentView!=='downloads') this.style.background='transparent';">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>
+                            <span>Thống kê tải đề</span>
+                            <span id="brain-tab-badge-downloads" style="font-size:11px; font-weight:600; padding:1px 6px; border-radius:10px; background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;">0</span>
                         </button>
                     </div>
                     
@@ -3460,14 +3471,20 @@
                     const lockSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.243 2 7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2h-1V7c0-2.757-2.243-5-5-5zm6 10 .002 8H6v-8h12zm-9-2V7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9z"/></svg>`;
                     const lockOpenSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 8V7c0-2.757-2.243-5-5-5S7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2H9V7c0-1.654 1.346-3 3-3s3 1.346 3 3v1h2zm1 4 .002 8H6v-8h12z"/></svg>`;
                     const pkgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M22 8a.76.76 0 0 0 0-.21v-.08a.77.77 0 0 0-.07-.16.35.35 0 0 0-.05-.08l-.1-.13-.08-.06-.12-.09-9-5a1 1 0 0 0-1 0l-9 5-.09.07-.11.08a.41.41 0 0 0-.07.11.39.39 0 0 0-.08.1.59.59 0 0 0-.06.14.3.3 0 0 0 0 .1A.76.76 0 0 0 2 8v8a1 1 0 0 0 .52.87l9 5a.75.75 0 0 0 .13.06h.1a1.06 1.06 0 0 0 .5 0h.1l.14-.06 9-5A1 1 0 0 0 22 16V8zm-10 3.87L5.06 8l2.76-1.52 6.83 3.9zm0-7.72L18.94 8 16.7 9.25 9.87 5.34zM4 9.7l7 3.92v5.68l-7-3.89zm9 9.6v-5.68l3-1.68V15l2-1v-3.18l2-1.11v5.7z"/></svg>`;
-                    const desktopSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 14V5h16l.002 9H4z"/></svg>`;
+                    const desktopSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2M4 14V5h16l.002 9z"/></svg>`;
+                    const globeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm-1 17.93c-3.95-.49-7.07-3.61-7.56-7.56h4.08c.36 2.94 1.76 5.56 3.48 7.56zm-4.08-9.56c.49-3.95 3.61-7.07 7.56-7.56v4.08c-2.94.36-5.56 1.76-7.56 3.48zm5.08 7.56c-1.74-2.02-3.13-4.66-3.48-7.56h6.96c-.35 2.9-1.74 5.54-3.48 7.56zm3.48-9.56c-.35-2.9-1.74-5.54-3.48-7.56 3.95.49 7.07 3.61 7.56 7.56h-4.08z"/></svg>`;
+                    const lockAltSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M20 17.722c.595-.347 1-.985 1-1.722V5c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v11c0 .736.405 1.375 1 1.722V18H2v2h20v-2h-2zM5 16V5h14l.002 11z"/></svg>`;
                     const checkSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg>`;
                     const xSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"/></svg>`;
+                    const unlinkSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M8 11a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2z"/><path fill-rule="evenodd" d="M23 12c0 6.075-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1s11 4.925 11 11m-2 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0" clip-rule="evenodd"/></svg>`;
+                    const downloadSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2z"/></svg>`;
+                    const chartSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M3 3v17a1 1 0 0 0 1 1h17v-2H5V3H3z"/><path d="M7 14h3v5H7zm5-5h3v10h-3zm5-5h3v15h-3z"/></svg>`;
+                    const searchDetailSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
 
                     // Switch View Handler
                     window.brainSwitchView = function(viewName) {
                         window.brainCurrentView = viewName;
-                        ['permissions', 'devices', 'pending'].forEach(v => {
+                        ['permissions', 'devices', 'pending', 'downloads'].forEach(v => {
                             const btn = document.getElementById('brain-tab-btn-' + v);
                             if (btn) {
                                 const isActive = (v === viewName);
@@ -3533,31 +3550,97 @@
                         if (!u) return;
                         const trusted = u.trustedDevices || [];
                         let h = `<div style="padding:14px 24px; background:#f9f9f8; border-bottom:2px solid #edece9;">`;
-                        h += `<div style="font-size:12px; font-weight:600; color:#787774; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🔐 Danh sách thiết bị tin cậy (${trusted.length})</div>`;
+                        h += `<div style="font-size:12px; font-weight:700; color:#37352f; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">${lockAltSvg} <span>Danh sách thiết bị tin cậy (${trusted.length})</span></div>`;
                         if (trusted.length === 0) {
                             h += `<div style="font-size:12.5px; color:#aaa; font-style:italic;">Chưa có thiết bị nào được phê duyệt cho tài khoản này.</div>`;
                         } else {
                             h += `<div style="display:flex; flex-direction:column; gap:6px;">`;
                             trusted.forEach(dev => {
                                 let addedStr = '';
-                                if (dev.addedAt && dev.addedAt.toDate) {
-                                    const d = dev.addedAt.toDate();
-                                    addedStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
-                                }
+                                try {
+                                    let d = null;
+                                    if (dev.addedAt) {
+                                        if (typeof dev.addedAt.toDate === 'function') d = dev.addedAt.toDate();
+                                        else if (dev.addedAt instanceof Date) d = dev.addedAt;
+                                        else d = new Date(dev.addedAt);
+                                    }
+                                    if (d && !isNaN(d.getTime())) {
+                                        addedStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                                    }
+                                } catch(e) {}
                                 h += `
                                     <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid #edece9; border-radius:7px; padding:8px 14px; gap:12px;">
                                         <div>
-                                            <div style="font-size:12.5px; font-weight:600; color:#37352f;">🖥️ ${dev.deviceName || dev.deviceId}</div>
-                                            <div style="font-size:11px; color:#999; margin-top:2px;">🌐 IP: ${dev.ip || '?'} · Ngày duyệt: ${addedStr || '?'}</div>
+                                            <div style="font-size:12.5px; font-weight:600; color:#37352f; display:flex; align-items:center; gap:6px;">${desktopSvg} <span>${dev.deviceName || dev.deviceId}</span></div>
+                                            <div style="font-size:11px; color:#787774; margin-top:3px; display:flex; align-items:center; gap:6px;">${globeSvg} <span>IP: ${dev.ip || '?'} · Ngày duyệt: ${addedStr || '?'}</span></div>
                                         </div>
                                         <button onclick="window.authManager.removeTrustedDevice('${uid}', '${dev.deviceId}')"
-                                            style="padding:4px 10px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit;"
+                                            style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit;"
                                             onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
-                                            Gỡ liên kết
+                                            ${unlinkSvg} <span>Gỡ liên kết</span>
                                         </button>
                                     </div>`;
                             });
                             h += `</div>`;
+                        }
+                        h += `</div>`;
+                        const td = row.querySelector('td');
+                        if (td) td.innerHTML = h;
+                        row.style.display = '';
+                    };
+
+                    window.brainToggleDownloadDetail = function(uid) {
+                        const row = document.getElementById('brain-download-panel-' + uid);
+                        if (!row) return;
+                        if (row.style.display !== 'none') {
+                            row.style.display = 'none';
+                            return;
+                        }
+                        document.querySelectorAll('[id^="brain-download-panel-"]').forEach(r => r.style.display = 'none');
+                        const u = _brainUsers.find(x => x.id === uid);
+                        if (!u) return;
+                        const dlHistory = u.downloadHistory || {};
+                        const qIds = Object.keys(dlHistory);
+                        
+                        let h = `<div style="padding:14px 20px; background:#fbfbfa; border-bottom:1px solid #edece9;">`;
+                        h += `<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                            <div style="font-size:12px; font-weight:700; color:#37352f; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">${downloadSvg}<span>Danh sách câu hỏi đã tải (${qIds.length} câu)</span></div>
+                            <div style="font-size:11.5px; color:#787774; font-weight:500;">Tài khoản: <b style="color:#37352f;">${u.fullName || u.email}</b></div>
+                        </div>`;
+                        
+                        if (qIds.length === 0) {
+                            h += `<div style="font-size:12px; color:#787774; font-style:italic;">Tài khoản này chưa tải câu hỏi nào từ Library.</div>`;
+                        } else {
+                            h += `<div style="max-height:280px; overflow-y:auto; border:1px solid #edece9; border-radius:6px; background:#ffffff;">
+                                <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+                                    <thead>
+                                        <tr style="background:#f7f6f3; color:#787774; font-weight:600; font-size:11px; border-bottom:1px solid #edece9; position:sticky; top:0; z-index:1;">
+                                            <th style="padding:8px 12px; width:45px; text-align:center;">STT</th>
+                                            <th style="padding:8px 12px; width:180px;">Mã / ID Câu hỏi</th>
+                                            <th style="padding:8px 12px; width:110px; text-align:center;">Số lần tải</th>
+                                            <th style="padding:8px 12px;">Lịch sử thời gian tải</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                            qIds.forEach((qid, idx) => {
+                                const item = dlHistory[qid] || {};
+                                const count = item.count || 1;
+                                const hist = item.history || [];
+                                const datesStr = hist.map(iso => {
+                                    try {
+                                        const d = new Date(iso);
+                                        return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                                    } catch(e) { return iso; }
+                                }).join(', ');
+                                const rowBg = idx % 2 === 0 ? '#ffffff' : '#fafafa';
+                                h += `<tr style="border-bottom:1px solid #edece9; background:${rowBg};">
+                                    <td style="padding:7px 12px; text-align:center; color:#787774; font-weight:600;">${idx + 1}</td>
+                                    <td style="padding:7px 12px; font-family:Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-weight:600; color:#37352f;">${qid}</td>
+                                    <td style="padding:7px 12px; text-align:center;"><span style="padding:2px 8px; border-radius:4px; background:#f1f1ef; color:#37352f; border:1px solid #edece9; font-weight:600; font-size:11px;">${count} lần</span></td>
+                                    <td style="padding:7px 12px; color:#787774; font-size:11px;">${datesStr || '--'}</td>
+                                </tr>`;
+                            });
+                            h += `</tbody></table></div>`;
                         }
                         h += `</div>`;
                         const td = row.querySelector('td');
@@ -3593,10 +3676,15 @@
 
                         // Tab badges
                         const pendingUsers = _brainUsers.filter(u => u.approved === false);
-                        const pendingDeviceUsers = _brainUsers.filter(u => u.pendingDevice && u.pendingDevice.status === 'pending');
+                        const pendingDeviceUsers = _brainUsers.filter(u => u.approved !== false && u.pendingDevice && u.pendingDevice.status === 'pending');
+                        const downloadedUsers = _brainUsers.filter(u => {
+                            const h = u.downloadHistory || {};
+                            return Object.keys(h).length > 0;
+                        });
                         const badgeAll = document.getElementById('brain-tab-badge-all');
                         const badgePending = document.getElementById('brain-tab-badge-pending');
                         const badgeDevices = document.getElementById('brain-tab-badge-devices');
+                        const badgeDownloads = document.getElementById('brain-tab-badge-downloads');
                         if (badgeAll) badgeAll.textContent = _brainUsers.length;
                         if (badgePending) {
                             badgePending.textContent = pendingUsers.length;
@@ -3605,6 +3693,9 @@
                         if (badgeDevices) {
                             badgeDevices.textContent = pendingDeviceUsers.length;
                             badgeDevices.style.display = pendingDeviceUsers.length > 0 ? 'inline-block' : 'none';
+                        }
+                        if (badgeDownloads) {
+                            badgeDownloads.textContent = downloadedUsers.length;
                         }
 
                         // Apply filter
@@ -3625,11 +3716,59 @@
                         if (filtered.length === 0) {
                             let emptyMsg = 'Không tìm thấy người dùng nào.';
                             if (window.brainCurrentView === 'pending') emptyMsg = 'Tuyệt vời! Hiện không có tài khoản nào đang chờ phê duyệt.';
+                            if (window.brainCurrentView === 'downloads') emptyMsg = 'Chưa có tài khoản nào tải câu hỏi từ Library.';
                             listEl.innerHTML = `<div style="padding:48px; text-align:center; color:#9b9a97; font-size:13.5px;"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px; display:block; opacity:0.35;"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>${emptyMsg}</div>`;
                             return;
                         }
 
                         let html = '';
+
+                        const _getPassBadgeHtml = (d) => {
+                            const passLockSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C9.243 2 7 4.243 7 7v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7c0-2.757-2.243-5-5-5zm6 18H6v-8h12v8zm-9-10V7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9z"/></svg>`;
+                            const keySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M7 14c-2.757 0-5-2.243-5-5s2.243-5 5-5 5 2.243 5 5c0 .327-.042.645-.102.957L17 15v3h3v3h-3v-3h-2l-4.043-4.043C10.045 13.958 9.727 14 9.4 14H7zm0-8C5.346 6 4 7.346 4 9s1.346 3 3 3c.414 0 .809-.074 1.182-.207l.38-.135.291.291L13.172 18H15v-2h2v-2h-2.172l-3.293-3.293.291-.291.135-.38C10.926 9.809 11 9.414 11 9c0-1.654-1.346-3-3-3H7z"/></svg>`;
+                            const editPencilSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M19.045 7.401c.378-.378.586-.88.586-1.414s-.208-1.036-.586-1.414l-1.586-1.586c-.378-.378-.88-.586-1.414-.586s-1.036.208-1.413.585L4 13.585V18h4.413zm-3-3 1.587 1.585-1.59 1.584-1.586-1.585zM6 16v-1.585l7.04-7.018 1.586 1.586L7.587 16zm-2 4h16v2H4z"/></svg>`;
+
+                            if (d.password) {
+                                const isBoss = d.role === 'boss';
+                                const isUnlocked = isBoss ? (window.authManager && window.authManager._unlockedBossUids && window.authManager._unlockedBossUids.has(d.id)) : true;
+                                const displayPass = (isBoss && !isUnlocked) ? '••••••' : d.password;
+                                const clickAction = (isBoss && !isUnlocked)
+                                    ? `window.authManager.revealOrCopyBossPassword('${d.id}', '${d.password}')`
+                                    : `navigator.clipboard.writeText('${d.password}'); if(window.app) window.app.showToast('Đã sao chép mật khẩu: ${d.password}', '📋');`;
+                                const badgeTitle = (isBoss && !isUnlocked)
+                                    ? "Mật khẩu Boss được bảo vệ (Bấm để nhập mã mở khoá)"
+                                    : "Mật khẩu tài khoản (Bấm để sao chép)";
+
+                                return `<span style="display:inline-flex; align-items:center; gap:4px; margin-left:6px;">
+                                    <span onclick="event.stopPropagation(); ${clickAction}"
+                                        title="${badgeTitle}"
+                                        style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:5px; font-size:12px; font-family:monospace; font-weight:700; background:#f7f6f3; color:#37352f; border:1px solid #d0d7de; cursor:pointer; transition:all 0.15s;"
+                                        onmouseover="this.style.background='#ebeae5'; this.style.borderColor='#9b9a97';"
+                                        onmouseout="this.style.background='#f7f6f3'; this.style.borderColor='#d0d7de';">
+                                        ${passLockSvg}
+                                        <span style="letter-spacing:${(isBoss && !isUnlocked) ? '2px' : '0.5px'};">${displayPass}</span>
+                                    </span>
+                                    <button onclick="event.stopPropagation(); window.authManager.setUserPassword('${d.id}');"
+                                        title="Đổi/cập nhật mật khẩu ghi nhớ"
+                                        style="padding:3px 5px; border-radius:4px; border:none; background:transparent; color:#787774; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.15s;"
+                                        onmouseover="this.style.color='#111'; this.style.background='#f1f1ef';"
+                                        onmouseout="this.style.color='#787774'; this.style.background='transparent';">
+                                        ${editPencilSvg}
+                                    </button>
+                                </span>`;
+                            } else if (d.provider === 'google.com') {
+                                return `<span style="font-size:11px; color:#787774; font-style:italic; margin-left:6px;" title="Tài khoản đăng nhập qua Google OAuth">(Google OAuth)</span>`;
+                            } else {
+                                return `<span onclick="event.stopPropagation(); window.authManager.setUserPassword('${d.id}');"
+                                    title="Tài khoản này tạo trước khi có tính năng lưu pass. Bấm để điền mật khẩu ghi nhớ!"
+                                    style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:5px; font-size:11.5px; color:#57606a; font-style:normal; background:#f7f6f3; border:1px dashed #d0d7de; cursor:pointer; margin-left:6px; transition:all 0.15s;"
+                                    onmouseover="this.style.color='#111'; this.style.borderColor='#9b9a97'; this.style.background='#ebeae5';"
+                                    onmouseout="this.style.color='#57606a'; this.style.borderColor='#d0d7de'; this.style.background='#f7f6f3';">
+                                    ${keySvg}
+                                    <span>Chưa lưu pass (Bấm để điền)</span>
+                                </span>`;
+                            }
+                        };
 
                         // ───────────────────────────────────────────
                         // VIEW 1: TÀI KHOẢN & PHÂN QUYỀN
@@ -3751,7 +3890,10 @@
                                                         <span style="font-weight:600; color:#37352f; font-size:13.5px; line-height:1.3; ${data.disabled ? 'text-decoration:line-through;' : ''}">${data.fullName || data.email.split('@')[0]}</span>
                                                         ${statusBadge}
                                                     </div>
-                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">${data.email}</div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                                                        <span>${data.email}</span>
+                                                        ${_getPassBadgeHtml(data)}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
@@ -3823,7 +3965,7 @@
                                 const trusted = data.trustedDevices || [];
                                 const trustedCount = trusted.length;
                                 const pending = data.pendingDevice;
-                                const hasPending = pending && pending.status === 'pending';
+                                const hasPending = data.approved !== false && pending && pending.status === 'pending';
 
                                 let lastLoginStr = '--';
                                 if (data.lastLogin && data.lastLogin.toDate) {
@@ -3841,25 +3983,25 @@
                                     pendingDeviceHtml = `
                                         <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 10px; display:flex; align-items:center; gap:8px; justify-content:space-between;">
                                             <div style="font-size:11.5px; color:#b45309; line-height:1.3;">
-                                                <div style="font-weight:700;">🖥️ ${pending.deviceName || 'Thiết bị lạ'}</div>
-                                                <div style="color:#78716c;">🌐 IP: ${pending.ip || 'Unknown'}</div>
+                                                <div style="font-weight:700; display:flex; align-items:center; gap:5px;">${desktopSvg} <span>${pending.deviceName || 'Thiết bị lạ'}</span></div>
+                                                <div style="color:#78716c; margin-top:2px; display:flex; align-items:center; gap:5px;">${globeSvg} <span>IP: ${pending.ip || 'Unknown'}</span></div>
                                             </div>
                                             <div style="display:flex; gap:4px; flex-shrink:0;">
                                                 <button onclick="window.authManager.approveDevice('${data.id}', ${JSON.stringify(pending).replace(/"/g, '&quot;')})"
                                                     title="Cho phép thiết bị này"
-                                                    style="padding:4px 8px; border-radius:5px; border:none; background:#16a34a; color:#fff; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;">
-                                                    ✅ Duyệt
+                                                    style="display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:5px; border:1px solid #86efac; background:#dcfce7; color:#15803d; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;">
+                                                    ${checkSvg} Duyệt
                                                 </button>
                                                 <button onclick="window.authManager.rejectDevice('${data.id}')"
                                                     title="Từ chối thiết bị này"
-                                                    style="padding:4px 8px; border-radius:5px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;">
-                                                    ❌ Từ chối
+                                                    style="display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:5px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;">
+                                                    ${xSvg} Từ chối
                                                 </button>
                                             </div>
                                         </div>
                                     `;
                                 } else {
-                                    pendingDeviceHtml = `<span style="color:#16a34a; font-size:11.5px; font-weight:500;">✓ Không có yêu cầu</span>`;
+                                    pendingDeviceHtml = `<span style="display:inline-flex; align-items:center; gap:5px; color:#15803d; font-size:12px; font-weight:500;">${checkSvg} <span>Không có yêu cầu</span></span>`;
                                 }
 
                                 html += `
@@ -3873,16 +4015,19 @@
                                                 </div>
                                                 <div>
                                                     <div style="font-weight:600; color:#37352f; font-size:13px;">${data.fullName || data.email.split('@')[0]}</div>
-                                                    <div style="font-size:11.5px; color:#787774;">${data.email}</div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">
+                                                        <span>${data.email}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td style="padding:12px 16px;">
                                             <button onclick="window.brainToggleDevicePanel('${data.id}')"
-                                                style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s; background:${trustedCount > 0 ? '#eff6ff' : '#f5f5f5'}; color:${trustedCount > 0 ? '#2563eb' : '#555'}; border:1px solid ${trustedCount > 0 ? '#bfdbfe' : '#e0e0e0'};"
-                                                onmouseover="this.style.opacity='0.85';"
-                                                onmouseout="this.style.opacity='1';">
-                                                <span>🔐 ${trustedCount} thiết bị</span>
+                                                style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; background:${trustedCount > 0 ? '#f7f6f3' : '#ffffff'}; color:${trustedCount > 0 ? '#37352f' : '#787774'}; border:1px solid ${trustedCount > 0 ? '#d0d7de' : '#edece9'};"
+                                                onmouseover="this.style.background='#ebeae5'; this.style.borderColor='#9b9a97';"
+                                                onmouseout="this.style.background='${trustedCount > 0 ? '#f7f6f3' : '#ffffff'}'; this.style.borderColor='${trustedCount > 0 ? '#d0d7de' : '#edece9'}';">
+                                                ${lockAltSvg}
+                                                <span>${trustedCount} thiết bị</span>
                                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                                             </button>
                                         </td>
@@ -3891,8 +4036,8 @@
                                         </td>
                                         <td style="padding:12px 16px;">
                                             <div style="font-size:12px; color:#37352f; font-weight:500;">
-                                                <div>🖥️ ${data.activeSessionDevice || (data.devices ? data.devices.length + ' máy từng dùng' : 'Chưa rõ')}</div>
-                                                <div style="font-size:11px; color:#787774; margin-top:2px;">🌐 ${data.devices ? (data.ips ? data.ips.length : 0) + ' IP' : ''}</div>
+                                                <div style="display:flex; align-items:center; gap:5px;">${desktopSvg} <span>${data.activeSessionDevice || (data.devices ? data.devices.length + ' máy từng dùng' : 'Chưa rõ')}</span></div>
+                                                <div style="font-size:11px; color:#787774; margin-top:3px; display:flex; align-items:center; gap:5px;">${globeSvg} <span>${data.devices ? (data.ips ? data.ips.length : 0) + ' IP' : '0 IP'}</span></div>
                                             </div>
                                         </td>
                                         <td style="padding:12px 16px; font-size:12px; color:#37352f; font-weight:500;">
@@ -3949,7 +4094,9 @@
                                                 </div>
                                                 <div>
                                                     <div style="font-weight:600; color:#37352f; font-size:13.5px;">${data.fullName || 'Chưa đặt tên'}</div>
-                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">${data.email}</div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">
+                                                        <span>${data.email}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
@@ -3973,6 +4120,124 @@
                                                 </button>
                                             </div>
                                         </td>
+                                    </tr>`;
+                            });
+
+                            html += `</tbody></table>`;
+                        }
+
+                        // ───────────────────────────────────────────
+                        // VIEW 4: THỐNG KÊ TẢI ĐỀ TỪ LIBRARY
+                        // ───────────────────────────────────────────
+                        else if (window.brainCurrentView === 'downloads') {
+                            let sysUniqueTotal = 0;
+                            let sysDownloadTotal = 0;
+                            filtered.forEach(u => {
+                                const dh = u.downloadHistory || {};
+                                sysUniqueTotal += Object.keys(dh).length;
+                                sysDownloadTotal += Object.values(dh).reduce((sum, v) => sum + (v && v.count ? v.count : 0), 0);
+                            });
+
+                            html = `
+                                <div style="padding:10px 20px; background:#f7f6f3; border-bottom:1px solid #edece9; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <span style="font-size:12px; font-weight:700; color:#37352f; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">${chartSvg} <span>Tổng quan tải đề:</span></span>
+                                        <span style="font-size:12px; color:#37352f; background:#ffffff; padding:3px 10px; border-radius:5px; border:1px solid #d0d7de; font-weight:600;">Tổng câu đã tải: <b>${sysUniqueTotal}</b></span>
+                                        <span style="font-size:12px; color:#37352f; background:#ffffff; padding:3px 10px; border-radius:5px; border:1px solid #d0d7de; font-weight:600;">Tổng lượt tải: <b>${sysDownloadTotal}</b></span>
+                                    </div>
+                                    <div style="font-size:11.5px; color:#787774;">Tự động đồng bộ từ Library khi học sinh xuất đề</div>
+                                </div>
+                                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#f7f6f3; border-bottom:1px solid #edece9;">
+                                            <th style="padding:10px 20px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Tài khoản</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:120px;">Vai trò</th>
+                                            <th style="padding:10px 16px; text-align:center; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:150px;">Số câu đã tải</th>
+                                            <th style="padding:10px 16px; text-align:center; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:130px;">Tổng lượt tải</th>
+                                            <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:160px;">Lần tải gần nhất</th>
+                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:140px;">Hành động</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                            filtered.forEach((data, idx) => {
+                                let avatarBg = 'linear-gradient(135deg, #94a3b8, #64748b)';
+                                if (data.role === 'boss') avatarBg = 'linear-gradient(135deg, #a855f7, #7c3aed)';
+                                else if (data.role === 'admin') avatarBg = 'linear-gradient(135deg, #f59e0b, #d97706)';
+
+                                let roleBadgeHtml = '';
+                                if (data.role === 'boss') {
+                                    roleBadgeHtml = `<span style="padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600; background:rgba(168,85,247,0.12); color:#9333ea; border:1px solid rgba(147,51,234,0.25);">${starSvg} Boss</span>`;
+                                } else if (data.role === 'admin') {
+                                    roleBadgeHtml = `<span style="padding:2px 7px; border-radius:4px; font-size:11px; font-weight:600; background:#fbf3db; color:#89632a; border:1px solid #f5e4b7;">${shieldSvg} Admin</span>`;
+                                } else {
+                                    roleBadgeHtml = `<span style="padding:2px 6px; border-radius:4px; font-size:11px; font-weight:500; background:#f1f1ef; color:#787774; border:1px solid #edece9;">${userRoleSvg} User</span>`;
+                                }
+
+                                const dlHistory = data.downloadHistory || {};
+                                const dlUniqueCount = Object.keys(dlHistory).length;
+                                const dlTotalCount = Object.values(dlHistory).reduce((sum, v) => sum + (v && v.count ? v.count : 0), 0);
+
+                                let lastDlStr = '--';
+                                if (data.lastDownloadAt) {
+                                    try {
+                                        let d = data.lastDownloadAt.toDate ? data.lastDownloadAt.toDate() : new Date(data.lastDownloadAt);
+                                        if (d && !isNaN(d.getTime())) {
+                                            lastDlStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+                                        }
+                                    } catch(e) {}
+                                }
+
+                                const rowBg = idx % 2 === 0 ? 'transparent' : 'rgba(247, 246, 243, 0.4)';
+
+                                let dlUniqueBadge = '';
+                                if (dlUniqueCount > 0) {
+                                    dlUniqueBadge = `
+                                        <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:5px; font-size:12px; font-weight:600; background:#f7f6f3; border:1px solid #d0d7de; color:#37352f;">
+                                            ${downloadSvg}<span>${dlUniqueCount} câu</span>
+                                        </span>
+                                    `;
+                                } else {
+                                    dlUniqueBadge = `<span style="color:#787774; font-size:12px; font-style:italic;">Chưa tải câu nào</span>`;
+                                }
+
+                                html += `
+                                    <tr style="border-bottom:1px solid #edece9; background:${rowBg}; transition:background 0.12s; ${data.disabled ? 'opacity:0.6;' : ''}"
+                                        onmouseover="this.style.background='#f7f6f3'"
+                                        onmouseout="this.style.background='${rowBg}'">
+                                        <td style="padding:12px 20px;">
+                                            <div style="display:flex; align-items:center; gap:12px;">
+                                                <div style="width:34px; height:34px; border-radius:50%; background:${avatarBg}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase;">
+                                                    ${(data.fullName || data.email)[0].toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight:600; color:#37352f; font-size:13.5px; ${data.disabled ? 'text-decoration:line-through;' : ''}">${data.fullName || data.email.split('@')[0]}</div>
+                                                    <div style="font-size:11.5px; color:#787774; margin-top:2px;">
+                                                        <span>${data.email}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style="padding:12px 16px;">${roleBadgeHtml}</td>
+                                        <td style="padding:12px 16px; text-align:center;">${dlUniqueBadge}</td>
+                                        <td style="padding:12px 16px; text-align:center; font-weight:600; color:${dlTotalCount > 0 ? '#37352f' : '#787774'}; font-size:12px;">
+                                            ${dlTotalCount > 0 ? dlTotalCount + ' lượt' : '--'}
+                                        </td>
+                                        <td style="padding:12px 16px; font-size:12px; color:#787774;">${lastDlStr}</td>
+                                        <td style="padding:12px 20px; text-align:right;">
+                                            ${dlUniqueCount > 0 ? `
+                                                <button onclick="window.brainToggleDownloadDetail('${data.id}')"
+                                                    title="Xem chi tiết các câu đã tải"
+                                                    style="display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:5px; border:1px solid #d0d7de; background:#ffffff; color:#37352f; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                                                    onmouseover="this.style.background='#ebeae5'; this.style.borderColor='#9b9a97';"
+                                                    onmouseout="this.style.background='#ffffff'; this.style.borderColor='#d0d7de';">
+                                                    ${searchDetailSvg} <span>Xem ${dlUniqueCount} câu</span>
+                                                </button>
+                                            ` : '<span style="color:#787774; font-size:11.5px; opacity:0.6;">Chưa có</span>'}
+                                        </td>
+                                    </tr>
+                                    <tr id="brain-download-panel-${data.id}" style="display:none; background:#fafafa;">
+                                        <td colspan="6" style="padding:0;"></td>
                                     </tr>`;
                             });
 

@@ -3325,7 +3325,7 @@ class QuestionBankManager {
         const opacityStyle = hasPending ? '1' : '0.6';
 
         html += `
-            <div class="qb-accordion-group ${isSelectedPending ? 'is-open' : ''}" data-grade="PENDING" style="margin-bottom: 16px; opacity: ${opacityStyle}; border: none; background: transparent; box-shadow: none; overflow: visible; border-radius: 0;" onclick="window.questionBank.selectGrade('PENDING')">
+            <div class="qb-accordion-group ${isSelectedPending ? 'is-open' : ''}" data-grade="PENDING" style="margin-bottom: 16px; opacity: ${opacityStyle}; border: none; background: transparent; box-shadow: none; overflow: visible; border-radius: 0;">
                 <div class="qb-grade-bar" style="border-radius: 12px; border: 1px solid ${pendingBorder}; padding: 8px 12px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; color: ${pendingColor}; background: ${pendingBg}; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" onmouseover="this.style.opacity='0.9';" onmouseout="this.style.opacity='1';">
                     <svg class="qb-grade-toggle-icon" viewBox="0 0 24 24" style="width: 15px; height: 15px; margin-right: 6px; fill: none; transition: transform 0.2s; transform: ${isSelectedPending ? 'rotate(90deg)' : 'rotate(0deg)'}; color: currentColor; opacity: 0.6;"><polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     
@@ -3948,6 +3948,23 @@ class QuestionBankManager {
         const elShort = document.getElementById('qb-cnt-short'); if (elShort) elShort.textContent = cntShort;
         const elEssay = document.getElementById('qb-cnt-essay'); if (elEssay) elEssay.textContent = cntEssay;
 
+        const breadcrumbTitle = document.getElementById('qb-current-breadcrumb-title');
+        if (breadcrumbTitle) {
+            if (this.selectedGrade === 'PENDING') {
+                breadcrumbTitle.textContent = 'Các câu hỏi cần duyệt';
+            } else if (this.selectedForm && this.selectedForm !== "ALL") {
+                breadcrumbTitle.textContent = `${this.selectedGrade} / ${this.selectedChapter} / ${this.selectedLesson} / ${this.selectedForm}`;
+            } else if (this.selectedLesson && this.selectedLesson !== "ALL") {
+                breadcrumbTitle.textContent = `${this.selectedGrade} / ${this.selectedChapter} / ${this.selectedLesson}`;
+            } else if (this.selectedChapter && this.selectedChapter !== "ALL") {
+                breadcrumbTitle.textContent = `${this.selectedGrade} / ${this.selectedChapter}`;
+            } else if (this.selectedGrade && this.selectedGrade !== "ALL") {
+                breadcrumbTitle.textContent = this.selectedGrade;
+            } else {
+                breadcrumbTitle.textContent = 'Tất cả câu hỏi';
+            }
+        }
+
         const filtered = activeQ.filter(q => {
             const matchesSearch = !this.searchQuery ||
                 (q.content && q.content.toLowerCase().includes(this.searchQuery)) ||
@@ -3989,6 +4006,15 @@ class QuestionBankManager {
         }
 
         if (filtered.length === 0) {
+            if (this.selectedGrade === 'PENDING') {
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 5rem 1rem; color: #64748b; font-size: 1.1rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 12px;">🎉</div>
+                    <h3 style="color: #1e293b; margin-top: 10px; font-weight: 800;">Hiện không có câu hỏi nào chờ duyệt</h3>
+                    <p style="color: #64748b; margin-bottom: 24px;">Toàn bộ câu hỏi đã được phê duyệt và đưa vào Ngân hàng câu hỏi chính thức.</p>
+                    <button class="btn-primary-red-pill" onclick="const btn = document.getElementById('btn-qb-input-file'); if (btn) btn.click(); else { const d = document.getElementById('btn-qb-direct-code'); if (d) d.click(); }">+ Nhập câu hỏi TeX mới</button>
+                </div>`;
+                return;
+            }
             const topicDisplay = this.selectedForm && this.selectedForm !== "ALL" ? `${this.selectedLesson} • ${this.selectedForm}` : (this.selectedLesson !== "ALL" ? `${this.selectedChapter} • ${this.selectedLesson}` : (this.selectedChapter !== "ALL" ? this.selectedChapter : this.selectedGrade));
             grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 5rem 1rem; color: #64748b; font-size: 1.1rem;">
                 <div style="font-size: 3.5rem; margin-bottom: 12px;">📭</div>
