@@ -230,6 +230,8 @@ class QuestionBankManager {
         this.searchQuery = "";
         this.managerSelectedGrade = "TOÁN 12";
         this.solutionsVisible = false;
+        this.currentPage = 1;
+        this.pageSize = 8;
         this.undoStack = [];
         this.redoStack = [];
         this.questionsCache = [];
@@ -1467,6 +1469,30 @@ class QuestionBankManager {
         }
     }
 
+    approveSingleQuestion(qId) {
+        if (!qId) return;
+        this.pushUndoState("Duyệt một câu hỏi");
+        let questions = this.getAllQuestions();
+        const targetQ = questions.find(q => q.id === qId);
+        if (!targetQ) return;
+
+        targetQ.status = 'approved';
+        if (this.pendingSelected) {
+            this.pendingSelected.delete(qId);
+        }
+        this.saveAllQuestions(questions);
+
+        // Kiểm tra xem trong mục pending còn câu nào không
+        const allPending = questions.filter(q => q.status === 'pending');
+        if (this.selectedGrade === 'PENDING' && allPending.length === 0) {
+            this.selectedGrade = null; // Tự động về trang chính nếu đã duyệt hết sạch
+        }
+
+        this.renderSidebarTree();
+        this.renderQuestionsGrid();
+        if (window.app) window.app.showToast("✅ Đã duyệt câu hỏi vào Ngân hàng chính thức!", "✨");
+    }
+
     approveAllPending() {
         this.pushUndoState("Duyệt tất cả câu hỏi");
         let questions = this.getAllQuestions();
@@ -1496,6 +1522,7 @@ class QuestionBankManager {
                 this.selectedGrade = null; // Exit pending view if no pending questions left
             }
             
+            this.currentPage = 1;
             this.renderSidebarTree();
             this.renderQuestionsGrid();
             if (window.app) window.app.showToast(`✅ Đã duyệt ${approvedCount} câu hỏi!`, "✨");
@@ -1551,7 +1578,8 @@ class QuestionBankManager {
             const extTitle = this._extractExamTitle(q);
             const matchName = cleanName && cleanName.length >= 3 && (extTitle.toLowerCase() === cleanName.toLowerCase() || extTitle.toLowerCase().includes(cleanName.toLowerCase()) || cleanName.toLowerCase().includes(extTitle.toLowerCase()));
             const matchCitation = cleanName && cleanName.length >= 3 && q.citation && q.citation.toLowerCase().includes(cleanName.toLowerCase());
-            return matchId || matchName || matchCitation;
+            const matchSources = Array.isArray(q.sources) && q.sources.some(s => (s.examId === sourceId) || (cleanName && s.examTitle && s.examTitle.toLowerCase().includes(cleanName.toLowerCase())));
+            return matchId || matchName || matchCitation || matchSources;
         });
 
         const count = targets.length;
@@ -1562,14 +1590,49 @@ class QuestionBankManager {
 
         const displayLabel = cleanName && !cleanName.startsWith("exam_") ? cleanName : (targets[0] ? this._extractExamTitle(targets[0]) : sourceId);
 
-        if (confirm(`⚠️ Bạn có chắc chắn muốn XÓA TOÀN BỘ ${count} câu hỏi thuộc Đề thi/Nguồn "${displayLabel}" khỏi Ngân Hàng không?\n\n💡 (Toàn bộ dữ liệu câu hỏi của đề này sẽ được làm sạch khỏi hệ thống Ngân hàng)`)) {
+        if (confirm(`⚠️ Bạn có chắc chắn muốn XÓA TOÀN BỘ ${count} câu hỏi thuộc Đề thi/Nguồn "${displayLabel}" khỏi Ngân Hàng không?\n\n💡 (Đối với câu dùng chung nhiều đề, chỉ gỡ nguồn đề này ra khỏi câu hỏi mà không làm mất câu ở đề khác)`)) {
             this.pushUndoState(`Xóa nguồn đề ${displayLabel}`);
-            const remained = questions.filter(q => {
+            const remained = [];
+            questions.forEach(q => {
                 const matchId = (sourceId && sourceId !== 'undefined' && sourceId !== 'null' && q.sourceExamId === sourceId);
                 const extTitle = this._extractExamTitle(q);
                 const matchName = cleanName && cleanName.length >= 3 && (extTitle.toLowerCase() === cleanName.toLowerCase() || extTitle.toLowerCase().includes(cleanName.toLowerCase()) || cleanName.toLowerCase().includes(extTitle.toLowerCase()));
                 const matchCitation = cleanName && cleanName.length >= 3 && q.citation && q.citation.toLowerCase().includes(cleanName.toLowerCase());
-                return !(matchId || matchName || matchCitation);
+                const matchSources = Array.isArray(q.sources) && q.sources.some(s => (s.examId === sourceId) || (cleanName && s.examTitle && s.examTitle.toLowerCase().includes(cleanName.toLowerCase())));
+                const isTarget = matchId || matchName || matchCitation || matchSources;
+
+                if (!isTarget) {
+                    remained.push(q);
+                    return;
+                }
+
+                // Nếu câu hỏi có nhiều nguồn: chỉ gỡ nguồn này ra khỏi câu hỏi, bảo tồn câu hỏi cho các đề khác
+                if (Array.isArray(q.sources) && q.sources.length > 1) {
+                    q.sources = q.sources.filter(s => {
+                        const sMatch = (sourceId && s.examId === sourceId) ||
+                                       (cleanName && s.examTitle && s.examTitle.toLowerCase().includes(cleanName.toLowerCase()));
+                        return !sMatch;
+                    });
+                    if (q.sources.length > 0) {
+                        q.citation = q.sources.map(s => `Nguồn: ${s.examTitle}${s.qNum ? ` (${s.qNum})` : ''}`).join(' | ');
+                        if (Array.isArray(q.solutions)) {
+                            q.solutions = q.solutions.filter(sol => !sol.source || !sol.source.toLowerCase().includes(cleanName.toLowerCase()));
+                        }
+                        remained.push(q);
+                        return;
+                    }
+                } else if (q.citation && q.citation.includes('|')) {
+                    const citParts = q.citation.split('|').map(p => p.trim()).filter(p => !p.toLowerCase().includes(cleanName.toLowerCase()));
+                    if (citParts.length > 0) {
+                        q.citation = citParts.join(' | ');
+                        if (Array.isArray(q.solutions)) {
+                            q.solutions = q.solutions.filter(sol => !sol.source || !sol.source.toLowerCase().includes(cleanName.toLowerCase()));
+                        }
+                        remained.push(q);
+                        return;
+                    }
+                }
+                // Nếu chỉ có 1 nguồn duy nhất -> xóa hẳn khỏi Ngân hàng
             });
             this.saveAllQuestions(remained);
             
@@ -1589,7 +1652,7 @@ class QuestionBankManager {
 
             this.renderSidebarTree();
             this.renderQuestionsGrid();
-            if (window.app) window.app.showToast(`🗑️ Đã xóa sạch ${count} câu thuộc đề "${displayLabel}" khỏi Ngân Hàng và Database gốc!`, "✅");
+            if (window.app) window.app.showToast(`🗑️ Đã xóa sạch đề "${displayLabel}" khỏi Ngân Hàng và Database gốc!`, "✅");
 
             if (keepModalOpen && document.getElementById('modal-manage-sources')) {
                 this._renderSourceModalView(null, '');
@@ -1660,14 +1723,27 @@ class QuestionBankManager {
         const questions = this.getAllQuestions();
         const sourcesMap = new Map();
         questions.forEach(q => {
-            const srcName = this._extractExamTitle(q);
-            const srcId = q.sourceExamId || srcName;
-            if (!sourcesMap.has(srcName)) {
-                sourcesMap.set(srcName, { id: srcId, name: srcName, count: 0, questions: [] });
+            const srcNames = [];
+            if (Array.isArray(q.sources) && q.sources.length > 0) {
+                q.sources.forEach(s => {
+                    const name = (s.examTitle || '').trim();
+                    if (name && !srcNames.includes(name)) srcNames.push(name);
+                });
             }
-            const grp = sourcesMap.get(srcName);
-            grp.count++;
-            grp.questions.push(q);
+            if (srcNames.length === 0) {
+                const single = this._extractExamTitle(q);
+                if (single) srcNames.push(single);
+            }
+
+            srcNames.forEach(srcName => {
+                const srcId = q.sourceExamId || srcName;
+                if (!sourcesMap.has(srcName)) {
+                    sourcesMap.set(srcName, { id: srcId, name: srcName, count: 0, questions: [] });
+                }
+                const grp = sourcesMap.get(srcName);
+                grp.count++;
+                grp.questions.push(q);
+            });
         });
         return sourcesMap;
     }
@@ -1871,6 +1947,104 @@ class QuestionBankManager {
         return totalAdded;
     }
 
+    normalizeLaTeXForDeduplication(text) {
+        if (!text || typeof text !== 'string') return '';
+        let s = text.trim();
+        // 1. Remove unescaped LaTeX comments (% ...)
+        s = s.replace(/((?<!\\))%.*/g, '');
+        // 2. Remove question labels at start, e.g. "Câu 1:", "Bài 12.", "[2D1-1.2-1]", "[Mức độ 3]", "(Chuyên LHP 2025)"
+        s = s.replace(/^(?:\s*\[[^\]]+\]|\s*(?:câu|bài)\s*\d+[\s\.:\-_]*|\s*\([^\)]*(?:thpt|sở|trường|đề|chuyên)[^\)]*\))+/gi, '');
+        // 3. Remove image / tikz commands / includegraphics paths
+        s = s.replace(/\\includegraphics(?:\[[^\]]*\])?\{[^}]+\}/gi, '[IMAGE]');
+        s = s.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/gi, '[IMAGE]');
+        // 4. Normalize common LaTeX synonym commands
+        s = s.replace(/\\dfrac\b/g, '\\frac');
+        s = s.replace(/\\le\b/g, '\\leq');
+        s = s.replace(/\\ge\b/g, '\\geq');
+        s = s.replace(/\\parallel\b/g, '//');
+        s = s.replace(/\\cdot\b/g, '.');
+        s = s.replace(/\\times\b/g, '.');
+        s = s.replace(/\\mathbb\{R\}/g, '\\mathbf{R}');
+        s = s.replace(/\\mathbb\s*R/g, '\\mathbf{R}');
+        // 5. Strip invisible spacing / sizing macros
+        s = s.replace(/\\left\b/g, '');
+        s = s.replace(/\\right\b/g, '');
+        s = s.replace(/\\displaystyle\b/g, '');
+        s = s.replace(/\\limits\b/g, '');
+        s = s.replace(/\\nolimits\b/g, '');
+        s = s.replace(/\\quad\b/g, ' ');
+        s = s.replace(/\\qquad\b/g, ' ');
+        s = s.replace(/\\,|\\;|\\!|\\:/g, ' ');
+        s = s.replace(/~/g, ' ');
+        // 6. Normalize punctuation inside math (like ( 0 ; 1 ) -> (0;1))
+        s = s.replace(/\s*([;,\(\)\[\]\{\}\+\-\*\/=<>])\s*/g, '$1');
+        // 7. Normalize all whitespace sequences to single space and lowercase
+        s = s.replace(/\s+/g, ' ').trim().toLowerCase();
+        return s;
+    }
+
+    isQuestionDuplicate(qNew, qExisting) {
+        if (!qNew || !qExisting) return false;
+
+        // Normalize stems
+        const stem1 = this.normalizeLaTeXForDeduplication(qNew.content || '');
+        const stem2 = this.normalizeLaTeXForDeduplication(qExisting.content || '');
+        if (!stem1 || !stem2 || stem1 !== stem2) return false;
+
+        // If types are different, not duplicate
+        const type1 = (qNew.type || 'MCQ').toUpperCase();
+        const type2 = (qExisting.type || 'MCQ').toUpperCase();
+        if (type1 !== type2) return false;
+
+        // Type-specific checks:
+        if (type1 === 'MCQ') {
+            const opts1 = (qNew.options || []).map(o => this.normalizeLaTeXForDeduplication(o));
+            const opts2 = (qExisting.options || []).map(o => this.normalizeLaTeXForDeduplication(o));
+            if (opts1.length === 4 && opts2.length === 4) {
+                // Check if options match (either exact order or shuffled)
+                const sorted1 = [...opts1].sort().join('###');
+                const sorted2 = [...opts2].sort().join('###');
+                if (sorted1 !== sorted2) return false;
+
+                // Also check if correct answer content matches if correct idx is defined
+                if (qNew.correct !== undefined && qNew.correct !== null &&
+                    qExisting.correct !== undefined && qExisting.correct !== null) {
+                    const correctOpt1 = opts1[qNew.correct];
+                    const correctOpt2 = opts2[qExisting.correct];
+                    if (correctOpt1 && correctOpt2 && correctOpt1 !== correctOpt2) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        if (type1 === 'TABULAR') {
+            const st1 = qNew.statements || [];
+            const st2 = qExisting.statements || [];
+            if (st1.length !== 4 || st2.length !== 4) return false;
+            // STRICT 4/4 requirement: all 4 statements must match
+            for (let i = 0; i < 4; i++) {
+                const text1 = this.normalizeLaTeXForDeduplication(st1[i].text || '');
+                const text2 = this.normalizeLaTeXForDeduplication(st2[i].text || '');
+                if (text1 !== text2) return false;
+            }
+            return true;
+        }
+
+        if (type1 === 'SHORT') {
+            const val1 = String(qNew.correctValue || '').replace(/\s+/g, '').replace(',', '.').toLowerCase();
+            const val2 = String(qExisting.correctValue || '').replace(/\s+/g, '').replace(',', '.').toLowerCase();
+            if (val1 && val2 && val1 !== val2) {
+                return false;
+            }
+            return true;
+        }
+
+        // ESSAY
+        return true;
+    }
+
     syncExamToBank(examObj, saveAfter = true, showToast = false) {
         if (!examObj) return { added: 0, updated: 0 };
         const allQ = this.getAllQuestions();
@@ -1893,32 +2067,107 @@ class QuestionBankManager {
         allFromExam.forEach((q, idx) => {
             if (!q.content || !q.content.trim()) return;
 
+            const qNumLabel = q.title ? ` (${q.title})` : ` (Câu ${idx + 1})`;
+            const qNumOnly = (q.title || `Câu ${idx + 1}`).trim();
+            const citationSnippet = `Nguồn: ${cleanTitle}${qNumLabel}`;
+
+            // Check if question already exists using robust LaTeX deduplication
             let existingQ = null;
-            const normContent = q.content.trim().replace(/\s+/g, ' ').toLowerCase();
             const exists = allQ.some(existing => {
-                if (!existing.content) return false;
-                const exContent = existing.content.trim().replace(/\s+/g, ' ').toLowerCase();
-                const isSameSource = (existing.sourceExamId === sourceId) ||
-                    (existing.citation && existing.citation.toLowerCase().includes(cleanTitle.toLowerCase()));
-                // Chỉ bỏ qua nếu câu hỏi bị trùng NỘI DUNG trong CÙNG MỘT ĐỀ (isSameSource)
-                if (exContent === normContent && isSameSource) {
+                if (this.isQuestionDuplicate(q, existing)) {
                     existingQ = existing;
                     return true;
                 }
                 return false;
             });
 
-            if (exists) {
-                // Update rawLatex if the newly compiled file has original TikZ but the cached one doesn't
-                if (existingQ && q.rawLatex && q.rawLatex.includes('% <tikz-original>') && (!existingQ.rawLatex || !existingQ.rawLatex.includes('% <tikz-original>'))) {
+            if (exists && existingQ) {
+                // === CÂU HỎI TRÙNG: GỘP ĐA NGUỒN & ĐA LỜI GIẢI (PHƯƠNG ÁN 1 + C) ===
+                let wasModified = false;
+
+                // 1. Khởi tạo mảng sources nếu chưa có
+                if (!Array.isArray(existingQ.sources)) {
+                    existingQ.sources = [];
+                    if (existingQ.citation) {
+                        const citParts = existingQ.citation.split('|');
+                        citParts.forEach(p => {
+                            const trimmed = p.trim().replace(/^Ngu?ồn:\s*/i, '');
+                            if (trimmed) {
+                                const qMatch = trimmed.match(/\(([^\)]+)\)$/);
+                                const qN = qMatch ? qMatch[1] : '';
+                                const eT = trimmed.replace(/\s*\([^\)]+\)$/, '').trim();
+                                existingQ.sources.push({ examTitle: eT, examId: existingQ.sourceExamId || eT, qNum: qN });
+                            }
+                        });
+                    }
+                }
+
+                // 2. Kiểm tra xem nguồn đề này đã có trong danh sách nguồn chưa
+                const hasThisSource = existingQ.sources.some(s =>
+                    (s.examId && s.examId === sourceId) ||
+                    (s.examTitle && s.examTitle.toLowerCase() === cleanTitle.toLowerCase())
+                );
+
+                if (!hasThisSource) {
+                    existingQ.sources.push({
+                        examId: sourceId,
+                        examTitle: cleanTitle,
+                        qNum: qNumOnly,
+                        addedAt: new Date().toISOString()
+                    });
+
+                    // Cập nhật citation hiển thị
+                    if (!existingQ.citation) {
+                        existingQ.citation = citationSnippet;
+                    } else if (!existingQ.citation.toLowerCase().includes(cleanTitle.toLowerCase())) {
+                        existingQ.citation = `${existingQ.citation} | ${citationSnippet}`;
+                    }
+                    wasModified = true;
+                }
+
+                // 3. Khởi tạo mảng solutions (Phương án C) nếu chưa có
+                if (!Array.isArray(existingQ.solutions)) {
+                    existingQ.solutions = [];
+                    if (existingQ.solution && existingQ.solution.trim()) {
+                        const firstSrc = (existingQ.sources && existingQ.sources[0]) ? `${existingQ.sources[0].examTitle}${existingQ.sources[0].qNum ? ` (${existingQ.sources[0].qNum})` : ''}` : "Lời giải 1";
+                        existingQ.solutions.push({
+                            source: firstSrc,
+                            text: existingQ.solution
+                        });
+                    }
+                }
+
+                // 4. Bổ sung lời giải mới nếu có nội dung khác biệt
+                if (q.solution && q.solution.trim()) {
+                    const normNewSol = this.normalizeLaTeXForDeduplication(q.solution);
+                    const isSolDuplicate = existingQ.solutions.some(s => this.normalizeLaTeXForDeduplication(s.text) === normNewSol);
+                    if (!isSolDuplicate) {
+                        existingQ.solutions.push({
+                            source: `${cleanTitle}${qNumLabel}`,
+                            text: q.solution
+                        });
+                        wasModified = true;
+                    }
+                }
+
+                // 5. Cập nhật rawLatex nếu bản mới có TikZ gốc
+                if (q.rawLatex && q.rawLatex.includes('% <tikz-original>') && (!existingQ.rawLatex || !existingQ.rawLatex.includes('% <tikz-original>'))) {
                     existingQ.rawLatex = q.rawLatex;
+                    wasModified = true;
+                }
+
+                // 6. Cập nhật rawSourceWithTikz nếu bản mới có code TikZ gốc mà bản cũ chưa có
+                if (q.rawSourceWithTikz && (!existingQ.rawSourceWithTikz)) {
+                    existingQ.rawSourceWithTikz = q.rawSourceWithTikz;
+                    wasModified = true;
+                }
+
+                if (wasModified) {
                     updatedCount++;
                 }
             } else {
+                // === CÂU HỎI MỚI CHƯA CÓ TRONG NGÂN HÀNG: TẠO MỚI ===
                 const classification = this.autoClassifyQuestion(q, examObj.grade || "TOÁN 12", cleanTitle);
-
-                const qNumLabel = q.title ? ` (${q.title})` : ` (Câu ${idx + 1})`;
-                const citationText = `Nguồn: ${cleanTitle}${qNumLabel}`;
 
                 const newQ = {
                     id: `sync_${Date.now()}_${Math.floor(Math.random() * 90000 + 10000)}_${idx}`,
@@ -1937,7 +2186,15 @@ class QuestionBankManager {
                     correct: q.correct !== undefined ? q.correct : null,
                     correctValue: q.correctValue !== undefined ? q.correctValue : null,
                     solution: q.solution || '',
-                    citation: citationText
+                    solutions: q.solution && q.solution.trim() ? [{ source: `${cleanTitle}${qNumLabel}`, text: q.solution }] : [],
+                    sources: [{
+                        examId: sourceId,
+                        examTitle: cleanTitle,
+                        qNum: qNumOnly,
+                        addedAt: new Date().toISOString()
+                    }],
+                    citation: citationSnippet,
+                    rawSourceWithTikz: q.rawSourceWithTikz || null
                 };
 
                 if (newQ.type === 'MCQ') {
@@ -1953,12 +2210,15 @@ class QuestionBankManager {
             }
         });
 
-        if (addedCount > 0 && saveAfter) {
+        if ((addedCount > 0 || updatedCount > 0) && saveAfter) {
             this.saveAllQuestions(allQ);
             this.renderSidebarTree();
             this.renderQuestionsGrid();
             if (showToast && window.app) {
-                window.app.showToast(`✨ Đã tự động phân loại ${addedCount} câu từ "${cleanTitle.slice(0, 32)}..." vào Khối/Chương/Bài trong Ngân Hàng (ghi Nguồn đề chuẩn)!`, "🏷️");
+                let msg = `✨ Đã nạp xong từ "${cleanTitle.slice(0, 32)}...": `;
+                if (addedCount > 0) msg += `Thêm mới ${addedCount} câu; `;
+                if (updatedCount > 0) msg += `Gộp nguồn/lời giải ${updatedCount} câu trùng lặp!`;
+                window.app.showToast(msg, "🏷️");
             }
         }
         return addedCount;
@@ -2737,6 +2997,7 @@ class QuestionBankManager {
                 document.querySelectorAll('.qb-tab, .qb-type-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 this.selectedType = tab.getAttribute('data-type');
+                this.currentPage = 1;
                 this.renderQuestionsGrid();
             });
         });
@@ -2790,6 +3051,7 @@ class QuestionBankManager {
         if (searchInput) {
             searchInput.addEventListener('input', (e) => {
                 this.searchQuery = e.target.value.trim().toLowerCase();
+                this.currentPage = 1;
                 this.renderQuestionsGrid();
             });
         }
@@ -3495,6 +3757,7 @@ class QuestionBankManager {
                 } else {
                     this.selectedGrade = "ALL";
                 }
+                this.currentPage = 1;
                 this.renderSidebarTree();
                 this.renderQuestionsGrid();
             });
@@ -3513,6 +3776,7 @@ class QuestionBankManager {
                     this.selectedLesson = "ALL";
                     this.selectedForm = "ALL";
                 }
+                this.currentPage = 1;
                 this.renderSidebarTree();
                 this.renderQuestionsGrid();
             });
@@ -3533,6 +3797,7 @@ class QuestionBankManager {
                     this.selectedLesson = ls;
                     this.selectedForm = "ALL";
                 }
+                this.currentPage = 1;
                 this.renderSidebarTree();
                 this.renderQuestionsGrid();
             });
@@ -3553,6 +3818,7 @@ class QuestionBankManager {
                 } else {
                     this.selectedForm = form;
                 }
+                this.currentPage = 1;
                 this.renderSidebarTree();
                 this.renderQuestionsGrid();
             });
@@ -3569,6 +3835,7 @@ class QuestionBankManager {
                 this.selectedChapter = ch;
                 this.selectedLesson = ls;
                 this.selectedForm = form;
+                this.currentPage = 1;
                 this.renderSidebarTree();
                 this.renderQuestionsGrid();
                 const directCodeBtn = document.getElementById('btn-qb-direct-code');
@@ -3587,6 +3854,7 @@ class QuestionBankManager {
         this.selectedChapter = chapter || 'ALL';
         this.selectedLesson = lesson || 'ALL';
         this.selectedForm = form || 'ALL';
+        this.currentPage = 1;
         if (window.app) window.app.switchView('qb');
         this.renderSidebarTree();
         this.renderQuestionsGrid();
@@ -3992,20 +4260,25 @@ class QuestionBankManager {
         
         if (this.selectedGrade === 'PENDING' && filtered.length > 0) {
             grid.innerHTML += `
-                <div style="grid-column: 1 / -1; background: #fff7ed; border: 1px solid #fdba74; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.1);">
+                <div style="grid-column: 1 / -1; position: sticky; top: 12px; z-index: 100; background: rgba(255, 247, 237, 0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1.5px solid #fdba74; padding: 12px 18px; border-radius: 14px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 6px 20px rgba(234, 88, 12, 0.18);">
                     <div>
                         <h3 style="margin: 0; color: #9a3412; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">⏱️ Các câu hỏi chờ duyệt (${filtered.length})</h3>
                         <p style="margin: 4px 0 0; font-size: 0.85rem; color: #c2410c;">Bạn cần kiểm tra lại phân loại (Khối/Chương/Bài) trước khi duyệt để đưa vào Ngân hàng chính thức.</p>
                     </div>
-                    <div style="display: flex; gap: 12px;">
-                        ${this.pendingSelected.size > 0 ? `<button onclick="window.questionBank.approveSelectedPending()" style="background: #10b981; border: none; padding: 8px 16px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3); transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">✅ Duyệt ${this.pendingSelected.size} câu đã chọn</button>` : ''}
-                        <button onclick="window.questionBank.approveAllPending()" style="background: #ea580c; border: none; padding: 8px 16px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3); transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">✅ Duyệt tất cả (${filtered.length})</button>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        ${this.pendingSelected.size > 0 ? `<button onclick="window.questionBank.approveSelectedPending()" style="background: #10b981; border: none; padding: 8px 18px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35); transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='scale(1.04)'" onmouseout="this.style.transform='scale(1)'">✅ Duyệt ${this.pendingSelected.size} câu đã chọn</button>` : ''}
+                        <button onclick="window.questionBank.approveAllPending()" style="background: #ea580c; border: none; padding: 8px 18px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 2px 10px rgba(234, 88, 12, 0.35); transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='scale(1.04)'" onmouseout="this.style.transform='scale(1)'">✅ Duyệt tất cả (${filtered.length})</button>
                     </div>
                 </div>
             `;
         }
 
         if (filtered.length === 0) {
+            const paginationContainer = document.getElementById('qb-pagination');
+            if (paginationContainer) {
+                paginationContainer.style.display = 'none';
+                paginationContainer.innerHTML = '';
+            }
             if (this.selectedGrade === 'PENDING') {
                 grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 5rem 1rem; color: #64748b; font-size: 1.1rem;">
                     <div style="font-size: 3.5rem; margin-bottom: 12px;">🎉</div>
@@ -4025,8 +4298,17 @@ class QuestionBankManager {
             return;
         }
 
+        const totalQuestions = filtered.length;
+        const totalPages = Math.ceil(totalQuestions / this.pageSize) || 1;
+        if (this.currentPage > totalPages) this.currentPage = totalPages;
+        if (this.currentPage < 1) this.currentPage = 1;
+        this._lastFilteredCount = totalQuestions;
+
+        const startIndex = (this.currentPage - 1) * this.pageSize;
+        const pageQuestions = filtered.slice(startIndex, startIndex + this.pageSize);
+
         const th = this.getThemeColors();
-        filtered.forEach((q, idx) => {
+        pageQuestions.forEach((q, idx) => {
             const card = document.createElement('div');
             card.className = 'qb-question-card';
             
@@ -4149,8 +4431,60 @@ class QuestionBankManager {
                 rawSol += `\n\n\t\\chotTN{${letter}}`;
             }
             const processedSolution = window.mathEngine ? window.mathEngine.preprocessLaTeX(rawSol) : rawSol;
+
+            // Multi-solution formatting (Phương án C)
+            let processedSolutionHtml = '';
+            if (Array.isArray(q.solutions) && q.solutions.length > 1) {
+                const navButtons = q.solutions.map((sol, sIdx) => {
+                    const cleanSrc = (sol.source || `Cách ${sIdx + 1}`).replace(/^Ngu?ồn:\s*/i, '');
+                    return `<button type="button" class="qb-sol-tab-btn ${sIdx === 0 ? 'active' : ''}"
+                        onclick="window.questionBank.switchSolutionTab('${q.id}', ${sIdx}, this, event)"
+                        style="padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:700; border:1px solid ${sIdx === 0 ? '#4f46e5' : '#cbd5e1'}; background:${sIdx === 0 ? '#eef2ff' : '#f8fafc'}; color:${sIdx === 0 ? '#4338ca' : '#64748b'}; cursor:pointer; transition:all 0.15s; white-space:nowrap;">
+                        📖 ${cleanSrc}
+                    </button>`;
+                }).join('');
+
+                const panes = q.solutions.map((sol, sIdx) => {
+                    let sText = sol.text || '';
+                    sText = sText.replace(/\\chotDS\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}/gi, '').trim();
+                    sText = sText.replace(/\\khungdapanTL\s*((?:\s*\{[^}]*\})+)/gi, '').trim();
+                    sText = sText.replace(/\\chotTN\s*\{[^}]*\}/gi, '').trim();
+                    if (q.type === 'TABULAR' && q.statements && q.statements.length > 0) {
+                        sText += `\n\n\t\\chotDS${q.statements.map(s => s.isTrue ? '{đúng}' : '{sai}').join('')}`;
+                    } else if (q.type === 'SHORT' && q.correctValue) {
+                        const chars = String(q.correctValue).replace(/\s+/g, '').split('');
+                        let tlArg = '';
+                        for (let i = 0; i < 4; i++) tlArg += `{${chars[i] || ''}}`;
+                        sText += `\n\n\t\\khungdapanTL${tlArg}`;
+                    } else if (q.type === 'MCQ') {
+                        const letter = ['A', 'B', 'C', 'D'][q.correct || 0] || 'A';
+                        sText += `\n\n\t\\chotTN{${letter}}`;
+                    }
+                    const processedS = window.mathEngine ? window.mathEngine.preprocessLaTeX(sText) : sText;
+                    return `<div class="qb-sol-pane qb-sol-pane-${q.id}" id="qb-sol-pane-${q.id}-${sIdx}" style="display:${sIdx === 0 ? 'block' : 'none'};">
+                        <div style="font-size:0.75rem; font-weight:800; color:#4f46e5; margin-bottom:6px; display:flex; align-items:center; gap:4px;">
+                            <span>🏷️ Lời giải:</span> <b>${sol.source || `Cách ${sIdx + 1}`}</b>
+                        </div>
+                        <div>${processedS}</div>
+                    </div>`;
+                }).join('');
+
+                processedSolutionHtml = `
+                    <div class="qb-multi-sol-container">
+                        <div style="display:flex; gap:6px; margin-bottom:8px; overflow-x:auto; padding-bottom:2px;" class="qb-sol-tabs-nav">
+                            ${navButtons}
+                        </div>
+                        <div class="qb-sol-panes-wrapper">
+                            ${panes}
+                        </div>
+                    </div>
+                `;
+            } else {
+                processedSolutionHtml = processedSolution;
+            }
+
             const rawTex = encodeURIComponent(q.rawLatex || (q.content + (q.solution ? `\n\\begin{lgiai}\n${q.solution}\n\\end{lgiai}` : '')));
-            const cardTitle = q.title || `Câu ${idx + 1}`;
+            const cardTitle = q.title || `Câu ${startIndex + idx + 1}`;
 
             const typeTagMap = {
                 MCQ: { label: '🎯 Trắc Nghiệm (TN)', color: '#ffffff', bg: 'linear-gradient(135deg, #4f46e5, #7c3aed)', border: '#c7d2fe' },
@@ -4180,7 +4514,7 @@ class QuestionBankManager {
             card.innerHTML = `
                 <div class="qb-card-indigo-header" style="background: linear-gradient(135deg, ${th.grad1}, ${th.grad2});">
                     ${isSelected ? `<div style="position: absolute; top: 12px; left: 12px; width: 28px; height: 28px; background: #10b981; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 10;">✔</div>` : ''}
-                    <div class="qb-header-right">
+                    <div class="qb-header-right" style="display: flex; align-items: center; gap: 6px;">
                         ${q.level ? `<span class="qb-card-level-badge" style="padding:5px 14px; border-radius:30px; font-size:0.78rem; font-weight:900; color:#fff; background:linear-gradient(135deg, #f97316, #ea580c); border:1.5px solid #fdba74; box-shadow:0 4px 12px rgba(234, 88, 12, 0.35); display:inline-flex; align-items:center; gap:5px; text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; margin-left:8px;">${lvIcon} ${q.level}</span>` : ''}
                         <span class="qb-card-type-badge" style="padding:5px 14px; border-radius:30px; font-size:0.78rem; font-weight:900; color:${typeTag.color}; background:${typeTag.bg}; border:1.5px solid ${typeTag.border}; box-shadow:0 4px 12px rgba(0,0,0,0.35); display:inline-flex; align-items:center; gap:5px; text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; margin-left:8px;">${typeTag.label}</span>
                         <div class="qb-hover-actions">
@@ -4188,6 +4522,12 @@ class QuestionBankManager {
                             <button class="qb-mini-btn" style="background:#ffffff; color:#4f46e5; font-weight:800;" onclick="window.questionBank.openCodeEditor('${q.id}')" title="Chỉnh sửa code Môn Toán">✏️ Sửa code</button>
                             <button class="qb-mini-btn qb-card-del-btn" onclick="window.questionBank.deleteQuestion('${q.id}')" title="Xóa">🗑️</button>
                         </div>
+                        ${(isSelected && isPending) ? `
+                            <button class="qb-btn-approve-single" onclick="event.stopPropagation(); window.questionBank.approveSingleQuestion('${q.id}')" title="Duyệt duy nhất câu này vào Ngân hàng" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: 1.5px solid #a7f3d0; padding: 4px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4); animation: qbPulseApprove 1.5s infinite; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; margin-left: 6px; margin-right: 2px;">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Duyệt câu này</span>
+                            </button>
+                        ` : ''}
                         <span class="qb-header-dots" title="Chỉnh sửa code Môn Toán" onclick="window.questionBank.openCodeEditor('${q.id}')">⋮</span>
                     </div>
                 </div>
@@ -4216,7 +4556,7 @@ class QuestionBankManager {
                             ${btnText}
                         </button>
                         <div class="qb-solution-body" style="display: ${solDisplay}; border-top:1px dashed rgba(203,213,225,0.6); margin-top:10px; padding-top:12px;">
-                            ${processedSolution}
+                            ${processedSolutionHtml}
                         </div>
                     </div>
                 </div>
@@ -4226,6 +4566,108 @@ class QuestionBankManager {
 
         if (window.mathEngine) {
             window.mathEngine.typeset(grid);
+        }
+
+        this.renderPagination(totalQuestions, totalPages);
+    }
+
+    goToPage(page) {
+        const totalPages = Math.ceil((this._lastFilteredCount || 0) / this.pageSize) || 1;
+        this.currentPage = Math.max(1, Math.min(page, totalPages));
+        this.renderQuestionsGrid();
+
+        // Cuộn mượt lên đầu danh sách câu hỏi
+        const qbMain = document.querySelector('.qb-cards-pane') || document.getElementById('view-question-bank');
+        if (qbMain) {
+            qbMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        const qbView = document.getElementById('view-question-bank');
+        if (qbView) qbView.scrollTop = 0;
+        const mainScroll = document.querySelector('.nt-main-scroll');
+        if (mainScroll) mainScroll.scrollTop = 0;
+    }
+
+    renderPagination(totalQuestions, totalPages) {
+        let container = document.getElementById('qb-pagination');
+        if (!container) {
+            const grid = document.getElementById('qb-cards-grid');
+            if (!grid) return;
+            container = document.createElement('div');
+            container.id = 'qb-pagination';
+            container.className = 'qb-pagination-container';
+            grid.parentNode.insertBefore(container, grid.nextSibling);
+        }
+
+        if (totalPages <= 1) {
+            container.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+
+        container.style.display = 'flex';
+
+        let html = '';
+        html += `<button class="qb-page-btn" ${this.currentPage <= 1 ? 'disabled' : ''} onclick="window.questionBank.goToPage(${this.currentPage - 1})" title="Trang trước">← Trước</button>`;
+
+        const pages = [];
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            pages.push(1);
+            if (this.currentPage > 3) pages.push('...');
+            const start = Math.max(2, this.currentPage - 1);
+            const end = Math.min(totalPages - 1, this.currentPage + 1);
+            for (let i = start; i <= end; i++) {
+                if (!pages.includes(i)) pages.push(i);
+            }
+            if (this.currentPage < totalPages - 2) pages.push('...');
+            if (!pages.includes(totalPages)) pages.push(totalPages);
+        }
+
+        pages.forEach(p => {
+            if (p === '...') {
+                html += `<span class="qb-page-ellipsis">…</span>`;
+            } else {
+                html += `<button class="qb-page-btn ${p === this.currentPage ? 'active' : ''}" onclick="window.questionBank.goToPage(${p})">${p}</button>`;
+            }
+        });
+
+        html += `<button class="qb-page-btn" ${this.currentPage >= totalPages ? 'disabled' : ''} onclick="window.questionBank.goToPage(${this.currentPage + 1})" title="Trang sau">Sau →</button>`;
+
+        html += `<span class="qb-page-info">Trang <b>${this.currentPage}</b> / <b>${totalPages}</b> <span style="opacity:0.75; font-size:0.8rem;">(${totalQuestions} câu)</span></span>`;
+
+        html += `
+            <div class="qb-page-jump">
+                <span>Tới trang:</span>
+                <input type="number" min="1" max="${totalPages}" value="${this.currentPage}" 
+                       onkeydown="if(event.key==='Enter'){ const val=parseInt(this.value); if(!isNaN(val)) window.questionBank.goToPage(val); }"
+                       onchange="const val=parseInt(this.value); if(!isNaN(val) && val!==window.questionBank.currentPage) window.questionBank.goToPage(val);">
+            </div>
+        `;
+
+        container.innerHTML = html;
+    }
+
+    switchSolutionTab(qId, targetIdx, btnEl, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const container = btnEl.closest('.qb-multi-sol-container') || btnEl.closest('.qb-solution-body') || btnEl.parentElement.parentElement;
+        if (!container) return;
+
+        const nav = btnEl.closest('.qb-sol-tabs-nav') || btnEl.parentElement;
+        nav.querySelectorAll('.qb-sol-tab-btn').forEach((b, idx) => {
+            const isActive = idx === targetIdx;
+            b.classList.toggle('active', isActive);
+            b.style.borderColor = isActive ? '#4f46e5' : '#cbd5e1';
+            b.style.background = isActive ? '#eef2ff' : '#f8fafc';
+            b.style.color = isActive ? '#4338ca' : '#64748b';
+        });
+
+        container.querySelectorAll(`.qb-sol-pane-${qId}`).forEach((pane, idx) => {
+            pane.style.display = idx === targetIdx ? 'block' : 'none';
+        });
+
+        if (window.mathEngine) {
+            window.mathEngine.typeset(container);
         }
     }
 
@@ -4664,18 +5106,30 @@ class QuestionBankManager {
         const originalContainer = document.getElementById('qedit-original-code-container');
         const originalTextarea = document.getElementById('qedit-original-code-textarea');
         if (originalContainer && originalTextarea) {
-            if (rawTex && rawTex.includes('% <tikz-original>')) {
-                let restoredTex = rawTex;
-                const regex = /% <tikz-original>([a-zA-Z0-9+/=]+)<\/tikz-original>\n\\includegraphics\{[^\}]+\}/g;
-                restoredTex = restoredTex.replace(regex, (match, b64) => {
-                    try {
-                        // Decode base64 utf-8
-                        return decodeURIComponent(escape(atob(b64)));
-                    } catch (e) {
-                        console.error('Lỗi giải mã TikZ:', e);
-                        return match;
-                    }
+            // Ưu tiên 1: rawSourceWithTikz (block gốc từ file compiled mới, chứa % <tikz-original>)
+            const tikzSource = q.rawSourceWithTikz || rawTex || '';
+
+            if (tikzSource && tikzSource.includes('% <tikz-original>')) {
+                // Regex khớp với 2 format:
+                //   Format A (block gốc): % <tikz-svg-b64>...\n% <tikz-original>BASE64\n\includegraphics{...}
+                //   Format B (sau parse):  \includegraphics{data:...}% <tikz-original>BASE64</tikz-original>
+                const regexA = /% <tikz-svg-b64>[a-zA-Z0-9+/=]*<\/tikz-svg-b64>\s*% <tikz-original>([a-zA-Z0-9+/=]+)<\/tikz-original>\s*\\includegraphics\{[^}]+\}/g;
+                const regexB = /\\includegraphics\{[^}]+\}% <tikz-original>([a-zA-Z0-9+/=]+)<\/tikz-original>/g;
+
+                let restoredTex = tikzSource;
+                const decodeB64 = (b64) => {
+                    try { return decodeURIComponent(escape(atob(b64))); } catch(e) { return null; }
+                };
+
+                // Thử format A trước (block gốc đầy đủ)
+                restoredTex = restoredTex.replace(regexA, (match, b64) => {
+                    return decodeB64(b64) || match;
                 });
+                // Sau đó thử format B (sau khi đã qua latex-parser)
+                restoredTex = restoredTex.replace(regexB, (match, b64) => {
+                    return decodeB64(b64) || match;
+                });
+
                 originalTextarea.value = restoredTex;
                 originalContainer.parentElement.style.display = 'block';
                 originalContainer.style.display = 'none'; // Closed by default
@@ -4948,6 +5402,9 @@ class QuestionBankManager {
                 detectedType = 'ESSAY';
             }
         }
+
+        if (extContent) extContent = extContent.replace(/\\(?:noindent|indent|smallskip|medskip|bigskip|relax|ignorespaces)\b\s*/gi, '').trim();
+        if (extSolution) extSolution = extSolution.replace(/\\(?:noindent|indent|smallskip|medskip|bigskip|relax|ignorespaces)\b\s*/gi, '').trim();
 
         if (extContent) result.content = extContent;
         else if (parsedFromSchema && parsedFromSchema.content) result.content = parsedFromSchema.content;

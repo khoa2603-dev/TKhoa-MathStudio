@@ -460,12 +460,30 @@ class LibraryManager {
 
         picker.style.background = isDark ? '#18181b' : '#ffffff';
         picker.style.border = isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(55,53,47,0.16)';
-        picker.style.display = 'block';
-
         const btn = event.currentTarget || event.target.closest('#lib-btn-heading-color') || event.target;
         const rect = btn.getBoundingClientRect();
-        picker.style.top = (rect.bottom + 6) + 'px';
-        picker.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
+
+        const pickerWidth = 240;
+        const estimatedHeight = 350;
+        const spaceBelow = window.innerHeight - rect.bottom - 10;
+        const spaceAbove = rect.top - 10;
+
+        let leftPos = Math.min(rect.left, window.innerWidth - pickerWidth - 10);
+        if (leftPos < 10) leftPos = 10;
+        picker.style.left = leftPos + 'px';
+
+        if (spaceBelow < 260 && spaceAbove > spaceBelow) {
+            picker.style.top = 'auto';
+            picker.style.bottom = Math.max(10, window.innerHeight - rect.top + 6) + 'px';
+            picker.style.maxHeight = Math.min(360, Math.max(180, spaceAbove)) + 'px';
+        } else {
+            picker.style.bottom = 'auto';
+            picker.style.top = Math.max(10, rect.bottom + 6) + 'px';
+            picker.style.maxHeight = Math.min(360, Math.max(180, spaceBelow)) + 'px';
+        }
+
+        picker.scrollTop = 0;
+        picker.style.display = 'block';
 
         const currentTheme = this.getHeadingTheme();
         const colors = this.getHeadingThemeList();
@@ -592,20 +610,37 @@ class LibraryManager {
             .replace(/'/g, '&#039;');
     }
 
-    getQuestionExamName(q) {
-        let srcName = q.citation || "";
-        srcName = srcName.replace(/^Nguồn:\s*/i, "").trim();
-        let parts = srcName.split('|').map(s => s.trim()).filter(Boolean);
-        if (parts.length === 0) {
+    getQuestionExamNames(q) {
+        if (!q) return ["Khác (Không rõ nguồn)"];
+        const names = [];
+        if (Array.isArray(q.sources) && q.sources.length > 0) {
+            q.sources.forEach(s => {
+                let name = (s.examTitle || s.examId || '').trim();
+                name = name.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
+                if (name && !names.includes(name)) names.push(name);
+            });
+        }
+        if (q.citation) {
+            let srcName = q.citation.replace(/^Ngu?ồn:\s*/i, "").trim();
+            let parts = srcName.split('|').map(s => s.trim().replace(/^Ngu?ồn:\s*/i, "").trim()).filter(Boolean);
+            parts.forEach(p => {
+                let clean = p.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
+                if (clean && !names.includes(clean)) names.push(clean);
+            });
+        }
+        if (names.length === 0) {
             if (q.sourceExamId && q.sourceExamId !== 'undefined' && q.sourceExamId !== 'null') {
-                parts = [q.sourceExamId];
+                names.push(q.sourceExamId.trim());
             } else {
-                parts = ["Khác (Không rõ nguồn)"];
+                names.push("Khác (Không rõ nguồn)");
             }
         }
-        let part = parts[0];
-        part = part.replace(/(?:\s*[\-\(]?\s*Câu\s*\d+\s*[\)]?)$/i, "").trim();
-        return part;
+        return names;
+    }
+
+    getQuestionExamName(q) {
+        const names = this.getQuestionExamNames(q);
+        return names[0] || "Khác (Không rõ nguồn)";
     }
 
     classifyExam(examName, questions = []) {
@@ -642,19 +677,27 @@ class LibraryManager {
             grade = maxG;
         }
 
-        // 2. Section: "thpt" vs "kiemtra"
+        // 2. Section: "thpt" vs "kiemtra" vs "hsg"
         const isTHCS = (grade === "Toán 8" || grade === "Toán 9");
         const isMockGraduation = /\b(thi\s*thử|tốt\s*nghiệp|thptqg|tn\s*thpt|chuẩn\s*cấu\s*trúc|đề\s*minh\s*họa)\b/i.test(lowerName);
         const isExamPeriod = /\b(kiểm\s*tra|giữa\s*kì|giữa\s*kỳ|cuối\s*kì|cuối\s*kỳ|học\s*kì|học\s*kỳ|\bgk[12]\b|\bck[12]\b|\bhk[12]\b|\bgki\b|\bcki\b|\bgkii\b|\bckii\b)\b/i.test(lowerName);
+        const isHSG = /\b(hsg|học\s*sinh\s*giỏi|olympic|chuyên\s*sâu|bồi\s*dưỡng|năng\s*khiếu|gifted|talent)\b/i.test(lowerName);
 
         let section = "thpt";
-        if (isTHCS || (isExamPeriod && !isMockGraduation)) {
+        if (isHSG && !isMockGraduation && !isExamPeriod) {
+            section = "hsg";
+        } else if (isTHCS || (isExamPeriod && !isMockGraduation)) {
             section = "kiemtra";
         } else {
             section = "thpt";
         }
 
-        // 3. If section is "thpt"
+        // 3a. If section is "hsg"
+        if (section === "hsg") {
+            return { section: "hsg", grade };
+        }
+
+        // 3b. If section is "thpt"
         if (section === "thpt") {
             let year = "2025-2026";
             if (/2026[\s\-_/]*2027|2027/i.test(lowerName)) year = "2026-2027";
@@ -709,30 +752,32 @@ class LibraryManager {
     }
 
     getExamsData() {
-        if (!window.questionBank) return { thpt: {}, kiemtra: {}, allExams: {} };
+        if (!window.questionBank) return { thpt: {}, kiemtra: {}, hsg: [], allExams: {} };
         const questions = (typeof window.questionBank.getAllQuestions === 'function' ? window.questionBank.getAllQuestions() : []).filter(q => q.status === 'approved');
         
         const examsMap = {};
         questions.forEach(q => {
-            const part = this.getQuestionExamName(q);
-            const meta = this.classifyExam(part, [q]);
-            
-            // SECURITY CHECK: If user doesn't have access to this exam, skip entirely!
-            if (window.authManager && !window.authManager.hasAccessToExam(meta)) {
-                return;
-            }
+            const examNames = this.getQuestionExamNames(q);
+            examNames.forEach(part => {
+                const meta = this.classifyExam(part, [q]);
+                
+                // SECURITY CHECK: If user doesn't have access to this exam, skip entirely!
+                if (window.authManager && !window.authManager.hasAccessToExam(meta)) {
+                    return;
+                }
 
-            if (!examsMap[part]) {
-                examsMap[part] = {
-                    name: part,
-                    id: q.sourceExamId || part,
-                    questions: [],
-                    count: 0,
-                    representativeQ: q
-                };
-            }
-            examsMap[part].questions.push(q);
-            examsMap[part].count++;
+                if (!examsMap[part]) {
+                    examsMap[part] = {
+                        name: part,
+                        id: q.sourceExamId || part,
+                        questions: [],
+                        count: 0,
+                        representativeQ: q
+                    };
+                }
+                examsMap[part].questions.push(q);
+                examsMap[part].count++;
+            });
         });
 
         // Initialize structured tree requested by user
@@ -765,6 +810,8 @@ class LibraryManager {
             }
         };
 
+        const hsg = [];
+
         Object.values(examsMap).forEach(exam => {
             const meta = this.classifyExam(exam.name, exam.questions);
             exam.meta = meta;
@@ -773,6 +820,8 @@ class LibraryManager {
                 if (!thpt[meta.year]) thpt[meta.year] = { "Trường": [], "Sở": [] };
                 if (!thpt[meta.year][meta.subcat]) thpt[meta.year][meta.subcat] = [];
                 thpt[meta.year][meta.subcat].push(exam);
+            } else if (meta.section === "hsg") {
+                hsg.push(exam);
             } else {
                 if (!kiemtra[meta.grade]) {
                     kiemtra[meta.grade] = {
@@ -804,7 +853,10 @@ class LibraryManager {
             });
         });
 
-        return { thpt, kiemtra, allExams: examsMap };
+        // Sort HSG alphabetically
+        hsg.sort((a, b) => a.name.localeCompare(b.name));
+
+        return { thpt, kiemtra, hsg, allExams: examsMap };
     }
 
     renderExamTree() {
@@ -1057,9 +1109,45 @@ class LibraryManager {
             `;
         }
 
+        // ─────────────────────────────────────────────────────────────
+        // SECTION 3: ĐỀ HỌC SINH GIỎI (HSG)
+        // ─────────────────────────────────────────────────────────────
+        let hsgHtml = '';
+        let hsgSectionHasMatch = false;
+
+        if (data.hsg && data.hsg.length > 0) {
+            data.hsg.forEach(exam => {
+                const examTitle = exam.name || exam.id || 'Đề HSG';
+                if (sq && !examTitle.toLowerCase().includes(sq)) return;
+                hsgSectionHasMatch = true;
+
+                const isActive = this.currentExamFilter && this.currentExamFilter.type === 'hsg_exam' && this.currentExamFilter.examName === exam.name;
+                const cnt = exam.count || 0;
+
+                hsgHtml += `
+                    <div class="exam-item ${isActive ? 'active' : ''}"
+                         onclick="window.libraryManager.handleHsgExamClick('${exam.name.replace(/'/g,"\\'")}', this)"
+                         title="${examTitle}">
+                        <span class="exam-item-icon">🏆</span>
+                        <span class="exam-item-name">${examTitle}</span>
+                        <span class="exam-item-count">${cnt}</span>
+                    </div>
+                `;
+            });
+        }
+
+        if (!sq || hsgSectionHasMatch) {
+            html += `
+                <div class="exam-section-block">
+                    <div class="exam-section-title">Đề Học Sinh Giỏi (HSG)</div>
+                    ${hsgHtml || '<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.82rem;">Chưa có đề HSG nào</div>'}
+                </div>
+            `;
+        }
+
         html += '</div>';
 
-        if (sq && !thptSectionHasMatch && !kiemtraSectionHasMatch) {
+        if (sq && !thptSectionHasMatch && !kiemtraSectionHasMatch && !hsgSectionHasMatch) {
             html = '<div style="padding: 1.5rem 1rem; color: #94a3b8; font-size: 0.88rem; text-align: center;">Không tìm thấy đề thi phù hợp</div>';
         }
 
@@ -1118,6 +1206,24 @@ class LibraryManager {
             this.currentPage = 1;
         }
 
+        this.renderExamTree();
+        this.renderAll();
+    }
+
+    handleHsgExamClick(examName, btnEl) {
+        if (this.currentExamFilter && this.currentExamFilter.type === 'hsg_exam' &&
+            this.currentExamFilter.examName === examName) {
+            // Toggle off — clear filter
+            this.currentExamFilter = null;
+        } else {
+            this.currentExamFilter = {
+                type: 'hsg_exam',
+                section: 'hsg',
+                examName: examName
+            };
+        }
+        this.currentFilter = null;
+        this.currentPage = 1;
         this.renderExamTree();
         this.renderAll();
     }
@@ -1337,6 +1443,8 @@ class LibraryManager {
                     parts.push('<span>Đề thi thử TN THPT</span>');
                     parts.push(`<span>${meta.year}</span>`);
                     parts.push(`<span>${meta.subcat}</span>`);
+                } else if (meta.section === 'hsg') {
+                    parts.push('<span>Đề Học Sinh Giỏi (HSG)</span>');
                 } else {
                     parts.push('<span>Đề kiểm tra</span>');
                     parts.push(`<span>${meta.grade}</span>`);
@@ -1344,6 +1452,12 @@ class LibraryManager {
                     parts.push(`<span>${meta.period}</span>`);
                 }
                 parts.push(`<span style="font-weight:700; color:var(--vai-do-tham);">${targetExam}</span>`);
+                el.innerHTML = parts.join('<span class="lib-breadcrumb-sep">›</span>');
+                return;
+            }
+            if (this.currentExamFilter.type === 'hsg_exam') {
+                const parts = ['<span>Tất cả đề thi</span>', '<span>Đề Học Sinh Giỏi (HSG)</span>'];
+                parts.push(`<span style="font-weight:700; color:var(--vai-do-tham);">${this.currentExamFilter.examName}</span>`);
                 el.innerHTML = parts.join('<span class="lib-breadcrumb-sep">›</span>');
                 return;
             }
@@ -1404,9 +1518,11 @@ class LibraryManager {
         // SECURITY CHECK: Filter out questions the user has no access to
         if (window.authManager) {
             filtered = filtered.filter(q => {
-                const part = this.getQuestionExamName(q);
-                const meta = this.classifyExam(part, [q]);
-                return window.authManager.hasAccessToExam(meta);
+                const parts = this.getQuestionExamNames(q);
+                return parts.some(part => {
+                    const meta = this.classifyExam(part, [q]);
+                    return window.authManager.hasAccessToExam(meta);
+                });
             });
         }
 
@@ -1420,30 +1536,47 @@ class LibraryManager {
                 if (this.currentExamFilter.type === 'exam') {
                     const targetExam = this.currentExamFilter.examName;
                     filtered = filtered.filter(q => {
-                        const qExam = this.getQuestionExamName(q);
-                        return qExam === targetExam || (q.sourceExamId && q.sourceExamId === targetExam);
+                        const qExams = this.getQuestionExamNames(q);
+                        return qExams.includes(targetExam) || 
+                               (q.sourceExamId && q.sourceExamId === targetExam) ||
+                               (q.citation && q.citation.toLowerCase().includes(targetExam.toLowerCase()));
                     });
                 } else if (this.currentExamFilter.type === 'category') {
                     const f = this.currentExamFilter;
                     filtered = filtered.filter(q => {
-                        const qExam = this.getQuestionExamName(q);
-                        const meta = this.classifyExam(qExam, [q]);
-                        if (f.section !== meta.section) return false;
-                        if (f.section === 'thpt') {
-                            if (f.year && f.year !== meta.year) return false;
-                            if (f.subcat && f.subcat !== meta.subcat) return false;
-                        } else if (f.section === 'kiemtra') {
-                            if (f.grade && f.grade !== meta.grade) return false;
-                            if (f.semester && f.semester !== meta.semester) return false;
-                            if (f.period && f.period !== meta.period) return false;
-                        }
-                        return true;
+                        const qExams = this.getQuestionExamNames(q);
+                        return qExams.some(qExam => {
+                            const meta = this.classifyExam(qExam, [q]);
+                            if (f.section !== meta.section) return false;
+                            if (f.section === 'thpt') {
+                                if (f.year && f.year !== meta.year) return false;
+                                if (f.subcat && f.subcat !== meta.subcat) return false;
+                            } else if (f.section === 'kiemtra') {
+                                if (f.grade && f.grade !== meta.grade) return false;
+                                if (f.semester && f.semester !== meta.semester) return false;
+                                if (f.period && f.period !== meta.period) return false;
+                            }
+                            return true;
+                        });
+                    });
+                } else if (this.currentExamFilter.type === 'hsg_exam') {
+                    const targetExam = this.currentExamFilter.examName;
+                    filtered = filtered.filter(q => {
+                        const qExams = this.getQuestionExamNames(q);
+                        return qExams.some(qExam => {
+                            const meta = this.classifyExam(qExam, [q]);
+                            if (meta.section !== 'hsg') return false;
+                            return qExam === targetExam ||
+                                   (q.citation && q.citation.toLowerCase().includes(targetExam.toLowerCase()));
+                        });
                     });
                 } else if (typeof this.currentExamFilter === 'string') {
                     const targetExam = this.currentExamFilter;
                     filtered = filtered.filter(q => {
-                        const qExam = this.getQuestionExamName(q);
-                        return qExam === targetExam || (q.sourceExamId && q.sourceExamId === targetExam);
+                        const qExams = this.getQuestionExamNames(q);
+                        return qExams.includes(targetExam) || 
+                               (q.sourceExamId && q.sourceExamId === targetExam) ||
+                               (q.citation && q.citation.toLowerCase().includes(targetExam.toLowerCase()));
                     });
                 }
             }
@@ -1827,7 +1960,52 @@ class LibraryManager {
         }
 
         let solHtml = '';
-        if (processedSolution) {
+        if (Array.isArray(q.solutions) && q.solutions.length > 1) {
+            const tabsNav = q.solutions.map((sol, sIdx) => {
+                const cleanSrc = (sol.source || `Cách ${sIdx + 1}`).replace(/^Ngu?ồn:\s*/i, '');
+                return `<button type="button" class="lib-sol-tab-btn ${sIdx === 0 ? 'active' : ''}"
+                    onclick="window.libraryManager.switchSolutionTab('${q.id}', ${sIdx}, this, event)"
+                    style="padding:4px 10px; border-radius:6px; font-size:0.8rem; font-weight:700; border:1.5px solid ${sIdx === 0 ? '#0d9488' : '#cbd5e1'}; background:${sIdx === 0 ? '#f0fdfa' : '#f8fafc'}; color:${sIdx === 0 ? '#0f766e' : '#64748b'}; cursor:pointer; transition:all 0.15s; white-space:nowrap;">
+                    📖 ${cleanSrc}
+                </button>`;
+            }).join('');
+
+            const panes = q.solutions.map((sol, sIdx) => {
+                let rawS = sol.text || '';
+                rawS = rawS.replace(/\\chotDS\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}/gi, '').trim();
+                rawS = rawS.replace(/\\khungdapanTL\s*((?:\s*\{[^}]*\})+)/gi, '').trim();
+                if (q.type === 'TABULAR' && q.statements && q.statements.length > 0) {
+                    rawS += `\n\n\t\\chotDS${q.statements.map(s => s.isTrue ? '{đúng}' : '{sai}').join('')}`;
+                } else if (q.type === 'SHORT' && q.correctValue) {
+                    const chars = String(q.correctValue).replace(/\s+/g, '').split('');
+                    let tlArg = '';
+                    for (let i = 0; i < 4; i++) tlArg += `{${chars[i] || ''}}`;
+                    rawS += `\n\n\t\\khungdapanTL${tlArg}`;
+                }
+                const procS = window.mathEngine ? window.mathEngine.preprocessLaTeX(rawS) : rawS;
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = procS;
+                const chotRows = tempDiv.querySelectorAll('.chot-dapan-row');
+                chotRows.forEach(row => row.remove());
+                let cleanSol = tempDiv.innerHTML;
+                return `<div class="lib-sol-pane lib-sol-pane-${q.id}" id="lib-sol-pane-${q.id}-${sIdx}" style="display:${sIdx === 0 ? 'block' : 'none'};">
+                    <div style="font-size:0.82rem; font-weight:800; color:#0d9488; margin-bottom:8px;">📌 Lời giải theo nguồn: ${sol.source || `Cách ${sIdx + 1}`}</div>
+                    <div>${cleanSol}</div>
+                </div>`;
+            }).join('');
+
+            solHtml = `
+                <div style="margin-top: 24px; font-size: 1.05rem; line-height: 1.75;">
+                    <div style="display:flex; align-items:center; gap:8px; color: #0d9488; font-weight: bold; margin-bottom: 12px; font-size: 1.1rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        Lời giải.
+                    </div>
+                    <div style="display:flex; gap:8px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px;" class="lib-sol-tabs-nav">
+                        ${tabsNav}
+                    </div>
+                    <div>${panes}</div>
+                </div>`;
+        } else if (processedSolution) {
             // Use DOM parsing to safely remove the injected math-engine block without leaving unbalanced tags
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = processedSolution;
@@ -1998,6 +2176,27 @@ class LibraryManager {
                     if (nextBtn) nextBtn.click();
                 }
             });
+        }
+    }
+
+    switchSolutionTab(qId, targetIdx, btnEl, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const modal = btnEl.closest('.library-modal-body') || btnEl.closest('.library-modal-card') || document;
+        const nav = btnEl.closest('.lib-sol-tabs-nav') || btnEl.parentElement;
+        nav.querySelectorAll('.lib-sol-tab-btn').forEach((b, idx) => {
+            const isActive = idx === targetIdx;
+            b.classList.toggle('active', isActive);
+            b.style.borderColor = isActive ? '#0d9488' : '#cbd5e1';
+            b.style.background = isActive ? '#f0fdfa' : '#f8fafc';
+            b.style.color = isActive ? '#0f766e' : '#64748b';
+        });
+
+        modal.querySelectorAll(`.lib-sol-pane-${qId}`).forEach((pane, idx) => {
+            pane.style.display = idx === targetIdx ? 'block' : 'none';
+        });
+
+        if (window.mathEngine) {
+            window.mathEngine.typeset(modal);
         }
     }
 

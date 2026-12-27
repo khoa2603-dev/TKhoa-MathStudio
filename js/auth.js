@@ -351,6 +351,8 @@ class AuthManager {
                    pkgs.includes(`KT_${yearKey}_COMBO_${gradeKey}`) ||
                    pkgs.includes(`KT_2426_${finalPerKey}_${gradeKey}`) ||
                    pkgs.includes(`KT_2426_${finalPerKey}_ALL`);
+        } else if (meta.section === 'hsg') {
+            return true;
         }
         return false;
     }
@@ -1300,6 +1302,32 @@ class AuthManager {
                 }
                 this._refreshUserViews();
                 if (window.app) window.app.showToast("Đã từ chối và xoá tài khoản.", '🗑️');
+            } catch (e) {
+                alert("Lỗi xoá tài khoản: " + e.message);
+            }
+        }
+    }
+
+    async deleteUser(uid) {
+        if (this.userRole !== 'boss') {
+            alert("Bạn không có quyền thực hiện thao tác này!");
+            return;
+        }
+        if (this.currentUser && uid === this.currentUser.uid) {
+            alert("Bạn không thể tự xoá tài khoản của chính mình!");
+            return;
+        }
+        const u = (this.adminUserDocs || []).find(d => d.id === uid);
+        const name = u ? (u.fullName || u.email) : uid;
+        if (confirm(`⚠️ Bạn có chắc chắn muốn XOÁ VĨNH VIỄN tài khoản "${name}" khỏi hệ thống?\n\nHành động này không thể hoàn tác!`)) {
+            try {
+                await db.collection('users').doc(uid).delete();
+                if (this.adminUserDocs) {
+                    const idx = this.adminUserDocs.findIndex(d => d.id === uid);
+                    if (idx !== -1) this.adminUserDocs.splice(idx, 1);
+                }
+                this._refreshUserViews();
+                if (window.app) window.app.showToast(`Đã xoá vĩnh viễn tài khoản "${name}".`, '🗑️');
             } catch (e) {
                 alert("Lỗi xoá tài khoản: " + e.message);
             }

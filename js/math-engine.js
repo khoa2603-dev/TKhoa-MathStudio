@@ -161,6 +161,13 @@ class MathEngine {
         // 2. Clean up text formatting and display commands outside equations (TeX Studio PDF style)
         // Convert LaTeX quotes ``text'' to HTML curly quotes with serif font to mimic Computer Modern
         processed = processed.replace(/``([\s\S]*?)''/g, '<span style="font-family: \'Times New Roman\', serif;">“</span>$1<span style="font-family: \'Times New Roman\', serif;">”</span>');
+        // Convert LaTeX en-dash (--) and em-dash (---) in text
+        processed = processed.replace(/---/g, '—');
+        processed = processed.replace(/--/g, '–');
+        // Strip LaTeX paragraph and layout commands outside equations
+        processed = processed.replace(/\\(?:noindent|indent|smallskip|medskip|bigskip|relax|ignorespaces|hfill|vfill)\b\s*/gi, '');
+        processed = processed.replace(/\\(?:v|h)space\*?\s*\{[^}]*\}\s*/gi, '');
+        processed = processed.replace(/\\newline\b\s*/gi, '<div class="tex-line-break"></div>');
         processed = processed.replace(/\\displaystyle\s+\\\s+/g, ' ');
         processed = processed.replace(/\\displaystyle\s*(?=[A-ZĐ_a-zđÀ-Ỹà-ỹ\\])/g, '');
         processed = processed.replace(/\\textbf\{([^}]+)\}/gi, '<b class="tex-textbf">$1</b>');
@@ -275,9 +282,10 @@ class MathEngine {
             return `<blockquote class="tex-quote">${content}</blockquote>`;
         });
 
-        let listLoopLimit = 5;
-        while (listLoopLimit-- > 0 && /\\begin\{(itemize|enumerate|description)\}/i.test(processed)) {
-            processed = processed.replace(/\\begin\{(itemize|enumerate|description)\}(?:\s*\[([^\]]*)\])?([\s\S]*?)\\end\{\1\}/gi, (match, type, optArg, content) => {
+        let listLoopLimit = 10;
+        const innermostListRegex = /\\begin\{(itemize|enumerate|description)\}(?:\s*\[([^\]]*)\])?((?:(?!\\begin\{(?:itemize|enumerate|description)\})[\s\S])*?)\\end\{\1\}/i;
+        while (listLoopLimit-- > 0 && innermostListRegex.test(processed)) {
+            processed = processed.replace(innermostListRegex, (match, type, optArg, content) => {
                 const envType = type.toLowerCase();
                 const isEnum = envType === 'enumerate';
                 const isDesc = envType === 'description';
@@ -301,13 +309,17 @@ class MathEngine {
                     if (idx === 0 && !text) return;
                     
                     let customBullet = '';
-                    const customMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/s);
+                    const customMatch = text.match(/^\s*\[([^\]]+)\]\s*([\s\S]*)$/);
+                    let liClass = 'tex-item';
+                    let liStyle = '';
                     if (customMatch) {
                         const bulletText = customMatch[1].trim();
                         text = customMatch[2].trim();
                         customBullet = isDesc ? `<b class="tex-desc-label">${bulletText}</b> ` : `<span class="tex-custom-bullet">${bulletText}</span> `;
+                        liClass += ' has-custom-bullet';
+                        liStyle = ' style="list-style-type: none;"';
                     }
-                    itemsHtml += `<li class="tex-item">${customBullet}${text}</li>`;
+                    itemsHtml += `<li class="${liClass}"${liStyle}>${customBullet}${text}</li>`;
                 });
 
                 return `<${tag} class="${listClass}"${styleAttr}>${itemsHtml}</${tag}>`;

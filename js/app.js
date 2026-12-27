@@ -1,3 +1,38 @@
+// Boxicons Book Icons (Black & White Notion style from notionicons.so)
+window.getVaultBookIcon = function(type) {
+    switch(type) {
+        case 'ALL':
+        case 'all':
+            // bx-book-content
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M20 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM4 19V5h7v14H4zm9 0V5h7v14h-7z"/><path d="M6 7h3v2H6zm0 4h3v2H6zm9-4h3v2h-3zm0 4h3v2h-3z"/></svg>';
+        case 'gki_1':
+            // bx-book-open
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M21 3h-7a2.98 2.98 0 0 0-2 .78A2.98 2.98 0 0 0 10 3H3a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h5.758c.526 0 1.042.214 1.414.586l1.121 1.121c.009.009.021.012.03.021.086.079.182.149.294.196h.002a.996.996 0 0 0 .762 0h.002c.112-.047.208-.117.294-.196.009-.009.021-.012.03-.021l1.121-1.121A2.015 2.015 0 0 1 15.242 20H21a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM8.758 18H4V5h6c.552 0 1 .449 1 1v12.689A4.032 4.032 0 0 0 8.758 18zM20 18h-4.758c-.799 0-1.584.246-2.242.689V6c0-.551.448-1 1-1h6v13z"/></svg>';
+        case 'cki_1':
+            // bx-book-bookmark
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 18 5 17.654 5 17s.55-1 1.012-1H21V4a2 2 0 0 0-2-2zm-6 10-3-1.5L7 12V4h6v8z"/></svg>';
+        case 'gki_2':
+            // bx-book
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M6 22h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H6a4 4 0 0 0-4 4v12a4 4 0 0 0 4 4zm0-18h13v12H6a2 2 0 0 0-2 2V6a2 2 0 0 1 2-2z"/></svg>';
+        case 'cki_2':
+            // bxs-book (solid)
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M6.012 18H21V4a2 2 0 0 0-2-2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 18 5 17.654 5 17s.55-1 1.012-1z"/></svg>';
+        case 'thpt_so':
+            // bx-library
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M20 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-9 16H5V5h6v14zm8 0h-6V5h6v14z"/><path d="M7 7h2v2H7zm0 4h2v2H7zm8-4h2v2h-2zm0 4h2v2h-2z"/></svg>';
+        case 'thpt_truong':
+            // bx-book-alt
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M19.045 7.401A2.996 2.996 0 0 0 17 6H8.414L7 4.586A2 2 0 0 0 5.586 4H4c-1.103 0-2 .897-2 2v13c0 1.103.897 2 2 2h13c.801 0 1.554-.323 2.107-.909A2.99 2.99 0 0 0 20 18V8c0-.23-.028-.453-.082-.667l-.873.068zM17 19H4V6h1.586l1.707 1.707A.996.996 0 0 0 8 8h9v10c0 .552-.448 1-1 1zm1-3V8.829c.606.327 1 .966 1 1.671V18a1 1 0 0 1-.092.414A.997.997 0 0 1 18 19v-3z"/></svg>';
+        case 'hsg':
+            // bx-trophy (cúp - biểu trưng HSG)
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M21 6h-2V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v2H3a1 1 0 0 0-1 1v3c0 2.627 1.84 4.815 4.298 5.364A5.004 5.004 0 0 0 11 18.899V21H7v2h10v-2h-4v-2.101a5.004 5.004 0 0 0 4.702-3.535C20.16 14.815 22 12.627 22 10V7a1 1 0 0 0-1-1zM4 10V8h1v4.9A3.008 3.008 0 0 1 4 10zm7 7c-1.654 0-3-1.346-3-3V5h6v9c0 1.654-1.346 3-3 3zm8-7a3.008 3.008 0 0 1-1 2.9V8h1v2z"/></svg>';
+        case 'other':
+        default:
+            // bx-notepad
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0; display:inline-block; vertical-align:middle;"><path d="M19 3h-2.25a1 1 0 0 0-1-1h-7.5a1 1 0 0 0-1 1H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-3 0v2H8V3h8zM5 19V5h2v2h10V5h2v14H5z"/></svg>';
+    }
+};
+
 /**
  * MathStudio V2 - Main Application Coordinator & SPA Routing Engine (Academic Pro)
  * Coordinates Document Repository rows, inline instant renaming, 3-tier Question Bank routing,
@@ -7,9 +42,34 @@ class AppCoordinator {
     constructor() {
         this.currentView = 'vault';
         this.currentGradeFilter = 'ALL';
+        this.currentSubcatFilter = 'ALL';
+        this.vaultFolderCollapsedState = JSON.parse(localStorage.getItem('nt-vault-folder-collapsed') || '{}');
+        this.vaultSubcatColors = JSON.parse(localStorage.getItem('nt-vault-subcat-colors') || '{}');
+        this.DEFAULT_SUBCAT_COLORS = {
+            'gki_1': 'blue',
+            'cki_1': 'orange',
+            'gki_2': 'green',
+            'cki_2': 'red',
+            'thpt_so': 'purple',
+            'thpt_truong': 'yellow',
+            'hsg': 'pink',
+            'other': 'gray'
+        };
+        this.NOTION_COLORS = {
+            'default': { id: 'default', label: 'Mặc định (Light)', hex: '#fbfbfa', text: '#37352f', border: 'rgba(55,53,47,0.12)' },
+            'gray':    { id: 'gray',    label: 'Xám Notion',       hex: '#f1f1ef', text: '#37352f', border: '#e3e2e0' },
+            'brown':   { id: 'brown',   label: 'Nâu Notion',       hex: '#f4eeee', text: '#603b2c', border: '#eedada' },
+            'orange':  { id: 'orange',  label: 'Cam Notion',       hex: '#faebdd', text: '#854c1d', border: '#f7d8ca' },
+            'yellow':  { id: 'yellow',  label: 'Vàng Notion',      hex: '#fbf3db', text: '#89632a', border: '#f5e4b7' },
+            'green':   { id: 'green',   label: 'Xanh lá Notion',   hex: '#edf3ec', text: '#2b593f', border: '#d3e5d0' },
+            'blue':    { id: 'blue',    label: 'Xanh dương Notion',hex: '#e7f3f8', text: '#28456c', border: '#c6e3f0' },
+            'purple':  { id: 'purple',  label: 'Tím Notion',       hex: '#f6f3f9', text: '#492f64', border: '#e5dbed' },
+            'pink':    { id: 'pink',    label: 'Hồng Notion',      hex: '#faf1f5', text: '#69314c', border: '#f6d7e2' },
+            'red':     { id: 'red',     label: 'Đỏ pastel Notion', hex: '#fdebeb', text: '#732f2f', border: '#f9ced0' }
+        };
         this.searchQuery = '';
         this.currentPage = 1;
-        this.itemsPerPage = 7;
+        this.itemsPerPage = 10;
         this.init();
     }
 
@@ -72,6 +132,7 @@ class AppCoordinator {
                 document.querySelectorAll('.grade-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 this.currentGradeFilter = tab.getAttribute('data-grade');
+                this.currentSubcatFilter = 'ALL';
                 this.currentPage = 1;
                 this.renderVaultGrid();
             });
@@ -440,6 +501,13 @@ class AppCoordinator {
                                 </div>
                                 <div class="cat-label">Đề Kiểm<br>Tra Định Kỳ</div>
                             </div>
+                            <div class="cat-card" id="cat-card-hsg" onclick="window.app.selectCatCard('hsg')">
+                                <div class="cat-icon" style="background:#f3f4f6;">
+                                    <!-- Boxicons: bx-trophy -->
+                                    <svg viewBox="0 0 24 24" width="26" height="26" fill="#111827"><path d="M21 6h-2V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v2H3a1 1 0 0 0-1 1v3c0 2.627 1.84 4.815 4.298 5.364A5.004 5.004 0 0 0 11 18.899V21H7v2h10v-2h-4v-2.101a5.004 5.004 0 0 0 4.702-3.535C20.16 14.815 22 12.627 22 10V7a1 1 0 0 0-1-1zM4 10V8h1v4.9A3.008 3.008 0 0 1 4 10zm7 7c-1.654 0-3-1.346-3-3V5h6v9c0 1.654-1.346 3-3 3zm8-7a3.008 3.008 0 0 1-1 2.9V8h1v2z"/></svg>
+                                </div>
+                                <div class="cat-label">Đề Học<br>Sinh Giỏi</div>
+                            </div>
                         </div>
                         <input type="hidden" id="modal-cat-section-val" value="">
                     </div>
@@ -509,6 +577,36 @@ class AppCoordinator {
                             </div>
                         </div>
                     </div>
+
+                    <!-- HSG area -->
+                    <div id="modal-cat-hsg-area" class="sub-area" style="display:none;">
+                        <div class="row-2">
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 7h2v7h-2zm0 8h2v2h-2z"/></svg>
+                                    Khối lớp
+                                </label>
+                                <select id="modal-cat-hsg-grade" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                    <option value="Toán 12">Toán 12 (Lớp 12)</option>
+                                    <option value="Toán 11">Toán 11 (Lớp 11)</option>
+                                    <option value="Toán 10">Toán 10 (Lớp 10)</option>
+                                    <option value="Toán 9">Toán 9 (Lớp 9)</option>
+                                    <option value="Toán 8">Toán 8 (Lớp 8)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/><path d="M6 10h12v2H6zm0 4h8v2H6z"/></svg>
+                                    Năm học
+                                </label>
+                                <select id="modal-cat-hsg-year" class="nt-select" style="width:100%;padding:8px 30px 8px 10px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;color:#374151;background-color:#fff;outline:none;cursor:pointer;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272.5%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center;">
+                                    <option value="2024-2025">2024 – 2025</option>
+                                    <option value="2025-2026" selected>2025 – 2026</option>
+                                    <option value="2026-2027">2026 – 2027</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Footer -->
@@ -528,36 +626,46 @@ class AppCoordinator {
     selectCatCard(section) {
         document.getElementById('cat-card-thpt').classList.toggle('active', section === 'thpt');
         document.getElementById('cat-card-kiemtra').classList.toggle('active', section === 'kiemtra');
+        const cardHsg = document.getElementById('cat-card-hsg');
+        if (cardHsg) cardHsg.classList.toggle('active', section === 'hsg');
         document.getElementById('modal-cat-section-val').value = section;
         document.getElementById('modal-cat-thpt-area').style.display = (section === 'thpt') ? 'flex' : 'none';
         document.getElementById('modal-cat-kiemtra-area').style.display = (section === 'kiemtra') ? 'flex' : 'none';
+        const hsgArea = document.getElementById('modal-cat-hsg-area');
+        if (hsgArea) hsgArea.style.display = (section === 'hsg') ? 'flex' : 'none';
     }
 
     selectCreateCatCard(section) {
         const cardThpt = document.getElementById('create-cat-card-thpt');
         const cardKt = document.getElementById('create-cat-card-kiemtra');
+        const cardHsg = document.getElementById('create-cat-card-hsg');
         if (cardThpt) cardThpt.classList.toggle('active', section === 'thpt');
         if (cardKt) cardKt.classList.toggle('active', section === 'kiemtra');
+        if (cardHsg) cardHsg.classList.toggle('active', section === 'hsg');
         const secVal = document.getElementById('create-cat-section-val');
         if (secVal) secVal.value = section;
         const thptArea = document.getElementById('create-cat-thpt-area');
         const ktArea = document.getElementById('create-cat-kiemtra-area');
+        const hsgArea = document.getElementById('create-cat-hsg-area');
         if (thptArea) thptArea.style.display = (section === 'thpt') ? 'flex' : 'none';
         if (ktArea) ktArea.style.display = (section === 'kiemtra') ? 'flex' : 'none';
+        if (hsgArea) hsgArea.style.display = (section === 'hsg') ? 'flex' : 'none';
     }
 
     toggleCatSection(section) {
         document.getElementById('modal-cat-thpt-area').style.display = (section === 'thpt') ? 'flex' : 'none';
         document.getElementById('modal-cat-kiemtra-area').style.display = (section === 'kiemtra') ? 'flex' : 'none';
+        const hsgArea = document.getElementById('modal-cat-hsg-area');
+        if (hsgArea) hsgArea.style.display = (section === 'hsg') ? 'flex' : 'none';
     }
 
     updateKtPeriodOpts(semester) {
         const sel = document.getElementById('modal-cat-kt-period');
         sel.innerHTML = '';
         if (semester === 'Học kì 1') {
-            sel.innerHTML = '<option value="Giữa kì 1">Giữa kì 1</option><option value="Cuối kì 1">Cuối kì 1</option>';
+            sel.innerHTML = '<option value="Giữa kì 1">Giữa kì I</option><option value="Cuối kì 1">Cuối kì I</option>';
         } else {
-            sel.innerHTML = '<option value="Giữa kì 2">Giữa kì 2</option><option value="Cuối kì 2">Cuối kì 2</option>';
+            sel.innerHTML = '<option value="Giữa kì 2">Giữa kì II</option><option value="Cuối kì 2">Cuối kì II</option>';
         }
     }
 
@@ -584,6 +692,12 @@ class AppCoordinator {
             document.getElementById('modal-cat-kt-semester').value = currentCat.semester || 'Học kì 1';
             this.updateKtPeriodOpts(currentCat.semester || 'Học kì 1');
             document.getElementById('modal-cat-kt-period').value = currentCat.period || 'Giữa kì 1';
+        } else if (currentCat && currentCat.section === 'hsg') {
+            this.selectCatCard('hsg');
+            const hsgGradeEl = document.getElementById('modal-cat-hsg-grade');
+            const hsgYearEl = document.getElementById('modal-cat-hsg-year');
+            if (hsgGradeEl) hsgGradeEl.value = currentCat.grade || 'Toán 12';
+            if (hsgYearEl) hsgYearEl.value = currentCat.year || '2025-2026';
         } else {
             // Default: kiểm tra
             this.selectCatCard('kiemtra');
@@ -609,6 +723,11 @@ class AppCoordinator {
         if (section === 'thpt') {
             manualCat.year = document.getElementById('modal-cat-thpt-year').value;
             manualCat.subcat = document.getElementById('modal-cat-thpt-subcat').value;
+        } else if (section === 'hsg') {
+            manualCat.grade = document.getElementById('modal-cat-hsg-grade') ?
+                document.getElementById('modal-cat-hsg-grade').value : 'Toán 12';
+            manualCat.year = document.getElementById('modal-cat-hsg-year') ?
+                document.getElementById('modal-cat-hsg-year').value : '2025-2026';
         } else {
             manualCat.grade = document.getElementById('modal-cat-kt-grade').value;
             manualCat.semester = document.getElementById('modal-cat-kt-semester').value;
@@ -618,7 +737,7 @@ class AppCoordinator {
         exam.manualCategory = manualCat;
         
         // Also update exam.grade so old legacy components still show right color
-        if (section === 'kiemtra') exam.grade = manualCat.grade;
+        if (section === 'kiemtra' || section === 'hsg') exam.grade = manualCat.grade;
         else exam.grade = 'Toán 12'; // Default for THPT
         
         window.storageManager.saveExam(exam, false);
@@ -644,9 +763,602 @@ class AppCoordinator {
         }
     }
 
+    getExamCategoryInfo(exam) {
+        if (exam.manualCategory) return exam.manualCategory;
+        if (window.libraryManager && typeof window.libraryManager.classifyExam === 'function') {
+            return window.libraryManager.classifyExam(exam.title || exam.name, []);
+        }
+        const lowerName = (exam.title || exam.name || "").toLowerCase();
+        let grade = exam.grade || "Toán 12";
+        let section = "kiemtra";
+        if (/\b(thi\s*thử|tốt\s*nghiệp|thpt|thptqg|tn\s*thpt)\b/i.test(lowerName)) {
+            section = "thpt";
+            let subcat = "Trường";
+            if (/\b(sở\s*gd|sở\s*giáo\s*dục|sgd|gd&đt)\b/i.test(lowerName)) subcat = "Sở";
+            return { section: "thpt", grade: "Toán 12", year: "2025-2026", subcat };
+        }
+        if (/\b(hsg|học\s*sinh\s*giỏi|olympic|chuyên\s*sâu|bồi\s*dưỡng|năng\s*khiếu)\b/i.test(lowerName)) {
+            return { section: "hsg", grade };
+        }
+        let semester = "Học kì 1";
+        let period = "Giữa kì 1";
+        if (/\b(học\s*kì\s*2|học\s*kỳ\s*2|hk2|giữa\s*kì\s*2|giữa\s*kỳ\s*2|cuối\s*kì\s*2|cuối\s*kỳ\s*2|gk2|ck2|gkii|ckii)\b/i.test(lowerName)) {
+            semester = "Học kì 2";
+            period = /\b(cuối\s*kì\s*2|cuối\s*kỳ\s*2|ck2|ckii)\b/i.test(lowerName) ? "Cuối kì 2" : "Giữa kì 2";
+        } else {
+            period = /\b(cuối\s*kì\s*1|cuối\s*kỳ\s*1|ck1|cki|cuối\s*kì|cuối\s*kỳ)\b/i.test(lowerName) ? "Cuối kì 1" : "Giữa kì 1";
+        }
+        return { section: "kiemtra", grade, semester, period };
+    }
+
+    getExamCategoryGroup(exam) {
+        const info = this.getExamCategoryInfo(exam);
+        if (info.section === 'thpt') {
+            const isSo = (info.subcat === 'Sở');
+            return {
+                id: isSo ? 'thpt_so' : 'thpt_truong',
+                name: isSo ? 'Thi Thử TN THPT — Đề Sở GD&ĐT' : 'Thi Thử TN THPT — Đề Trường THPT',
+                shortName: isSo ? 'Đề Sở GD' : 'Đề Trường',
+                icon: isSo ? window.getVaultBookIcon('thpt_so') : window.getVaultBookIcon('thpt_truong'),
+                order: isSo ? 10 : 11
+            };
+        }
+        // === MỤC HSG ===
+        if (info.section === 'hsg') {
+            return {
+                id: 'hsg',
+                name: 'Đề Học Sinh Giỏi (HSG)',
+                shortName: 'Đề HSG',
+                icon: window.getVaultBookIcon('hsg'),
+                order: 20
+            };
+        }
+        const per = (info.period || '').toLowerCase();
+        const sem = (info.semester || '').toLowerCase();
+        const isSem2 = sem.includes('2') || sem.includes('ii') || per.includes('2') || per.includes('ii') || per.includes('gkii') || per.includes('ckii');
+        const isGiua = per.includes('giữa') || per.includes('gk') || per.includes('gki');
+        const isCuoi = per.includes('cuối') || per.includes('ck') || per.includes('cki');
+
+        if (isGiua && !isSem2) {
+            return {
+                id: 'gki_1',
+                name: 'Giữa Học Kì 1 (GKI)',
+                shortName: 'Giữa Kì 1',
+                icon: window.getVaultBookIcon('gki_1'),
+                order: 1
+            };
+        }
+        if (isCuoi && !isSem2) {
+            return {
+                id: 'cki_1',
+                name: 'Cuối Học Kì 1 (CKI)',
+                shortName: 'Cuối Kì 1',
+                icon: window.getVaultBookIcon('cki_1'),
+                order: 2
+            };
+        }
+        if (isGiua && isSem2) {
+            return {
+                id: 'gki_2',
+                name: 'Giữa Học Kì 2 (GKII)',
+                shortName: 'Giữa Kì 2',
+                icon: window.getVaultBookIcon('gki_2'),
+                order: 3
+            };
+        }
+        if (isCuoi && isSem2) {
+            return {
+                id: 'cki_2',
+                name: 'Cuối Học Kì 2 (CKII)',
+                shortName: 'Cuối Kì 2',
+                icon: window.getVaultBookIcon('cki_2'),
+                order: 4
+            };
+        }
+        return {
+            id: 'other',
+            name: 'Tài Liệu & Đề Khác',
+            shortName: 'Đề Khác',
+            icon: window.getVaultBookIcon('other'),
+            order: 99
+        };
+    }
+
+    getSubcatColor(subcatId) {
+        if (this.vaultSubcatColors && this.vaultSubcatColors[subcatId]) {
+            return this.vaultSubcatColors[subcatId];
+        }
+        return (this.DEFAULT_SUBCAT_COLORS && this.DEFAULT_SUBCAT_COLORS[subcatId]) ? this.DEFAULT_SUBCAT_COLORS[subcatId] : 'default';
+    }
+
+    getNotionColorObj(colorId) {
+        return (this.NOTION_COLORS && this.NOTION_COLORS[colorId]) ? this.NOTION_COLORS[colorId] : this.NOTION_COLORS['default'];
+    }
+
+    setSubcatColor(subcatId, colorId) {
+        if (!this.vaultSubcatColors) this.vaultSubcatColors = {};
+        this.vaultSubcatColors[subcatId] = colorId;
+        try {
+            localStorage.setItem('nt-vault-subcat-colors', JSON.stringify(this.vaultSubcatColors));
+        } catch(e) {}
+        this.renderVaultGrid();
+    }
+
+    openSubcatColorPicker(event, subcatId) {
+        event.stopPropagation();
+        let picker = document.getElementById('vault-cat-color-picker');
+        const isDark = document.body && document.body.classList.contains('dark-mode');
+
+        if (!picker) {
+            picker = document.createElement('div');
+            picker.id = 'vault-cat-color-picker';
+            picker.className = 'nt-dropdown-menu';
+            picker.style.position = 'fixed';
+            picker.style.zIndex = '100000';
+            picker.style.borderRadius = '8px';
+            picker.style.boxShadow = '0 8px 30px rgba(0,0,0,0.2)';
+            picker.style.padding = '8px';
+            picker.style.width = '240px';
+            picker.style.maxHeight = '360px';
+            picker.style.overflowY = 'auto';
+            picker.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+            document.body.appendChild(picker);
+
+            document.addEventListener('click', (e) => {
+                const cur = document.getElementById('vault-cat-color-picker');
+                if (cur && !cur.contains(e.target) && !e.target.closest('.vault-item-color-btn') && !e.target.closest('.vault-folder-color-btn')) {
+                    cur.style.display = 'none';
+                }
+            });
+        }
+
+        if (picker.style.display === 'block' && picker.getAttribute('data-active-subcat') === subcatId) {
+            picker.style.display = 'none';
+            return;
+        }
+
+        picker.setAttribute('data-active-subcat', subcatId);
+        picker.style.background = isDark ? '#18181b' : '#ffffff';
+        picker.style.border = isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(55,53,47,0.16)';
+        const btn = event.currentTarget || event.target;
+        const rect = btn.getBoundingClientRect();
+
+        const pickerWidth = 240;
+        const estimatedHeight = 350;
+        const spaceBelow = window.innerHeight - rect.bottom - 10;
+        const spaceAbove = rect.top - 10;
+
+        // Horizontal positioning: align right of picker with button, ensuring it stays on screen
+        let leftPos = rect.right - pickerWidth;
+        if (leftPos + pickerWidth > window.innerWidth - 10) {
+            leftPos = window.innerWidth - pickerWidth - 10;
+        }
+        if (leftPos < 10) leftPos = Math.max(10, rect.left);
+        picker.style.left = leftPos + 'px';
+
+        // Vertical positioning: auto-flip UPWARDS if not enough space below
+        if (spaceBelow < 260 && spaceAbove > spaceBelow) {
+            picker.style.top = 'auto';
+            picker.style.bottom = Math.max(10, window.innerHeight - rect.top + 6) + 'px';
+            picker.style.maxHeight = Math.min(360, Math.max(180, spaceAbove)) + 'px';
+        } else {
+            picker.style.bottom = 'auto';
+            picker.style.top = Math.max(10, rect.bottom + 6) + 'px';
+            picker.style.maxHeight = Math.min(360, Math.max(180, spaceBelow)) + 'px';
+        }
+
+        picker.scrollTop = 0;
+        picker.style.display = 'block';
+
+        const currentColor = this.getSubcatColor(subcatId);
+        const colors = Object.values(this.NOTION_COLORS);
+
+        const titleCol = isDark ? '#a1a1aa' : '#787774';
+        const borderCol = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(55,53,47,0.08)';
+        const textCol = isDark ? '#f4f4f5' : '#37352f';
+        const hoverBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(55,53,47,0.06)';
+        const activeBg = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(55,53,47,0.08)';
+
+        let html = `
+            <div style="font-size: 11px; font-weight: 700; color: ${titleCol}; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 6px 8px; border-bottom: 1px solid ${borderCol}; margin-bottom: 6px;">
+                MÀU TIÊU ĐỀ THƯ MỤC
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+        `;
+
+        colors.forEach(c => {
+            const isSelected = (currentColor === c.id);
+            html += `
+                <div onclick="window.app.setSubcatColor('${subcatId}', '${c.id}'); document.getElementById('vault-cat-color-picker').style.display='none';" 
+                     style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 5px; cursor: pointer; transition: background 0.12s; background: ${isSelected ? activeBg : 'transparent'}; user-select: none;"
+                     onmouseover="this.style.background='${hoverBg}'"
+                     onmouseout="this.style.background='${isSelected ? activeBg : 'transparent'}'">
+                    <div style="width: 18px; height: 18px; border-radius: 4px; background: ${c.hex}; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.06);"></div>
+                    <span style="font-size: 13px; font-weight: ${isSelected ? '700' : '500'}; color: ${textCol}; flex: 1;">${c.label}</span>
+                    ${isSelected ? '<svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:none; stroke:#2383e2; stroke-width:2.5;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+        picker.innerHTML = html;
+    }
+
+    togglePeriodDropdown(event) {
+        if (event) event.stopPropagation();
+        const menu = document.getElementById('vault-period-dropdown-menu');
+        const btn = document.getElementById('btn-vault-period-filter');
+        if (!menu) return;
+        const isHidden = (menu.style.display === 'none' || !menu.style.display);
+        menu.style.display = isHidden ? 'block' : 'none';
+        if (btn) btn.classList.toggle('is-open', isHidden);
+
+        if (isHidden && !this._hasVaultDropdownClickListener) {
+            this._hasVaultDropdownClickListener = true;
+            document.addEventListener('click', (e) => {
+                const curMenu = document.getElementById('vault-period-dropdown-menu');
+                const curBtn = document.getElementById('btn-vault-period-filter');
+                if (curMenu && !curMenu.contains(e.target) && (!curBtn || !curBtn.contains(e.target))) {
+                    curMenu.style.display = 'none';
+                    if (curBtn) curBtn.classList.remove('is-open');
+                }
+            });
+        }
+    }
+
+    renderSubfolderPills(gradeExams) {
+        let subfolderBar = document.getElementById('vault-subfolder-bar');
+        const grid = document.getElementById('exam-cards-grid');
+        if (!subfolderBar && grid && grid.parentElement) {
+            subfolderBar = document.createElement('div');
+            subfolderBar.id = 'vault-subfolder-bar';
+            subfolderBar.className = 'vault-subfolder-bar';
+            subfolderBar.innerHTML = `
+                <div id="vault-toolbar-status" style="font-size: 13.5px; font-weight: 500; color: #787774; display: flex; align-items: center; gap: 8px;"></div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <div id="vault-period-filter-wrapper" style="position: relative;"></div>
+                    <button id="btn-vault-toggle-all-folders" class="nt-btn" title="Thu gọn hoặc mở rộng toàn bộ các thư mục kì thi" style="font-size: 13px; font-weight: 600; padding: 6px 12px; background: #fff; border: 1px solid var(--nt-border); border-radius: 6px; color: var(--nt-text); cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+                        <span id="lbl-vault-toggle-all">⊟ Thu gọn tất cả</span>
+                    </button>
+                </div>
+            `;
+            grid.parentElement.insertBefore(subfolderBar, grid);
+        }
+
+        const statusEl = document.getElementById('vault-toolbar-status');
+        if (statusEl) {
+            const gradeName = (!this.currentGradeFilter || this.currentGradeFilter === 'ALL') ? 'Tất cả các khối' : this.currentGradeFilter;
+            statusEl.innerHTML = `<span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:4px;">${window.getVaultBookIcon("all")}</span> <span style="font-weight: 700; color: var(--nt-text);">${gradeExams.length} tài liệu</span> <span style="color: rgba(55,53,47,0.4); margin: 0 4px;">•</span> <span>${gradeName}</span>`;
+        }
+
+        const counts = {
+            'ALL': gradeExams.length,
+            'gki_1': 0,
+            'cki_1': 0,
+            'gki_2': 0,
+            'cki_2': 0,
+            'thpt_so': 0,
+            'thpt_truong': 0,
+            'hsg': 0,
+            'other': 0
+        };
+
+        gradeExams.forEach(exam => {
+            const grp = this.getExamCategoryGroup(exam);
+            if (counts[grp.id] !== undefined) counts[grp.id]++;
+            else counts[grp.id] = 1;
+        });
+
+        const catDefs = [
+            { id: 'gki_1', name: 'Giữa Học Kì 1', shortName: 'Giữa Kì 1', icon: window.getVaultBookIcon('gki_1') },
+            { id: 'cki_1', name: 'Cuối Học Kì 1', shortName: 'Cuối Kì 1', icon: window.getVaultBookIcon('cki_1') },
+            { id: 'gki_2', name: 'Giữa Học Kì 2', shortName: 'Giữa Kì 2', icon: window.getVaultBookIcon('gki_2') },
+            { id: 'cki_2', name: 'Cuối Học Kì 2', shortName: 'Cuối Kì 2', icon: window.getVaultBookIcon('cki_2') },
+            { id: 'thpt_so', name: 'Thi Thử Sở GD&ĐT', shortName: 'Thi Thử Sở', icon: window.getVaultBookIcon('thpt_so') },
+            { id: 'thpt_truong', name: 'Thi Thử Trường THPT', shortName: 'Thi Thử Trường', icon: window.getVaultBookIcon('thpt_truong') },
+            { id: 'hsg', name: 'Đề Học Sinh Giỏi', shortName: 'Học Sinh Giỏi', icon: window.getVaultBookIcon('hsg') },
+            { id: 'other', name: 'Tài Liệu & Đề Khác', shortName: 'Khác', icon: window.getVaultBookIcon('other') }
+        ];
+
+        const filterWrapper = document.getElementById('vault-period-filter-wrapper');
+        if (filterWrapper) {
+            let activeLabel = 'Kì thi: Tất Cả';
+            let activeIcon = window.getVaultBookIcon('ALL');
+            let activeCount = gradeExams.length;
+            let activeColorClass = 'vault-tag-default';
+
+            if (this.currentSubcatFilter !== 'ALL') {
+                const found = catDefs.find(c => c.id === this.currentSubcatFilter);
+                if (found) {
+                    activeLabel = found.shortName;
+                    activeIcon = window.getVaultBookIcon(found.id);
+                    activeCount = counts[found.id] || 0;
+                    const cId = this.getSubcatColor(found.id);
+                    activeColorClass = `vault-tag-${cId}`;
+                }
+            }
+
+            let dropdownItemsHtml = `
+                <div class="vault-dropdown-header">LỌC THEO KÌ THI</div>
+                <div class="vault-dropdown-item ${this.currentSubcatFilter === 'ALL' ? 'selected' : ''}" onclick="window.app.filterBySubcat('ALL')">
+                    <div class="vault-dropdown-item-left">
+                        <span style="display:inline-flex; align-items:center; color:var(--nt-text);">${window.getVaultBookIcon('ALL')}</span>
+                        <span style="font-size:13px; font-weight:600; color:var(--nt-text);">Tất Cả Kì Thi</span>
+                    </div>
+                    <div class="vault-dropdown-item-right">
+                        <span class="vault-item-count">${gradeExams.length}</span>
+                        ${this.currentSubcatFilter === 'ALL' ? '<span class="vault-item-check">✓</span>' : ''}
+                    </div>
+                </div>
+                <div class="vault-dropdown-divider"></div>
+            `;
+
+            catDefs.forEach(item => {
+                const count = counts[item.id] || 0;
+                const isGrade12 = this.currentGradeFilter && this.currentGradeFilter.includes('12');
+                if (count === 0 && (item.id === 'thpt_so' || item.id === 'thpt_truong') && !isGrade12) return;
+                if (count === 0 && item.id === 'other') return;
+
+                const isSelected = (this.currentSubcatFilter === item.id);
+                const colorId = this.getSubcatColor(item.id);
+                const cObj = this.getNotionColorObj(colorId);
+
+                dropdownItemsHtml += `
+                    <div class="vault-dropdown-item ${isSelected ? 'selected' : ''}" onclick="window.app.filterBySubcat('${item.id}')">
+                        <div class="vault-dropdown-item-left">
+                            <span class="vault-color-tag vault-tag-${colorId}">
+                                <span style="display:inline-flex; align-items:center; color:inherit;">${item.icon}</span>
+                                <span>${item.name}</span>
+                            </span>
+                        </div>
+                        <div class="vault-dropdown-item-right">
+                            <span class="vault-item-count">${count}</span>
+                            ${isSelected ? '<span class="vault-item-check">✓</span>' : ''}
+                            <span class="vault-item-color-btn" title="Đổi màu thẻ" onclick="event.stopPropagation(); window.app.openSubcatColorPicker(event, '${item.id}')" style="background:${cObj.hex}; border:1px solid rgba(0,0,0,0.18);"></span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            filterWrapper.innerHTML = `
+                <button type="button" id="btn-vault-period-filter" class="vault-filter-select-btn" onclick="window.app.togglePeriodDropdown(event)" title="Chọn hiển thị giữa kì, cuối kì hoặc tất cả">
+                    <span class="vault-filter-chip ${activeColorClass}">
+                        <span style="display:inline-flex; align-items:center; color:inherit;">${activeIcon}</span>
+                        <span>${activeLabel}</span>
+                    </span>
+                    <span class="vault-filter-count">${activeCount}</span>
+                    <svg class="vault-dropdown-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="vault-period-dropdown-menu" class="vault-notion-dropdown" style="display: none;">
+                    ${dropdownItemsHtml}
+                </div>
+            `;
+        }
+
+        const toggleAllBtn = document.getElementById('btn-vault-toggle-all-folders');
+        if (toggleAllBtn) {
+            toggleAllBtn.style.display = (this.currentSubcatFilter === 'ALL') ? 'flex' : 'none';
+            toggleAllBtn.onclick = () => this.toggleAllVaultFolders();
+        }
+    }
+
+    filterBySubcat(subcatId) {
+        this.currentSubcatFilter = subcatId;
+        this.currentPage = 1;
+        const menu = document.getElementById('vault-period-dropdown-menu');
+        const btn = document.getElementById('btn-vault-period-filter');
+        if (menu) menu.style.display = 'none';
+        if (btn) btn.classList.remove('is-open');
+        this.renderVaultGrid();
+    }
+
+    toggleVaultFolder(groupId) {
+        this.vaultFolderCollapsedState[groupId] = !this.vaultFolderCollapsedState[groupId];
+        try {
+            localStorage.setItem('nt-vault-folder-collapsed', JSON.stringify(this.vaultFolderCollapsedState));
+        } catch(e) {}
+        const el = document.getElementById(`folder-group-${groupId}`);
+        if (el) {
+            el.classList.toggle('is-collapsed', this.vaultFolderCollapsedState[groupId]);
+        }
+    }
+
+    toggleAllVaultFolders() {
+        const groups = document.querySelectorAll('.vault-folder-group');
+        if (!groups.length) return;
+        const anyExpanded = Array.from(groups).some(g => !g.classList.contains('is-collapsed'));
+        const targetCollapsed = anyExpanded;
+        groups.forEach(g => {
+            const id = g.getAttribute('data-group-id');
+            if (id) this.vaultFolderCollapsedState[id] = targetCollapsed;
+            g.classList.toggle('is-collapsed', targetCollapsed);
+        });
+        try {
+            localStorage.setItem('nt-vault-folder-collapsed', JSON.stringify(this.vaultFolderCollapsedState));
+        } catch(e) {}
+        const lbl = document.getElementById('lbl-vault-toggle-all');
+        if (lbl) {
+            lbl.textContent = targetCollapsed ? '⊞ Mở rộng tất cả' : '⊟ Thu gọn tất cả';
+        }
+    }
+
+    createExamCardElement(exam) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'notion-exam-card';
+        wrapper.style.cssText = 'background: #fff; border: 1px solid var(--nt-border); border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: box-shadow 0.2s, border-color 0.2s;';
+        wrapper.onmouseover = () => { wrapper.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'; wrapper.style.borderColor = '#d1d5db'; };
+        wrapper.onmouseout = () => { wrapper.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)'; wrapper.style.borderColor = 'var(--nt-border)'; };
+
+        const hasPdfExam = window.storageManager.hasPdf(exam.id, 'exam');
+        const hasPdfSol  = window.storageManager.hasPdf(exam.id, 'solution');
+        const hasTex     = !!(exam.rawTex || (exam.part1 && exam.part1.length > 0) || exam.totalQuestions > 0);
+
+        const gradeVal = exam.grade || 'Toán 12';
+        let badgeBg = '#ffe4e6', badgeColor = '#be123c', badgeBorder = '#fda4af';
+        if (gradeVal === 'Toán 9') { badgeBg = '#fef3c7'; badgeColor = '#b45309'; badgeBorder = '#fcd34d'; }
+        else if (gradeVal === 'Toán 10') { badgeBg = '#dbeafe'; badgeColor = '#1e40af'; badgeBorder = '#93c5fd'; }
+        else if (gradeVal === 'Toán 11') { badgeBg = '#dcfce7'; badgeColor = '#15803d'; badgeBorder = '#86efac'; }
+
+        wrapper.innerHTML = `
+            <!-- Main Row (Chevron + Grade Selector Dropdown + Title + Instant File Status Badges) -->
+            <div class="doc-row" data-id="${exam.id}" style="padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 16px; border: none; box-shadow: none; background: transparent;">
+                <div class="doc-row-left" style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0;">
+                    <button class="doc-toggle-btn btn-toggle-head" data-id="${exam.id}" title="Mở gói 3 khung Đề thi, Lời giải & Mã TeX" style="background: transparent; border: 1px solid rgba(55, 53, 47, 0.16); color: #37352f; width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.borderColor='rgba(55,53,47,0.3)'" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(55,53,47,0.16)'">
+                        <svg class="toggle-chevron" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1); display: inline-block; flex-shrink: 0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                    
+                    <div style="position: relative; flex-shrink: 0;">
+                        <button class="exam-category-btn" data-id="${exam.id}" title="Phân loại chính xác nhánh Thư viện cho Đề thi này" onclick="window.app.openCategoryModal('${exam.id}'); event.stopPropagation();" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 6px; cursor: pointer; outline: none; transition: all 0.2s; display: flex; align-items: center; gap: 6px;">
+                            <span class="exam-category-text" style="pointer-events: none; white-space: nowrap;">${this.getExamCategoryLabel(exam)}</span>
+                            <span style="font-size: 0.65rem; pointer-events: none;">▼</span>
+                        </button>
+                    </div>
+
+                    <div class="doc-title-wrapper" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;">
+                        ${exam.icon ? (exam.icon.startsWith('http') || exam.icon.startsWith('data:') ? `<img src="${exam.icon}" style="width:18px;height:18px;object-fit:contain;flex-shrink:0;" />` : `<span style="font-size: 18px; flex-shrink: 0; line-height: 1;">${exam.icon}</span>`) : `<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;color:var(--nt-text);flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`}
+                        <span class="doc-title-text" data-id="${exam.id}" title="Bấm biểu tượng bút chì để đổi tên đề" style="font-size: 16px; font-weight: 600; color: var(--nt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; cursor: pointer;">${exam.title}</span>
+                        <button class="btn-rename-exam" data-id="${exam.id}" title="Đổi tên cho Đề Thi này" style="background: transparent; border: none; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.3; transition: all 0.2s; flex-shrink: 0; color:var(--nt-text);" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.3'">
+                            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instant Status Badges (Visible Directly Without Opening Toggle) -->
+                <div class="doc-row-right" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap;">
+                    ${hasPdfExam 
+                        ? '<span class="pdf-pill" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(16,185,129,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>Đề PDF</span>' 
+                        : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có Đề</span>'
+                    }
+                    ${hasPdfSol 
+                        ? '<span class="pdf-pill" style="background:#fff7ed; color:#c2410c; border:1px solid #ffbb7c; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(249,115,22,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Giải PDF</span>' 
+                        : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có Giải</span>'
+                    }
+                    ${hasTex
+                        ? '<span class="pdf-pill" style="background:#fff1f2; color:#be123c; border:1px solid #fda4af; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(190,18,60,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>Nguồn .tex</span>'
+                        : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có .tex</span>'
+                    }
+                </div>
+            </div>
+
+            <!-- Expandable Panel (3 FRAMES: Đề Thi PDF, Lời Giải PDF & Mã Nguồn .TEX) -->
+            <div class="doc-pdf-panel hidden" id="pdf-panel-${exam.id}" style="display: none; padding: 16px 24px 20px 24px; border-top: 1px solid rgba(55,53,47,0.09); background: #ffffff; transition: all 0.3s ease;">
+                <div class="pdf-cards-row" style="display: flex; flex-direction: column; gap: 8px; max-width: 500px;">
+                    
+                    <!-- KHUNG 1: ĐỀ THI PDF -->
+                    <div class="pdf-toggle-frame ${hasPdfExam ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" data-type="exam" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
+                        ${hasPdfExam 
+                            ? `<div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(235,87,87,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #eb5757;">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Đề Thi (PDF)</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để xem</span>
+                                   </div>
+                               </div>
+                               <div style="display: flex; align-items: center; flex-shrink: 0; margin-left: 12px;">
+                                   <button class="btn-pdf-card-delete" data-id="${exam.id}" data-type="exam" title="Xóa file PDF này" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: rgba(55,53,47,0.4); border-radius: 4px; display: flex; align-items: center;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.color='#eb5757'" onmouseout="this.style.background='transparent'; this.style.color='rgba(55,53,47,0.4)'">
+                                       <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                   </button>
+                               </div>`
+                            : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Đề Thi (PDF)</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
+                                   </div>
+                                   <input type="file" accept=".pdf" class="pdf-file-input" data-id="${exam.id}" data-type="exam" style="display:none;">
+                               </label>`
+                        }
+                    </div>
+
+                    <!-- KHUNG 2: LỜI GIẢI CHI TIẾT PDF -->
+                    <div class="pdf-toggle-frame ${hasPdfSol ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" data-type="solution" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
+                        ${hasPdfSol 
+                            ? `<div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(245,158,11,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #f59e0b;">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Lời Giải Chi Tiết (PDF)</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để xem</span>
+                                   </div>
+                               </div>
+                               <div style="display: flex; align-items: center; flex-shrink: 0; margin-left: 12px;">
+                                   <button class="btn-pdf-card-delete" data-id="${exam.id}" data-type="solution" title="Xóa file PDF này" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: rgba(55,53,47,0.4); border-radius: 4px; display: flex; align-items: center;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.color='#eb5757'" onmouseout="this.style.background='transparent'; this.style.color='rgba(55,53,47,0.4)'">
+                                       <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                   </button>
+                               </div>`
+                            : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Lời Giải Chi Tiết (PDF)</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
+                                   </div>
+                                   <input type="file" accept=".pdf" class="pdf-file-input" data-id="${exam.id}" data-type="solution" style="display:none;">
+                               </label>`
+                        }
+                    </div>
+
+                    <!-- KHUNG 3: MÃ NGUỒN .TEX -->
+                    <div class="pdf-toggle-frame ${hasTex ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
+                        ${hasTex 
+                            ? `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(59,130,246,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #3b82f6;">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Mã Nguồn .TEX</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để tải đè file mới</span>
+                                   </div>
+                                   <input type="file" accept=".tex,.txt" class="tex-file-input" data-id="${exam.id}" style="display:none;">
+                               </label>`
+                            : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
+                                   <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
+                                       <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
+                                   </div>
+                                   <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                                       <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Mã Nguồn .TEX</span>
+                                       <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
+                                   </div>
+                                   <input type="file" accept=".tex,.txt" class="tex-file-input" data-id="${exam.id}" style="display:none;">
+                               </label>`
+                        }
+                    </div>
+
+                </div>
+
+                <!-- Dynamic Inline PDF Viewing Area (Renders Smoothly Inside Row) -->
+                <div id="inline-pdf-display-${exam.id}" class="inline-pdf-container" style="display: none; width: 100%;"></div>
+
+                <!-- Direct Quick Tools Bar -->
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(55,53,47,0.08);">
+                    <button class="btn-doc-action btn-edit-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m18.988 2.012 3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287-3-3L8 13z"/><path d="M19 19H5V5h10v-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-10h-2v10z"/></svg>
+                        <span>Soạn Studio</span>
+                    </button>
+                    <button class="btn-doc-action btn-export-tex" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>
+                        <span>Tải .tex</span>
+                    </button>
+                    <button class="btn-doc-action btn-delete-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #eb5757; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(235,87,87,0.1)'" onmouseout="this.style.background='transparent'">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.85; flex-shrink: 0;"><path d="M5 20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8h2V6h-4V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H3v2h2zM9 4h6v2H9zM8 8h9v12H7V8z"/><path d="M9 10h2v8H9zm4 0h2v8h-2z"/></svg>
+                        <span>Xóa đề</span>
+                    </button>
+                </div>
+            </div>
+        `;
+        return wrapper;
+    }
+
     /**
-     * Renders Document Repository Row Table with Pagination,
-     * Inline Renaming, and expandable PDF toggle panel.
+     * Renders Document Repository with Hierarchical Folders (Giữa Kì 1, Cuối Kì 1...)
+     * and Notion-style Expandable/Collapsible Folder Blocks.
      */
     renderVaultGrid() {
         const grid = document.getElementById('exam-cards-grid');
@@ -683,8 +1395,8 @@ class AppCoordinator {
         if (el11)  el11.textContent = count11;
         if (el12)  el12.textContent = count12;
 
-        // Filter by selected Grade
-        const filtered = allExams.filter(exam => {
+        // 1. Filter by Selected Grade
+        const gradeExams = allExams.filter(exam => {
             if (!exam) return false;
             if (!exam.title && exam.name) exam.title = exam.name;
             if (!exam.title) return false;
@@ -692,212 +1404,123 @@ class AppCoordinator {
             const examGrade = getNormGrade(exam.grade);
             const isAllTab = (!this.currentGradeFilter || this.currentGradeFilter === 'ALL');
             const targetGrade = isAllTab ? 'ALL' : getNormGrade(this.currentGradeFilter);
-            const matchesGrade = isAllTab || (examGrade === targetGrade);
-            
+            return isAllTab || (examGrade === targetGrade);
+        });
+
+        // 2. Render Sub-folder / Period Filter Pills
+        this.renderSubfolderPills(gradeExams);
+
+        // 3. Filter by Selected Sub-folder and Search Query
+        const filtered = gradeExams.filter(exam => {
+            const grp = this.getExamCategoryGroup(exam);
+            const matchesSubcat = (this.currentSubcatFilter === 'ALL' || grp.id === this.currentSubcatFilter);
+
             const safeTitle = (exam.title || '').toLowerCase();
             const safeSearch = (this.searchQuery || '').toLowerCase();
-            
             const matchesSearch = !safeSearch ||
                 safeTitle.includes(safeSearch) ||
+                (grp.name && grp.name.toLowerCase().includes(safeSearch)) ||
                 (exam.tags && exam.tags.some(t => t.toLowerCase().includes(safeSearch))) ||
                 (exam.part1 && exam.part1.some(q => (q.content || '').toLowerCase().includes(safeSearch))) ||
                 (exam.questions && exam.questions.some(q => (q.content || '').toLowerCase().includes(safeSearch)));
-            return matchesGrade && matchesSearch;
+
+            return matchesSubcat && matchesSearch;
         });
 
         grid.innerHTML = '';
         if (filtered.length === 0) {
-            grid.innerHTML = `<div style="text-align:center; padding: 5rem 1rem; color:#64748b; font-size:1.15rem; background: var(--bg-surface); border-radius: 12px; border: 1px dashed var(--border-color);">
-                📭 Không tìm thấy tài liệu nào khớp với từ khóa.<br>
-                <button class="btn-wine-primary" onclick="document.getElementById('file-input-import').click()" style="margin-top:16px;">+ Tải lên file .tex ngay</button>
+            grid.innerHTML = `<div style="text-align:center; padding: 4rem 1rem; color:#64748b; font-size:1.1rem; background: #fff; border-radius: 12px; border: 1px dashed var(--nt-border); box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                📭 Không tìm thấy tài liệu nào trong thư mục này.<br>
+                ${this.currentSubcatFilter !== 'ALL' ? `<button class="nt-btn" onclick="window.app.filterBySubcat('ALL')" style="margin-top:14px; padding: 6px 14px; background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; font-weight:600; border-radius:6px; cursor:pointer;">Quay lại xem tất cả thư mục</button>` : ''}
             </div>`;
             if (paginationContainer) paginationContainer.innerHTML = '';
             return;
         }
 
-        // Pagination slicing
-        const totalPages = Math.ceil(filtered.length / this.itemsPerPage);
-        if (this.currentPage > totalPages) this.currentPage = 1;
-        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
-        const pageItems = filtered.slice(startIndex, startIndex + this.itemsPerPage);
+        // 4. Render as Grouped Folders or Direct Sub-folder List
+        if (this.currentSubcatFilter === 'ALL') {
+            const groupsMap = {};
+            const groupsOrder = ['gki_1', 'cki_1', 'gki_2', 'cki_2', 'thpt_so', 'thpt_truong', 'hsg', 'other'];
 
-        // Render rows with expandable PDF panel (Strict 2-Frame Toggle View)
-        pageItems.forEach((exam, idx) => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'notion-exam-card';
-            wrapper.style.cssText = 'background: #fff; border: 1px solid var(--nt-border); border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: box-shadow 0.2s, border-color 0.2s;';
-            wrapper.onmouseover = () => { wrapper.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'; wrapper.style.borderColor = '#d1d5db'; };
-            wrapper.onmouseout = () => { wrapper.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)'; wrapper.style.borderColor = 'var(--nt-border)'; };
+            filtered.forEach(exam => {
+                const grp = this.getExamCategoryGroup(exam);
+                if (!groupsMap[grp.id]) {
+                    groupsMap[grp.id] = { group: grp, exams: [] };
+                }
+                groupsMap[grp.id].exams.push(exam);
+            });
 
-            const statusText = exam.status || 'Đã giải';
-            const hasPdfExam = window.storageManager.hasPdf(exam.id, 'exam');
-            const hasPdfSol  = window.storageManager.hasPdf(exam.id, 'solution');
-            const hasTex     = !!(exam.rawTex || (exam.part1 && exam.part1.length > 0) || exam.totalQuestions > 0);
+            groupsOrder.forEach(gid => {
+                const item = groupsMap[gid];
+                if (!item || item.exams.length === 0) return;
 
-            const gradeVal = exam.grade || 'Toán 12';
-            let badgeBg = '#ffe4e6', badgeColor = '#be123c', badgeBorder = '#fda4af', gradeIcon = '📕';
-            if (gradeVal === 'Toán 9') { badgeBg = '#fef3c7'; badgeColor = '#b45309'; badgeBorder = '#fcd34d'; gradeIcon = '📙'; }
-            else if (gradeVal === 'Toán 10') { badgeBg = '#dbeafe'; badgeColor = '#1e40af'; badgeBorder = '#93c5fd'; gradeIcon = '📘'; }
-            else if (gradeVal === 'Toán 11') { badgeBg = '#dcfce7'; badgeColor = '#15803d'; badgeBorder = '#86efac'; gradeIcon = '📗'; }
+                const grp = item.group;
+                const colorId = this.getSubcatColor(grp.id);
+                const isCollapsed = this.searchQuery ? false : !!this.vaultFolderCollapsedState[grp.id];
 
-            wrapper.innerHTML = `
-                <!-- Main Row (Chevron + Grade Selector Dropdown + Title + Instant File Status Badges) -->
-                <div class="doc-row" data-id="${exam.id}" style="padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 16px; border: none; box-shadow: none; background: transparent;">
-                    <div class="doc-row-left" style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0;">
-                        <button class="doc-toggle-btn btn-toggle-head" data-id="${exam.id}" title="Mở gói 3 khung Đề thi, Lời giải & Mã TeX" style="background: transparent; border: 1px solid rgba(55, 53, 47, 0.16); color: #37352f; width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.borderColor='rgba(55,53,47,0.3)'" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(55,53,47,0.16)'">
-                            <svg class="toggle-chevron" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1); display: inline-block; flex-shrink: 0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                        </button>
-                        
-                        <div style="position: relative; flex-shrink: 0;">
-                            <button class="exam-category-btn" data-id="${exam.id}" title="Phân loại chính xác nhánh Thư viện cho Đề thi này" onclick="window.app.openCategoryModal('${exam.id}'); event.stopPropagation();" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 6px; cursor: pointer; outline: none; transition: all 0.2s; display: flex; align-items: center; gap: 6px;">
-                                <span class="exam-category-text" style="pointer-events: none; white-space: nowrap;">${this.getExamCategoryLabel(exam)}</span>
-                                <span style="font-size: 0.65rem; pointer-events: none;">▼</span>
-                            </button>
+                const cObj = this.getNotionColorObj(colorId);
+                const groupWrapper = document.createElement('div');
+                groupWrapper.className = `vault-folder-group ${isCollapsed ? 'is-collapsed' : ''}`;
+                groupWrapper.id = `folder-group-${grp.id}`;
+                groupWrapper.setAttribute('data-group-id', grp.id);
+
+                groupWrapper.innerHTML = `
+                    <div class="vault-folder-header vault-tag-${colorId}" onclick="window.app.toggleVaultFolder('${grp.id}')">
+                        <div class="vault-folder-left">
+                            <span class="vault-folder-chevron">
+                                <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </span>
+                            <span style="display:inline-flex; align-items:center; line-height:1; flex-shrink:0; color:inherit;">${grp.icon}</span>
+                            <span class="vault-folder-title">${grp.name}</span>
+                            <span class="vault-folder-badge" style="background:rgba(255,255,255,0.7); color:inherit; border:1px solid rgba(0,0,0,0.1);">${item.exams.length} đề thi</span>
+                            <span class="vault-folder-color-btn" title="Đổi màu thư mục" onclick="event.stopPropagation(); window.app.openSubcatColorPicker(event, '${grp.id}')" style="background:${cObj.hex}; border:1px solid rgba(0,0,0,0.18);"></span>
                         </div>
-
-                        <div class="doc-title-wrapper" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;">
-                            ${exam.icon ? (exam.icon.startsWith('http') || exam.icon.startsWith('data:') ? `<img src="${exam.icon}" style="width:18px;height:18px;object-fit:contain;flex-shrink:0;" />` : `<span style="font-size: 18px; flex-shrink: 0; line-height: 1;">${exam.icon}</span>`) : `<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;color:var(--nt-text);flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`}
-                            <span class="doc-title-text" data-id="${exam.id}" title="Bấm biểu tượng bút chì để đổi tên đề" style="font-size: 16px; font-weight: 600; color: var(--nt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; cursor: pointer;">${exam.title}</span>
-                            <button class="btn-rename-exam" data-id="${exam.id}" title="Đổi tên cho Đề Thi này" style="background: transparent; border: none; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.3; transition: all 0.2s; flex-shrink: 0; color:var(--nt-text);" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.3'">
-                                <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        <div class="vault-folder-right">
+                            <button class="vault-folder-quick-btn" onclick="event.stopPropagation(); window.app.filterBySubcat('${grp.id}')" title="Chỉ hiển thị riêng thư mục này">
+                                Lọc riêng mục này ➔
                             </button>
                         </div>
                     </div>
+                    <div class="vault-folder-body"></div>
+                `;
 
-                    <!-- Instant Status Badges (Visible Directly Without Opening Toggle) -->
-                    <div class="doc-row-right" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap;">
-                        ${hasPdfExam 
-                            ? '<span class="pdf-pill" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(16,185,129,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>Đề PDF</span>' 
-                            : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có Đề</span>'
-                        }
-                        ${hasPdfSol 
-                            ? '<span class="pdf-pill" style="background:#fff7ed; color:#c2410c; border:1px solid #ffbb7c; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(249,115,22,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Giải PDF</span>' 
-                            : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có Giải</span>'
-                        }
-                        ${hasTex
-                            ? '<span class="pdf-pill" style="background:#fff1f2; color:#be123c; border:1px solid #fda4af; font-size:12.5px; padding:4px 10px; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:6px; box-shadow:0 1px 2px rgba(190,18,60,0.1);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>Nguồn .tex</span>'
-                            : '<span class="pdf-pill" style="background:#f9fafb; color:#9ca3af; border:1px dashed #d1d5db; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:500; display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle></svg>Chưa có .tex</span>'
-                        }
-                    </div>
+                const folderBody = groupWrapper.querySelector('.vault-folder-body');
+                item.exams.forEach(exam => {
+                    folderBody.appendChild(this.createExamCardElement(exam));
+                });
+
+                grid.appendChild(groupWrapper);
+            });
+
+            if (paginationContainer) paginationContainer.innerHTML = '';
+        } else {
+            const sampleGroup = this.getExamCategoryGroup(filtered[0] || { grade: this.currentGradeFilter });
+            const colorId = this.getSubcatColor(sampleGroup.id);
+            const cObj = this.getNotionColorObj(colorId);
+            const banner = document.createElement('div');
+            banner.className = `vault-tag-${colorId}`;
+            banner.style.cssText = `display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);`;
+            banner.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="display:inline-flex; align-items:center; color:inherit;">${sampleGroup.icon}</span>
+                    <span style="font-size: 15px; font-weight: 700;">Đang lọc: ${sampleGroup.name}</span>
+                    <span style="font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: rgba(255,255,255,0.85); color: inherit; border: 1px solid rgba(0,0,0,0.1);">${filtered.length} đề thi</span>
+                    <span class="vault-folder-color-btn" title="Đổi màu thư mục" onclick="event.stopPropagation(); window.app.openSubcatColorPicker(event, '${sampleGroup.id}')" style="background:${cObj.hex}; border:1px solid rgba(0,0,0,0.18);"></span>
                 </div>
-
-                <!-- Expandable Panel (3 FRAMES: Đề Thi PDF, Lời Giải PDF & Mã Nguồn .TEX) -->
-                <div class="doc-pdf-panel hidden" id="pdf-panel-${exam.id}" style="display: none; padding: 16px 24px 20px 24px; border-top: 1px solid rgba(55,53,47,0.09); background: #ffffff; transition: all 0.3s ease;">
-                    <div class="pdf-cards-row" style="display: flex; flex-direction: column; gap: 8px; max-width: 500px;">
-                        
-                        <!-- KHUNG 1: ĐỀ THI PDF -->
-                        <div class="pdf-toggle-frame ${hasPdfExam ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" data-type="exam" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
-                            ${hasPdfExam 
-                                ? `<div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(235,87,87,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #eb5757;">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Đề Thi (PDF)</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để xem</span>
-                                       </div>
-                                   </div>
-                                   <div style="display: flex; align-items: center; flex-shrink: 0; margin-left: 12px;">
-                                       <button class="btn-pdf-card-delete" data-id="${exam.id}" data-type="exam" title="Xóa file PDF này" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: rgba(55,53,47,0.4); border-radius: 4px; display: flex; align-items: center;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.color='#eb5757'" onmouseout="this.style.background='transparent'; this.style.color='rgba(55,53,47,0.4)'">
-                                           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                       </button>
-                                   </div>`
-                                : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Đề Thi (PDF)</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
-                                       </div>
-                                       <input type="file" accept=".pdf" class="pdf-file-input" data-id="${exam.id}" data-type="exam" style="display:none;">
-                                   </label>`
-                            }
-                        </div>
-
-                        <!-- KHUNG 2: LỜI GIẢI CHI TIẾT PDF -->
-                        <div class="pdf-toggle-frame ${hasPdfSol ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" data-type="solution" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
-                            ${hasPdfSol 
-                                ? `<div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(245,158,11,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #f59e0b;">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Lời Giải Chi Tiết (PDF)</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để xem</span>
-                                       </div>
-                                   </div>
-                                   <div style="display: flex; align-items: center; flex-shrink: 0; margin-left: 12px;">
-                                       <button class="btn-pdf-card-delete" data-id="${exam.id}" data-type="solution" title="Xóa file PDF này" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: rgba(55,53,47,0.4); border-radius: 4px; display: flex; align-items: center;" onmouseover="this.style.background='rgba(55,53,47,0.08)'; this.style.color='#eb5757'" onmouseout="this.style.background='transparent'; this.style.color='rgba(55,53,47,0.4)'">
-                                           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                       </button>
-                                   </div>`
-                                : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Lời Giải Chi Tiết (PDF)</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
-                                       </div>
-                                       <input type="file" accept=".pdf" class="pdf-file-input" data-id="${exam.id}" data-type="solution" style="display:none;">
-                                   </label>`
-                            }
-                        </div>
-
-                        <!-- KHUNG 3: MÃ NGUỒN .TEX -->
-                        <div class="pdf-toggle-frame ${hasTex ? 'frame-has-file' : 'frame-empty'}" data-id="${exam.id}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(55,53,47,0.16); cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(55,53,47,0.04)'" onmouseout="this.style.background='transparent'">
-                            ${hasTex 
-                                ? `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(59,130,246,0.1); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #3b82f6;">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 600; color: #37352f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Mã Nguồn .TEX</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.6); display: block; line-height: 1.2;">Đã nạp file • Nhấp để tải đè file mới</span>
-                                       </div>
-                                       <input type="file" accept=".tex,.txt" class="tex-file-input" data-id="${exam.id}" style="display:none;">
-                                   </label>`
-                                : `<label style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer;">
-                                       <div style="width: 32px; height: 32px; flex-shrink: 0; background: rgba(55,53,47,0.06); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: rgba(55,53,47,0.4);">
-                                           <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2;"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
-                                       </div>
-                                       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
-                                           <span style="font-size: 14px; font-weight: 500; color: rgba(55,53,47,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4;">Mã Nguồn .TEX</span>
-                                           <span style="font-size: 12px; font-weight: 500; color: rgba(55,53,47,0.4); display: block; line-height: 1.2;">Nhấp để tải lên</span>
-                                       </div>
-                                       <input type="file" accept=".tex,.txt" class="tex-file-input" data-id="${exam.id}" style="display:none;">
-                                   </label>`
-                            }
-                        </div>
-
-                    </div>
-
-                    <!-- Dynamic Inline PDF Viewing Area (Renders Smoothly Inside Row) -->
-                    <div id="inline-pdf-display-${exam.id}" class="inline-pdf-container" style="display: none; width: 100%;"></div>
-
-                    <!-- Direct Quick Tools Bar -->
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(55,53,47,0.08);">
-                        <button class="btn-doc-action btn-edit-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m18.988 2.012 3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287-3-3L8 13z"/><path d="M19 19H5V5h10v-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-10h-2v10z"/></svg>
-                            <span>Soạn Studio</span>
-                        </button>
-                        <button class="btn-doc-action btn-export-tex" data-id="${exam.id}" style="background: transparent; border: none; color: #37352f; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.08)'" onmouseout="this.style.background='transparent'">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.7; flex-shrink: 0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>
-                            <span>Tải .tex</span>
-                        </button>
-                        <button class="btn-doc-action btn-delete-exam" data-id="${exam.id}" style="background: transparent; border: none; color: #eb5757; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='rgba(235,87,87,0.1)'" onmouseout="this.style.background='transparent'">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.85; flex-shrink: 0;"><path d="M5 20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8h2V6h-4V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H3v2h2zM9 4h6v2H9zM8 8h9v12H7V8z"/><path d="M9 10h2v8H9zm4 0h2v8h-2z"/></svg>
-                            <span>Xóa đề</span>
-                        </button>
-                    </div>
-                </div>
+                <button onclick="window.app.filterBySubcat('ALL')" class="nt-btn" style="background: #fff; border: 1px solid rgba(0,0,0,0.12); color: var(--nt-text); font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: all 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.06)'" onmouseout="this.style.background='#fff'">
+                    ✕ Xem tất cả các kì
+                </button>
             `;
-            grid.appendChild(wrapper);
-        });
+            grid.appendChild(banner);
+
+            filtered.forEach(exam => {
+                grid.appendChild(this.createExamCardElement(exam));
+            });
+
+            if (paginationContainer) paginationContainer.innerHTML = '';
+        }
 
         this.bindDocumentEvents(grid);
-        this.renderPaginationControls(totalPages, paginationContainer);
     }
 
     renderPaginationControls(totalPages, container) {
@@ -1575,6 +2198,12 @@ class AppCoordinator {
                                         </div>
                                         <div class="cat-label">Đề Kiểm<br>Tra Định Kỳ</div>
                                     </div>
+                                    <div class="cat-card" id="create-cat-card-hsg" onclick="window.app.selectCreateCatCard('hsg')">
+                                        <div class="cat-icon" style="background:#f3f4f6;">
+                                            <svg viewBox="0 0 24 24" width="26" height="26" fill="#111827"><path d="M21 6h-2V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v2H3a1 1 0 0 0-1 1v3c0 2.627 1.84 4.815 4.298 5.364A5.004 5.004 0 0 0 11 18.899V21H7v2h10v-2h-4v-2.101a5.004 5.004 0 0 0 4.702-3.535C20.16 14.815 22 12.627 22 10V7a1 1 0 0 0-1-1zM4 10V8h1v4.9A3.008 3.008 0 0 1 4 10zm7 7c-1.654 0-3-1.346-3-3V5h6v9c0 1.654-1.346 3-3 3zm8-7a3.008 3.008 0 0 1-1 2.9V8h1v2z"/></svg>
+                                        </div>
+                                        <div class="cat-label">Đề Học<br>Sinh Giỏi</div>
+                                    </div>
                                 </div>
                                 <input type="hidden" id="create-cat-section-val" value="kiemtra">
                             </div>
@@ -1640,6 +2269,36 @@ class AppCoordinator {
                                         <select id="create-cat-kt-period" class="nt-select">
                                             <option value="Giữa kì 1">Giữa kì I</option>
                                             <option value="Cuối kì 1">Cuối kì I</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- HSG area -->
+                            <div id="create-cat-hsg-area" class="sub-area" style="display:none;">
+                                <div class="row-2">
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M11 7h2v7h-2zm0 8h2v2h-2z"/></svg>
+                                            Khối lớp
+                                        </label>
+                                        <select id="create-cat-hsg-grade" class="nt-select">
+                                            <option value="Toán 12" ${defaultGrade === 'Toán 12' ? 'selected' : ''}>Toán 12 (Lớp 12)</option>
+                                            <option value="Toán 11" ${defaultGrade === 'Toán 11' ? 'selected' : ''}>Toán 11 (Lớp 11)</option>
+                                            <option value="Toán 10" ${defaultGrade === 'Toán 10' ? 'selected' : ''}>Toán 10 (Lớp 10)</option>
+                                            <option value="Toán 9" ${defaultGrade === 'Toán 9' ? 'selected' : ''}>Toán 9 (Lớp 9)</option>
+                                            <option value="Toán 8" ${defaultGrade === 'Toán 8' ? 'selected' : ''}>Toán 8 (Lớp 8)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" style="display:block;font-size:11.5px;font-weight:600;color:#9ca3af;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:4px;">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="#9ca3af"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/><path d="M6 10h12v2H6zm0 4h8v2H6z"/></svg>
+                                            Năm học
+                                        </label>
+                                        <select id="create-cat-hsg-year" class="nt-select">
+                                            <option value="2024-2025">2024 – 2025</option>
+                                            <option value="2025-2026" selected>2025 – 2026</option>
+                                            <option value="2026-2027">2026 – 2027</option>
                                         </select>
                                     </div>
                                 </div>
@@ -1755,6 +2414,12 @@ class AppCoordinator {
                     manualCat.year = document.getElementById('create-cat-thpt-year').value;
                     manualCat.subcat = document.getElementById('create-cat-thpt-subcat').value;
                     grade = 'Toán 12';
+                } else if (section === 'hsg') {
+                    manualCat.grade = document.getElementById('create-cat-hsg-grade') ?
+                        document.getElementById('create-cat-hsg-grade').value : 'Toán 12';
+                    manualCat.year = document.getElementById('create-cat-hsg-year') ?
+                        document.getElementById('create-cat-hsg-year').value : '2025-2026';
+                    grade = manualCat.grade;
                 } else {
                     manualCat.grade = document.getElementById('create-cat-kt-grade').value;
                     manualCat.semester = document.getElementById('create-cat-kt-semester').value;

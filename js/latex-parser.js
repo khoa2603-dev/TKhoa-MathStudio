@@ -119,6 +119,11 @@ class LaTeXParser {
             const parsedQ = this.parseQuestionBlock(innerContent, sectionType);
             parsedQ.rawQuestionSource = rawQ;
 
+            // Nếu block gốc có tikz-original → lưu vào rawSourceWithTikz để openCodeEditor() decode được
+            if (rawQ && rawQ.includes('% <tikz-original>')) {
+                parsedQ.rawSourceWithTikz = rawQ;
+            }
+
             if (parsedQ.type === 'MCQ')    { mcqCount++;   parsedQ.qNum = mcqCount;   exam.part1.push(parsedQ); }
             else if (parsedQ.type === 'TABULAR') { tabCount++;   parsedQ.qNum = tabCount;   exam.part2.push(parsedQ); }
             else if (parsedQ.type === 'SHORT')   { shortCount++; parsedQ.qNum = shortCount; exam.part3.push(parsedQ); }
@@ -134,8 +139,24 @@ class LaTeXParser {
     }
 
     parseQuestionBlock(block, hintSection) {
-        // Xử lý base64 TikZ trước khi xóa comments để bảo tồn dữ liệu ảnh offline
-        let processed = block.replace(/%\s*<tikz-svg-b64>([a-zA-Z0-9+/=]+)<\/tikz-svg-b64>\s*\\includegraphics\{([^}]+)\}/g, (match, b64, url) => {
+        // Xử lý base64 TikZ trước khi xóa comments để bảo tồn dữ liệu ảnh offline.
+        // Có 2 trường hợp format từ render_tikz_to_svg.py:
+        //   1. Mới (có tikz-original): % <tikz-svg-b64>SVG_B64</tikz-svg-b64>\n% <tikz-original>CODE_B64</tikz-original>\n\includegraphics{path}
+        //   2. Cũ (chỉ có svg):        % <tikz-svg-b64>SVG_B64</tikz-svg-b64>\n\includegraphics{path}
+
+        // --- Trường hợp 1: Có cả tikz-svg-b64 và tikz-original ---
+        // Giữ nguyên tikz-original dưới dạng comment đặc biệt trong rawTex
+        // để openCodeEditor() trong question-bank.js có thể decode và hiển thị.
+        let processed = block.replace(
+            /% <tikz-svg-b64>([a-zA-Z0-9+/=]+)<\/tikz-svg-b64>\s*% <tikz-original>([a-zA-Z0-9+/=]+)<\/tikz-original>\s*\\includegraphics\{([^}]+)\}/g,
+            (match, svgB64, origB64, url) => {
+                // Chuyển SVG sang data URI để hiển thị; giữ lại tikz-original trong comment
+                return `\\includegraphics{data:image/svg+xml;base64,${svgB64}}% <tikz-original>${origB64}</tikz-original>`;
+            }
+        );
+
+        // --- Trường hợp 2: Chỉ có tikz-svg-b64 (file compiled cũ) ---
+        processed = processed.replace(/%\s*<tikz-svg-b64>([a-zA-Z0-9+/=]+)<\/tikz-svg-b64>\s*\\includegraphics\{([^}]+)\}/g, (match, b64, url) => {
             return `\\includegraphics{data:image/svg+xml;base64,${b64}}`;
         });
 
@@ -166,6 +187,7 @@ class LaTeXParser {
             .replace(/\\begin\{daTL\}[\s\S]*?\\end\{daTL\}/gi, '')
             .replace(/\\begin\{daTuLuan\}[\s\S]*?\\end\{daTuLuan\}/gi, '')
             .replace(/\\khungdapan\b/gi, '')
+            .replace(/\\(?:noindent|indent|smallskip|medskip|bigskip|relax|ignorespaces)\b\s*/gi, '')
             .trim();
 
         // ─── Route by section hint or presence of structural commands ───
