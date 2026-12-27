@@ -2044,7 +2044,7 @@
             </div>
 
             <!-- Search Bar -->
-            <div class="doc-search-container" style="display: flex; gap: 12px; padding: 0 4px 16px 4px;">
+            <div class="doc-search-container" style="display: flex; gap: 12px; padding: 0 4px 14px 4px;">
                 <div style="flex: 1; display: flex; align-items: center; gap: 10px; background: #fff; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--nt-border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: border-color 0.2s;">
                     <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#9ca3af;fill:none;stroke-width:2;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" id="doc-folder-search" placeholder="Tìm kiếm tài liệu..." style="border:none; background:transparent; outline:none; width:100%; font-size:16px; color:var(--nt-text); font-family:inherit;">
@@ -2061,6 +2061,23 @@
                 <button id="btn-create-exam" title="Tạo Đề Thi Mới" style="display:flex; align-items:center; gap:8px; padding:10px 16px; background:rgba(109, 40, 217, 0.08); border:1px solid rgba(109, 40, 217, 0.2); border-radius:8px; color:#6D28D9; cursor:pointer; font-size:15px; font-weight:600; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" onmouseover="this.style.background='rgba(109, 40, 217, 0.15)'" onmouseout="this.style.background='rgba(109, 40, 217, 0.08)'">
                     Tạo đề mới ✦
                 </button>
+            </div>
+
+            <!-- Vault View Control Toolbar: Compact Notion Period Filter + Toggle All Folders Button -->
+            <div id="vault-subfolder-bar" class="vault-subfolder-bar">
+                <div id="vault-toolbar-status" style="font-size: 13.5px; font-weight: 500; color: #787774; display: flex; align-items: center; gap: 8px;">
+                    <!-- Injected dynamically via JS: "Danh sách đề thi • 44 tài liệu" -->
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <!-- Khung chọn Kì thi (Notion Filter Selector) -->
+                    <div id="vault-period-filter-wrapper" style="position: relative;">
+                        <!-- Injected dynamically via JS -->
+                    </div>
+                    <!-- Nút Mở rộng / Thu gọn tất cả -->
+                    <button id="btn-vault-toggle-all-folders" class="nt-btn" title="Thu gọn hoặc mở rộng toàn bộ các thư mục kì thi" style="font-size: 13px; font-weight: 600; padding: 6px 12px; background: #fff; border: 1px solid var(--nt-border); border-radius: 6px; color: var(--nt-text); cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: all 0.15s;" onmouseover="this.style.background='rgba(55,53,47,0.06)'" onmouseout="this.style.background='#fff'">
+                        <span id="lbl-vault-toggle-all">⊟ Thu gọn tất cả</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Documents List -->
@@ -2278,6 +2295,9 @@
                          role="list" aria-label="Danh sách câu hỏi">
                         <!-- Questions dynamically rendered -->
                     </div>
+
+                    <!-- Pagination Container -->
+                    <div id="qb-pagination" class="qb-pagination-container" style="display: none;"></div>
                 </main>
             </div>
         </section>
@@ -3476,6 +3496,7 @@
                     const lockAltSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M20 17.722c.595-.347 1-.985 1-1.722V5c0-1.103-.897-2-2-2H5c-1.103 0-2 .897-2 2v11c0 .736.405 1.375 1 1.722V18H2v2h20v-2h-2zM5 16V5h14l.002 11z"/></svg>`;
                     const checkSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"/></svg>`;
                     const xSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"/></svg>`;
+                    const trashSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8h2V6h-4V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H3v2h2zM9 4h6v2H9zM8 8h9v12H7V8z"/><path d="M9 10h2v8H9zm4 0h2v8h-2z"/></svg>`;
                     const unlinkSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M8 11a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2z"/><path fill-rule="evenodd" d="M23 12c0 6.075-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1s11 4.925 11 11m-2 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0" clip-rule="evenodd"/></svg>`;
                     const downloadSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2z"/></svg>`;
                     const chartSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M3 3v17a1 1 0 0 0 1 1h17v-2H5V3H3z"/><path d="M7 14h3v5H7zm5-5h3v10h-3zm5-5h3v15h-3z"/></svg>`;
@@ -3781,7 +3802,7 @@
                                             <th style="padding:10px 20px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Tài khoản</th>
                                             <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:130px;">Vai trò</th>
                                             <th style="padding:10px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774;">Gói đã cấp</th>
-                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:220px;">Quản lý & Tác vụ</th>
+                                            <th style="padding:10px 20px; text-align:right; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#787774; width:260px;">Quản lý & Tác vụ</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
@@ -3926,6 +3947,14 @@
                                                         onmouseout="this.style.borderColor='${data.disabled ? '#bbf7d0' : '#edece9'}'; this.style.color='${data.disabled ? '#16a34a' : '#787774'}'; this.style.background='${data.disabled ? '#f0fdf4' : '#ffffff'}';">
                                                         ${data.disabled ? lockOpenSvg : lockSvg}
                                                         <span>${data.disabled ? 'Mở khoá' : 'Khoá'}</span>
+                                                    </button>
+                                                    <button onclick="window.authManager.deleteUser('${data.id}')"
+                                                        title="Xoá vĩnh viễn tài khoản"
+                                                        style="display:inline-flex; align-items:center; gap:4px; padding:5px 8px; border-radius:6px; border:1px solid #edece9; background:#ffffff; color:#787774; font-size:11.5px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s;"
+                                                        onmouseover="this.style.borderColor='#dc2626'; this.style.color='#dc2626'; this.style.background='#fef2f2';"
+                                                        onmouseout="this.style.borderColor='#edece9'; this.style.color='#787774'; this.style.background='#ffffff';">
+                                                        ${trashSvg}
+                                                        <span>Xoá</span>
                                                     </button>
                                                 ` : ''}
                                             </div>
@@ -5919,11 +5948,11 @@
 
     <script src="./js/audio.js?v=1"></script>
     <script src="./js/storage.js?v=v45"></script>
-    <script src="./js/latex-parser.js?v=v43"></script>
-    <script src="./js/math-engine.js?v=v44"></script>
+    <script src="./js/latex-parser.js?v=v44"></script>
+    <script src="./js/math-engine.js?v=v46"></script>
     <script src="./js/editor.js?v=v43"></script>
     <script src="./js/exam-runner.js?v=v43"></script>
-    <script src="./js/question-bank.js?v=v49"></script>
+    <script src="./js/question-bank.js?v=v50"></script>
     <script src="./js/auth.js?v=33"></script>
     <script src="./js/library.js?v=v106"></script>
     <script src="./js/feedback.js?v=v1"></script>
