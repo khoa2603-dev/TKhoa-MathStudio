@@ -654,5 +654,404 @@ body.role-admin .qb-card-del-source-btn {
     filter: grayscale(1) !important;
 }
 
+/* ==========================================================================
+   VAULT NOTION FILTER SELECTOR & COLOR CUSTOMIZER (Notion Style)
+   ========================================================================== */
+.vault-subfolder-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 2px 4px;
+    flex-wrap: wrap;
+}
 
+/* Notion Filter Selector Button (Khung chọn kì thi) */
+.vault-filter-select-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: #ffffff;
+    border: 1px solid var(--nt-border, #e5e5e5);
+    border-radius: 6px;
+    color: var(--nt-text, #37352f);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: all 0.15s ease;
+    user-select: none;
+    outline: none;
+}
+.vault-filter-select-btn:hover {
+    background: rgba(55, 53, 47, 0.06);
+    border-color: rgba(55, 53, 47, 0.2);
+}
+.vault-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 12.5px;
+    line-height: 1.3;
+}
+.vault-filter-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: rgba(55, 53, 47, 0.08);
+    color: inherit;
+}
+.vault-dropdown-arrow {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    opacity: 0.6;
+    transition: transform 0.2s ease;
+}
+.vault-filter-select-btn.is-open .vault-dropdown-arrow {
+    transform: rotate(180deg);
+}
 
+/* Notion Filter Dropdown Menu Popover */
+.vault-notion-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    z-index: 9999;
+    min-width: 260px;
+    background: #ffffff;
+    border: 1px solid var(--nt-border, #e5e5e5);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 6px;
+    font-family: inherit;
+    animation: ntFadeSlideDown 0.15s ease-out;
+}
+@keyframes ntFadeSlideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.vault-dropdown-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #787774;
+    padding: 6px 8px 4px 8px;
+    letter-spacing: 0.5px;
+}
+.vault-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+    margin-bottom: 2px;
+}
+.vault-dropdown-item:hover {
+    background: rgba(55, 53, 47, 0.06);
+}
+.vault-dropdown-item.selected {
+    background: rgba(55, 53, 47, 0.08);
+}
+.vault-dropdown-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+.vault-dropdown-item-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.vault-dropdown-divider {
+    height: 1px;
+    background: var(--nt-border, #e5e5e5);
+    margin: 4px 0;
+}
+.vault-item-count {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.06);
+    color: #787774;
+}
+.vault-item-check {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2383e2;
+}
+.vault-item-color-btn,
+.vault-folder-color-btn {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.18);
+    display: inline-block;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    flex-shrink: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.vault-item-color-btn:hover,
+.vault-folder-color-btn:hover {
+    transform: scale(1.22);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+}
+
+/* Notion Standard Color Tag Styles (Exact Match with Library) */
+.vault-color-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.vault-tag-default { background: #fbfbfa !important; color: #37352f !important; border-color: rgba(55,53,47,0.12) !important; }
+.vault-tag-gray    { background: #f1f1ef !important; color: #37352f !important; border-color: #e3e2e0 !important; }
+.vault-tag-brown   { background: #f4eeee !important; color: #603b2c !important; border-color: #eedada !important; }
+.vault-tag-orange  { background: #faebdd !important; color: #854c1d !important; border-color: #f7d8ca !important; }
+.vault-tag-yellow  { background: #fbf3db !important; color: #89632a !important; border-color: #f5e4b7 !important; }
+.vault-tag-green   { background: #edf3ec !important; color: #2b593f !important; border-color: #d3e5d0 !important; }
+.vault-tag-blue    { background: #e7f3f8 !important; color: #28456c !important; border-color: #c6e3f0 !important; }
+.vault-tag-purple  { background: #f6f3f9 !important; color: #492f64 !important; border-color: #e5dbed !important; }
+.vault-tag-pink    { background: #faf1f5 !important; color: #69314c !important; border-color: #f6d7e2 !important; }
+.vault-tag-red     { background: #fdebeb !important; color: #732f2f !important; border-color: #f9ced0 !important; }
+
+/* Notion Folder Accordion Group */
+.vault-folder-group {
+    margin-bottom: 20px;
+    transition: all 0.2s ease;
+}
+.vault-folder-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);
+    margin-bottom: 12px;
+    border: 1px solid var(--nt-border, #e5e5e5);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+.vault-folder-header:hover {
+    filter: brightness(0.97);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.vault-folder-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+.vault-folder-chevron {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    opacity: 0.7;
+    transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), background 0.15s;
+    flex-shrink: 0;
+}
+.vault-folder-header:hover .vault-folder-chevron {
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.05);
+}
+.vault-folder-group.is-collapsed .vault-folder-chevron svg {
+    transform: rotate(-90deg);
+}
+.vault-folder-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: inherit;
+}
+.vault-folder-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.vault-folder-quick-btn {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.vault-folder-quick-btn:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+}
+.vault-folder-group.is-collapsed .vault-folder-body {
+    display: none !important;
+}
+
+/* Notion Color Picker Popover (Matches Library openHeadingColorPicker) */
+#vault-cat-color-picker {
+    position: fixed;
+    z-index: 100000;
+    border-radius: 8px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    padding: 8px;
+    width: 240px;
+    max-height: 360px;
+    overflow-y: auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: ntFadeSlideDown 0.12s ease-out;
+}
+#vault-cat-color-picker::-webkit-scrollbar,
+#lib-heading-color-picker::-webkit-scrollbar {
+    width: 5px;
+}
+#vault-cat-color-picker::-webkit-scrollbar-track,
+#lib-heading-color-picker::-webkit-scrollbar-track {
+    background: transparent;
+}
+#vault-cat-color-picker::-webkit-scrollbar-thumb,
+#lib-heading-color-picker::-webkit-scrollbar-thumb {
+    background: rgba(55, 53, 47, 0.2);
+    border-radius: 4px;
+}
+#vault-cat-color-picker::-webkit-scrollbar-thumb:hover,
+#lib-heading-color-picker::-webkit-scrollbar-thumb:hover {
+    background: rgba(55, 53, 47, 0.4);
+}
+body.dark-mode #vault-cat-color-picker::-webkit-scrollbar-thumb,
+body.dark-mode #lib-heading-color-picker::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+}
+.vault-color-picker-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 6px 8px;
+    border-bottom: 1px solid rgba(55, 53, 47, 0.08);
+    margin-bottom: 6px;
+}
+.vault-color-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.12s;
+    user-select: none;
+    margin-bottom: 2px;
+}
+.vault-color-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.vault-color-option-text {
+    font-size: 13px;
+    color: var(--nt-text, #37352f);
+    flex: 1;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode .vault-filter-select-btn {
+    background: #1e1e1e;
+    border-color: #333;
+    color: #e2e8f0;
+}
+body.dark-mode .vault-filter-select-btn:hover {
+    background: #282828;
+    border-color: #475569;
+}
+body.dark-mode .vault-filter-count {
+    background: rgba(255, 255, 255, 0.1);
+}
+body.dark-mode .vault-notion-dropdown,
+body.dark-mode #vault-cat-color-picker {
+    background: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+body.dark-mode .vault-dropdown-header,
+body.dark-mode .vault-color-picker-header {
+    color: #a1a1aa;
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .vault-dropdown-item:hover,
+body.dark-mode .vault-color-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .vault-dropdown-item.selected,
+body.dark-mode .vault-color-option.selected {
+    background: rgba(255, 255, 255, 0.12);
+}
+body.dark-mode .vault-dropdown-divider {
+    background: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .vault-color-option-text {
+    color: #f4f4f5;
+}
+body.dark-mode .vault-item-count {
+    background: rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+}
+body.dark-mode .vault-folder-quick-btn {
+    background: #27272a;
+    border-color: #3f3f46;
+    color: #d4d4d8;
+}
+body.dark-mode .vault-folder-quick-btn:hover {
+    background: #3b82f6;
+    color: #fff;
+    border-color: #60a5fa;
+}
+
+/* Dark Mode Notion Tag Colors */
+body.dark-mode .vault-tag-default { background: #27272a !important; color: #f4f4f5 !important; border-color: rgba(255,255,255,0.1) !important; }
+body.dark-mode .vault-tag-gray    { background: rgba(155, 154, 151, 0.2) !important; color: #9b9a97 !important; border-color: rgba(155, 154, 151, 0.3) !important; }
+body.dark-mode .vault-tag-brown   { background: rgba(140, 46, 0, 0.2) !important; color: #ba856f !important; border-color: rgba(140, 46, 0, 0.3) !important; }
+body.dark-mode .vault-tag-orange  { background: rgba(217, 115, 13, 0.2) !important; color: #c77d48 !important; border-color: rgba(217, 115, 13, 0.3) !important; }
+body.dark-mode .vault-tag-yellow  { background: rgba(203, 145, 47, 0.2) !important; color: #ca9849 !important; border-color: rgba(203, 145, 47, 0.3) !important; }
+body.dark-mode .vault-tag-green   { background: rgba(68, 131, 97, 0.2) !important; color: #529e72 !important; border-color: rgba(68, 131, 97, 0.3) !important; }
+body.dark-mode .vault-tag-blue    { background: rgba(51, 126, 169, 0.2) !important; color: #5e87c9 !important; border-color: rgba(51, 126, 169, 0.3) !important; }
+body.dark-mode .vault-tag-purple  { background: rgba(144, 101, 176, 0.2) !important; color: #9d68d3 !important; border-color: rgba(144, 101, 176, 0.3) !important; }
+body.dark-mode .vault-tag-pink    { background: rgba(193, 76, 138, 0.2) !important; color: #c14c8a !important; border-color: rgba(193, 76, 138, 0.3) !important; }
+body.dark-mode .vault-tag-red     { background: rgba(212, 76, 71, 0.2) !important; color: #df5452 !important; border-color: rgba(212, 76, 71, 0.3) !important; }

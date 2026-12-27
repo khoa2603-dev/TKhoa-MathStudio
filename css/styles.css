@@ -2517,6 +2517,156 @@ body.light-mode .qb-form-row.selected-form { background: rgba(124,58,237,0.18); 
 
 @media (max-width: 1250px) { .qb-masonry-grid { grid-template-columns: 1fr; } }
 
+/* Question Bank Pagination (Notion Academic Style) */
+.qb-pagination-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px 24px;
+    margin-top: 24px;
+    margin-bottom: 32px;
+    border-top: 1px solid var(--nt-border, rgba(55, 53, 47, 0.09));
+    background: transparent;
+    flex-wrap: wrap;
+    user-select: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.qb-page-btn {
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--nt-border-strong, #cbd5e1);
+    color: var(--nt-text, #334155);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    font-family: inherit;
+}
+
+.qb-page-btn:hover:not(:disabled) {
+    background: var(--nt-hover, #f1f5f9);
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.qb-page-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+.qb-page-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.qb-page-ellipsis {
+    color: #94a3b8;
+    font-weight: 700;
+    padding: 0 4px;
+    user-select: none;
+}
+
+.qb-page-info {
+    font-size: 0.85rem;
+    color: var(--nt-text-muted, #64748b);
+    margin: 0 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.qb-page-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--nt-text-muted, #64748b);
+    font-weight: 500;
+    margin-left: 12px;
+}
+
+.qb-page-jump input {
+    width: 54px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--nt-border-strong, #cbd5e1);
+    background: var(--bg-surface, #ffffff);
+    color: var(--nt-text, #1e293b);
+    font-size: 0.85rem;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+}
+
+.qb-page-jump input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+body.dark-mode .qb-page-btn {
+    background: #18181b !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #f4f4f5 !important;
+}
+
+body.dark-mode .qb-page-btn:hover:not(:disabled) {
+    background: #27272a !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .qb-page-btn.active {
+    background: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+body.dark-mode .qb-page-jump input {
+    background: #18181b;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #f4f4f5;
+}
+
+/* Button Duyệt câu này trên Card */
+@keyframes qbPulseApprove {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+    }
+    70% {
+        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
+.qb-btn-approve-single {
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.qb-btn-approve-single:hover {
+    transform: scale(1.08) translateY(-1px) !important;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.5) !important;
+}
+
+.qb-btn-approve-single:active {
+    transform: scale(0.96) !important;
+}
+
 /* Premium question card */
 .qb-question-card {
     background: var(--bg-surface);
@@ -3915,6 +4065,10 @@ body:not(.light-mode) .tex-textbf { color: #f8fafc; }
 .tex-item {
     margin-bottom: 6px;
     padding-left: 4px;
+}
+.tex-item.has-custom-bullet {
+    list-style-type: none !important;
+    margin-left: -12px;
 }
 .tex-custom-bullet, .tex-desc-label {
     font-weight: 700;
